@@ -12,6 +12,7 @@ import type {
 import { Color, CubeTexture, definedProps, Matrix, ObservablePoint, Point, ViewContainer } from 'pixi.js';
 
 import type { Scene3DSource } from '../assets/Scene3DSource';
+import { DrawModeBit } from '../core/DrawPipe';
 import type { DrawPipe } from '../core/DrawPipe';
 import { LightDataList } from '../core/LightDataList';
 import { MAX_LIGHTS } from '../core/lightLimits';
@@ -720,11 +721,16 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   public readonly _meshPipe: MeshPipe = new MeshPipe(this);
 
   /**
-   * Every pipe the view draws with: `_meshPipe` first, then the `pipes` option's. A pipe pushed here later gets its
-   * `init` on the next render
+   * Every pipe the view draws with, fixed at construction: `_meshPipe` first, then the `pipes` option's
    * @internal
    */
-  public readonly _pipes: DrawPipe[] = [this._meshPipe];
+  public readonly _pipes: readonly DrawPipe[] = [this._meshPipe];
+
+  /**
+   * The pipes in `_pipes` with `DrawModeBit.SHADED`, in its order, for the shaded passes to loop
+   * @internal
+   */
+  public readonly _shadedPipes: readonly DrawPipe[];
 
   /** The pipes in `_pipes` that have an `id`, by it, for `_attach` to hand each node to */
   private readonly _pipeById: Record<string, DrawPipe> = Object.create(null);
@@ -823,7 +829,8 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     this.resolution = resolution ?? 'inherit';
     this._buildGraph = graph;
     if (passes) this._passes = passes.slice();
-    if (pipes) this._pipes.push(...pipes);
+    if (pipes) this._pipes = [this._meshPipe, ...pipes];
+    this._shadedPipes = this._pipes.filter((pipe) => pipe.modes & DrawModeBit.SHADED);
     for (let i = 0; i < this._pipes.length; i++) {
       const pipe = this._pipes[i];
       if (pipe.id === undefined) continue;
