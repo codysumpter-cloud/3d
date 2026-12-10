@@ -727,10 +727,10 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   public readonly _pipes: readonly DrawPipe[] = [this._meshPipe];
 
   /**
-   * The pipes in `_pipes` with `DrawModeBit.SHADED`, in its order, for the shaded passes to loop
+   * The pipes with each `DrawModeBit`, by that bit and in `_pipes` order, for the passes of that mode to loop
    * @internal
    */
-  public readonly _shadedPipes: readonly DrawPipe[];
+  public readonly _pipesByMode: Record<number, readonly DrawPipe[]> = {};
 
   /** The pipes in `_pipes` that have an `id`, by it, for `_attach` to hand each node to */
   private readonly _pipeById: Record<string, DrawPipe> = Object.create(null);
@@ -830,7 +830,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     this._buildGraph = graph;
     if (passes) this._passes = passes.slice();
     if (pipes) this._pipes = [this._meshPipe, ...pipes];
-    this._shadedPipes = this._pipes.filter((pipe) => pipe.modes & DrawModeBit.SHADED);
+    for (const mode of Object.values(DrawModeBit)) this._pipesByMode[mode] = this._pipes.filter((p) => p.modes & mode);
     for (let i = 0; i < this._pipes.length; i++) {
       const pipe = this._pipes[i];
       if (pipe.id === undefined) continue;

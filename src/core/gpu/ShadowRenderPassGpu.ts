@@ -45,7 +45,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
    */
   public override prepare(session: RenderSession): void {
     const { view3d, lights } = session;
-    const pipes = view3d._pipes;
+    const pipes = view3d._pipesByMode[this._draw.mode];
     const draw = this._draw;
 
     this._bindShadowSource(view3d, this.renderTarget.depthStencilTexture!);
@@ -65,9 +65,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
         draw.cameraData = slot.cameraData;
         draw.cullFrustum = slot.cameraData.frustum;
 
-        for (let p = 0; p < pipes.length; p++) {
-          if (pipes[p].modes & draw.mode) pipes[p].prepare?.(draw, session);
-        }
+        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(draw, session);
       }
     }
   }
@@ -83,7 +81,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
 
     const renderer = this.pipe.renderer;
     const pipeline = renderer.pipeline;
-    const pipes = view3d._pipes;
+    const pipes = view3d._pipesByMode[this._draw.mode];
     const draw = this._draw;
     const { group, slot } = view3d._graph.globalTextureBindings.shadowMap;
     const shadowMapIndex = group.layout![slot];
@@ -110,9 +108,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
         draw.cameraData = cascade.cameraData;
         draw.cullFrustum = cascade.cameraData.frustum;
 
-        for (let p = 0; p < pipes.length; p++) {
-          if (pipes[p].modes & draw.mode) pipes[p].draw(draw, session);
-        }
+        for (let p = 0; p < pipes.length; p++) pipes[p].draw(draw, session);
       }
 
       this._completeShadowUpdate(light);

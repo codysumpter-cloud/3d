@@ -202,7 +202,7 @@ Modes are bits, as passes are. `DrawModeBit` holds the built-in ones, as `Render
 - `DrawModeBit.DEPTH`, `1 << 0`, writes the depth attachment only. The shadow pass is the one user, at level `'cutout'`.
 - `DrawModeBit.SHADED`, `1 << 1`, writes colour and the pass's `attachedOutputs`, and tests or writes depth. `renderForward` asks for it, so every `ForwardRenderPass` does, including a `MeshPass` that draws flat colour at level `'shape'`.
 
-`DrawPipe.modes` is those bits ORed together. A caller skips a pipe when `pipe.modes & mode` is zero. That holds for every call a pass makes: `prepare` and `draw`, and also `hasDraws`, `renderableCount` and `renderableBounds`. So a pipe the pass would skip can't make the pass run, and the shadow fit leaves out a pipe without the depth bit. The mesh pipe sets both bits, so nothing is skipped. The mesh pipe reads the mode for one thing, the `cpuSubmissionLimit` key.
+`DrawPipe.modes` is those bits ORed together. A caller skips a pipe when `pipe.modes & mode` is zero. That holds for every call a pass makes: `prepare` and `draw`, and also `hasDraws`, `renderableCount` and `renderableBounds`. So a pipe the pass would skip can't make the pass run, and the shadow fit leaves out a pipe without the depth bit. The mesh pipe sets both bits, so nothing is skipped. The mesh pipe reads the mode for one thing, the `cpuSubmissionLimit` key. Later the view built one list per mode once, `View3D._pipesByMode`, and a pass loops its own list, so no call tests the bit.
 
 Later modes, for ids and a G-buffer, take bits of their own and are not in this step. A registry that gives a custom mode its bit by name, as `passBitRegistry` does for passes, waits for the first custom mode.
 
@@ -311,7 +311,7 @@ Where each step touches that code:
 - Step 1, per batch. `bindBatchStorage` writes its three slots to the pipe group, not group 0, for every batch of every pass and cascade.
 - Step 1, per draw. Each command sets one more group. WebGPU pays that when it records a bundle and on each tail or uncached replay. WebGL pays it on every draw, since `Mesh3DBatcherGl.draw` syncs the shader's groups per command.
 - Step 2, per pass. One loop over `view3d._pipes` in each `prepareForward` and `renderForward` call and for each shadow cascade. The per-batch loops move without change.
-- Step 3, per pass. One `pipe.modes & mode` test per pipe.
+- Step 3, per pass. One `pipe.modes & mode` test per pipe. Later none: the view builds one list per mode once, at construction.
 
 Three one-off comparisons with the parent commit, on one machine, not committed:
 

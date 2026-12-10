@@ -58,7 +58,7 @@ export class ShadedRenderPass extends RenderPass {
   /** Refilled every frame, so a frame allocates none */
   protected readonly _draw: PipeDrawOptions;
 
-  /** The view's `_shadedPipes`, kept at the first `prepare` so `destroy`, which runs outside a frame, can reach them */
+  /** The view's shaded pipes, kept at the first `prepare` so `destroy`, which runs outside a frame, can reach them */
   private _shadedPipes: readonly DrawPipe[] | null = null;
 
   constructor(options: ShadedRenderPassOptions) {
@@ -96,7 +96,7 @@ export class ShadedRenderPass extends RenderPass {
    * @returns Whether the pass should run this frame
    */
   public override condition(session: RenderSession): boolean {
-    const pipes = session.view3d._shadedPipes;
+    const pipes = session.view3d._pipesByMode[DrawModeBit.SHADED];
     for (let i = 0; i < pipes.length; i++) {
       if (pipes[i].hasDraws(this.bit)) return true;
     }
@@ -109,7 +109,7 @@ export class ShadedRenderPass extends RenderPass {
    */
   public override prepare(session: RenderSession): void {
     const draw = this._fillDraw(session);
-    const pipes = (this._shadedPipes ??= session.view3d._shadedPipes);
+    const pipes = (this._shadedPipes ??= session.view3d._pipesByMode[DrawModeBit.SHADED]);
 
     for (let i = 0; i < pipes.length; i++) pipes[i].prepare?.(draw, session);
   }
@@ -124,7 +124,7 @@ export class ShadedRenderPass extends RenderPass {
    */
   public override render(session: RenderSession): void {
     const draw = this._fillDraw(session);
-    const pipes = session.view3d._shadedPipes;
+    const pipes = session.view3d._pipesByMode[DrawModeBit.SHADED];
 
     draw.cameraData.setViewport(session.activeViewport, session.renderer.type === RendererType.WEBGPU);
 
