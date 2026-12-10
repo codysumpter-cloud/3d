@@ -1,9 +1,8 @@
 import { RendererType, uid } from 'pixi.js';
 
-import type { View3D } from '../../scene/View3D';
 import { getCameraData } from '../CameraData';
 import { DrawModeBit } from '../DrawPipe';
-import type { PipeDrawOptions } from '../DrawPipe';
+import type { DrawPipe, PipeDrawOptions } from '../DrawPipe';
 import type { PassBuilder } from '../render-graph/PassBuilder';
 import { RenderPass } from './RenderPass';
 import type { RenderPassOptions } from './RenderPass';
@@ -59,8 +58,8 @@ export class ShadedRenderPass extends RenderPass {
   /** Refilled every frame, so a frame allocates none */
   protected readonly _draw: PipeDrawOptions;
 
-  /** Kept so `destroy`, which runs outside a frame, can reach the view's pipes */
-  private _view3d: View3D | null = null;
+  /** The pipes this pass prepared, so `destroy`, which runs outside a frame, can tell them it went */
+  private readonly _pipes = new Set<DrawPipe>();
 
   constructor(options: ShadedRenderPassOptions) {
     super(options);
@@ -113,7 +112,11 @@ export class ShadedRenderPass extends RenderPass {
     const pipes = session.view3d._pipes;
 
     for (let i = 0; i < pipes.length; i++) {
-      if (pipes[i].modes & DrawModeBit.SHADED) pipes[i].prepare?.(draw, session);
+      const pipe = pipes[i];
+      if (!(pipe.modes & DrawModeBit.SHADED)) continue;
+
+      this._pipes.add(pipe);
+      pipe.prepare?.(draw, session);
     }
   }
 
@@ -136,13 +139,12 @@ export class ShadedRenderPass extends RenderPass {
     }
   }
 
-  /** Tells the view's pipes to drop what they keep for this pass, such as the mesh pipe's culls */
+  /** Tells the pipes it prepared to drop what they keep for this pass, such as the mesh pipe's culls */
   public override destroy(): void {
-    const pipes = this._view3d?._pipes;
-    this._view3d = null;
+    if (!this._pipes) return;
 
-    if (!pipes) return;
-    for (let i = 0; i < pipes.length; i++) pipes[i].releasePass?.(this.uid);
+    for (const pipe of this._pipes) pipe.releasePass?.(this.uid);
+    (this._pipes as Set<DrawPipe> | null) = null;
   }
 
   /** Points the draw at this frame's camera, its own or the view's */
@@ -150,7 +152,6 @@ export class ShadedRenderPass extends RenderPass {
     const camera = this.camera ?? session.view3d.camera;
     const draw = this._draw;
 
-    this._view3d = session.view3d;
     draw.cameraData = getCameraData(camera);
     draw.cullFrustum = camera.cullFrustum;
 
