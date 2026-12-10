@@ -2,6 +2,7 @@ import type { WebGLRenderer, WebGPURenderer } from 'pixi.js';
 
 import type { Frustum } from '../math/misc/Frustum';
 import type { Box } from '../math/shapes/Box';
+import type { Pass3D } from '../post-processing/Pass3D';
 import type { Container3D } from '../scene/Container3D';
 import type { View3D } from '../scene/View3D';
 import type { CameraData } from './CameraData';
@@ -103,6 +104,16 @@ export interface PipeDrawOptions {
 export interface DrawPipe {
   /** The {@link DrawModeBit}s the pipe draws, ORed; a pass skips a pipe that lacks its mode */
   readonly modes: number;
+
+  /**
+   * Passes the pipe brings, such as one that samples scene outputs or draws into a target of its
+   * own, which the view adds to its graph before its {@link View3D#passes | passes}
+   *
+   * The view reads the list once, when it is made, and adds an instance two pipes share once. The
+   * graph builds them as it builds the view's own, and they stay out of `view.passes`, so
+   * replacing that list keeps them.
+   */
+  readonly passes?: readonly Pass3D[];
 
   /**
    * The {@link Container3D#renderPipeId | renderPipeId} this pipe draws scene nodes for

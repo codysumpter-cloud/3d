@@ -93,11 +93,11 @@ class MagentaTrianglePipe implements DrawPipe {
   }
 
   public hasDraws(passBit: number): boolean {
-    return passBit === RenderPassBit.OPAQUE;
+    return passBit === this._passBit();
   }
 
   public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (draw.passBit !== RenderPassBit.OPAQUE) return;
+    if (draw.passBit !== this._passBit()) return;
 
     this._shader.groups[0] = draw.cameraData.bindGroup;
     session.renderer.encoder.draw({ geometry: this._geometry, shader: this._shader, state: this._state });
@@ -105,6 +105,37 @@ class MagentaTrianglePipe implements DrawPipe {
 
   public unload(): void {
     this.unloads++;
+  }
+
+  protected _passBit(): number {
+    return RenderPassBit.OPAQUE;
+  }
+}
+
+class OwnPass extends Pass3D {
+  public readonly stage: SceneStage = 'afterOpaque';
+  public builds = 0;
+  public bit = -1;
+
+  public build(graph: RenderGraph, ctx: PassContext): void {
+    const pass = new ShadedRenderPass({ renderer: ctx.renderer, name: 'pipeOwn', sort: 'key' });
+
+    this.builds++;
+    this.bit = pass.bit;
+    graph.addPass(pass);
+  }
+}
+
+class OwnPassPipe extends MagentaTrianglePipe {
+  public readonly passes: readonly Pass3D[];
+
+  constructor(private readonly _own: OwnPass) {
+    super();
+    this.passes = [_own];
+  }
+
+  protected override _passBit(): number {
+    return this._own.bit;
   }
 }
 
@@ -377,6 +408,41 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         const pixels = await renderFrame(app);
 
         expect([...pixels.subarray(CENTER, CENTER + 4)]).toEqual(MAGENTA);
+
+        view3d.destroy({ children: true });
+      } finally {
+        app.destroy();
+      }
+    });
+
+    it('runs the passes its pipes bring, once each, and keeps them when its own passes are replaced', async () => {
+      const app = await getApp<Renderer>({
+        id: `view3d-pipes-own-pass-${preference}`,
+        appOptions: { preference, width: SIZE, height: SIZE },
+      });
+
+      try {
+        const own = new OwnPass();
+        const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [new OwnPassPipe(own), new OwnPassPipe(own)] });
+        view3d.camera.position.set(0, 0, 5);
+        app.stage.addChild(view3d);
+
+        let pixels = await renderFrame(app);
+
+        expect([...pixels.subarray(CENTER, CENTER + 4)], 'the pipes draw in their own pass').toEqual(MAGENTA);
+        expect(own.builds, 'the pass both pipes share builds once').toBe(1);
+
+        view3d.passes = [];
+        pixels = await renderFrame(app);
+
+        expect(view3d.passes, "the pipes' pass isn't in the view's list").toEqual([]);
+        expect(own.builds, 'the new graph builds it again').toBe(2);
+        expect([...pixels.subarray(CENTER, CENTER + 4)]).toEqual(MAGENTA);
+
+        own.enabled = false;
+        pixels = await renderFrame(app);
+
+        expect([...pixels.subarray(CENTER, CENTER + 4)], 'turning it off drops it').not.toEqual(MAGENTA);
 
         view3d.destroy({ children: true });
       } finally {

@@ -769,6 +769,12 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
 
   private _passes: readonly Pass3D[] = [];
 
+  /** The passes the pipes bring, each instance once, fixed at construction */
+  private readonly _pipePasses: readonly Pass3D[];
+
+  /** `_pipePasses` then `_passes`: what the graph builds from, and what the enabled check reads */
+  private _graphPasses: readonly Pass3D[];
+
   private _passesEnabledKey = 0;
 
   /** @internal */
@@ -831,6 +837,8 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     if (passes) this._passes = passes.slice();
     if (pipes) this._pipes = [this._meshPipe, ...pipes];
     for (const mode of Object.values(DrawModeBit)) this._pipesByMode[mode] = this._pipes.filter((p) => p.modes & mode);
+    this._pipePasses = [...new Set(this._pipes.flatMap((pipe) => pipe.passes ?? []))];
+    this._graphPasses = [...this._pipePasses, ...this._passes];
     for (let i = 0; i < this._pipes.length; i++) {
       const pipe = this._pipes[i];
       if (pipe.id === undefined) continue;
@@ -1387,6 +1395,9 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
    *
    * The items stay yours: replacing the list never destroys them, and one instance can serve
    * several views.
+   *
+   * The passes the view's pipes bring, their {@link DrawPipe#passes | passes}, run before these and
+   * aren't in this list, so replacing it keeps them.
    * @example
    * ```ts
    * view.passes = [new OutlinePass({ width: 0.05 }), new SsaoEffect()];
@@ -1404,14 +1415,15 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
    */
   public set passes(value: readonly Pass3D[] | null) {
     this._passes = value ? value.slice() : [];
+    this._graphPasses = [...this._pipePasses, ...this._passes];
     if (this._passesInitialized) this._teardownGraph();
   }
 
   /** Bit `i & 31` per enabled pass, so a flip goes unnoticed while the pass 32 places away is enabled */
   private _computePassesKey(): number {
     let key = 0;
-    for (let i = 0; i < this._passes.length; i++) {
-      if (this._passes[i].enabled) key |= 1 << (i & 31);
+    for (let i = 0; i < this._graphPasses.length; i++) {
+      if (this._graphPasses[i].enabled) key |= 1 << (i & 31);
     }
     return key;
   }
@@ -1841,7 +1853,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     const composite = this._composite || sceneResolution !== targetResolution;
 
     if (this._passesInitialized) {
-      const passesChanged = this._passes.length > 0 && this._passesEnabledKey !== this._computePassesKey();
+      const passesChanged = this._graphPasses.length > 0 && this._passesEnabledKey !== this._computePassesKey();
       const compositeChanged =
         composite !== this._compositeRequested && !(composite && this._graph.sceneColor !== this._graph.defaultColor);
       if (passesChanged || compositeChanged) this._teardownGraph();
@@ -1856,7 +1868,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
 
       const graphOptions: DefaultGraph3DOptions = {
         composite,
-        passes: this._passes,
+        passes: this._graphPasses,
         toneMapping: this._toneMapping,
         globalTextureBindings: globalData.globalTextureBindings,
       };

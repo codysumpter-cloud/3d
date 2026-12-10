@@ -106,6 +106,44 @@ The view treats its own mesh pipe and yours alike. Each pipe says where it draws
 
 A pipe that casts shadows also answers {@link DrawPipe#renderableCount | renderableCount} and {@link DrawPipe#renderableBounds | renderableBounds}, which a directional light reads to fit its shadow around what casts.
 
+## Passes of your own
+
+A pipe that needs a pass the view doesn't have, such as one that samples scene outputs or draws into a target of its own, lists it in {@link DrawPipe#passes | passes}. The view reads the list once, when it is made, and adds each {@link Pass3D} to its graph before its own {@link View3D#passes | passes}, once even if two pipes share it. They stay out of `view.passes`, so replacing that list keeps them, and the graph builds them as it builds the view's own. A {@link ShadedRenderPass} with a name of its own draws the pipes whose `hasDraws` answers for its bit, and any material that joins that name.
+
+```ts
+class LightingPass extends Pass3D {
+  public readonly stage = 'afterOpaque';
+
+  constructor(private readonly _pipe: LightPipe) {
+    super();
+  }
+
+  public build(graph: RenderGraph, ctx: PassContext): void {
+    const pass = new ShadedRenderPass({ renderer: ctx.renderer, name: 'lights', sort: 'key' });
+
+    this._pipe.lightsBit = pass.bit;
+    graph.addPass(pass);
+  }
+}
+
+class LightPipe implements DrawPipe {
+  public readonly modes = DrawModeBit.SHADED;
+  public readonly passes = [new LightingPass(this)];
+  public lightsBit = -1;
+
+  public hasDraws(passBit: number): boolean {
+    return passBit === this.lightsBit;
+  }
+
+  public draw(draw: PipeDrawOptions, session: RenderSession): void {
+    if (draw.passBit !== this.lightsBit) return;
+    // draw the lights
+  }
+}
+
+const view = new View3D({ pipes: [new LightPipe()] });
+```
+
 ## Scene nodes of your own
 
 A pipe can take nodes from the view's scene, as the view's mesh pipe takes its meshes. Give the pipe an {@link DrawPipe#id | id}, and give each node that {@link Container3D#renderPipeId | renderPipeId}; a `Mesh3D` takes it as an option. The view hands each such node to the pipe's {@link DrawPipe#attach | attach} when the node joins the scene, at any depth, and to {@link DrawPipe#detach | detach} when it leaves.
