@@ -21,6 +21,7 @@ import type { RenderGraph } from '../core/render-graph/RenderGraph';
 import { RenderPassBit } from '../core/render-passes/RenderPass';
 import type { RenderPass } from '../core/render-passes/RenderPass';
 import type { ShadowFilter, ShadowQuality } from '../core/render-passes/shadow/shadowPassUtils';
+import type { ShadowRenderPassBase } from '../core/render-passes/shadow/ShadowRenderPassBase';
 import { envSourceCubeBit } from '../core/shader/bits/envSourceCubeBit';
 import { envSourceDefaultBit } from '../core/shader/bits/envSourceDefaultBit';
 import { envSourceHemisphereBit } from '../core/shader/bits/envSourceHemisphereBit';
@@ -1683,7 +1684,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
         this.lights.splice(index, 1);
       }
 
-      child._releaseShadowState();
+      (this.passByBit[RenderPassBit.SHADOW] as ShadowRenderPassBase | undefined)?.releaseShadow(child);
     }
 
     if (child._pickIndex !== -1) {
@@ -1948,13 +1949,6 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     if (this.destroyed) return;
 
     for (let i = 0; i < this._pipes.length; i++) this._pipes[i].unload?.();
-
-    for (let i = 0; i < this.lights.length; i++) {
-      const light = this.lights[i];
-      if (!light._gpuShadowData) continue;
-      light._releaseShadowState();
-      light.refreshShadows();
-    }
 
     if (this._passesInitialized) this._teardownGraph();
 

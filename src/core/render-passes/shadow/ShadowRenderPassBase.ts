@@ -31,6 +31,7 @@ import {
   cascadeCountFor,
   cascadeRenderSkip,
   createShadowRenderTarget,
+  releaseShadowCascades,
   updateRateFor,
   updateSpotShadowMatrices,
 } from './shadowPassUtils';
@@ -97,7 +98,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
    */
   public targetVersion = 0;
 
-  /** Kept so `unload`, which runs outside a frame, can unbind the map it frees */
+  /** Kept so `unload`, `destroy` and `releaseShadow`, which run outside a frame, reach the view */
   private _view3d: View3D | null = null;
 
   /** Refilled per cascade, so a frame allocates none */
@@ -165,9 +166,32 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     view3d._shadowDataList.reset();
   }
 
-  /** Frees the shadow map; the next frame that needs shadows makes it again and every light re-renders */
+  /**
+   * Frees the shadow map and every light's cascades; the next frame that needs shadows makes them again and every
+   * light re-renders
+   */
   public unload(): void {
+    this._releaseShadows();
     this._releaseTarget();
+  }
+
+  /** Frees a light's cascades and drops its shadow data; the view calls it when the light leaves */
+  public releaseShadow(light: Light): void {
+    if (!light._gpuShadowData) return;
+
+    releaseShadowCascades(light._gpuShadowData, this._view3d?._pipes);
+    light._gpuShadowData = null;
+  }
+
+  /** Asks each light for a redraw too, since its new data starts current and a slow cadence would skip it */
+  private _releaseShadows(): void {
+    const lights = this._view3d?.lights;
+    if (!lights) return;
+
+    for (let i = 0; i < lights.length; i++) {
+      this.releaseShadow(lights[i]);
+      lights[i].refreshShadows();
+    }
   }
 
   /**
@@ -481,6 +505,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     if (this._destroyed) return;
     this._destroyed = true;
 
+    this._releaseShadows();
     this._view3d = null;
     this._releaseTarget();
 

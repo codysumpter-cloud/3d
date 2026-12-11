@@ -651,7 +651,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 }
 
 describe('renderer gc of cull results (webgpu)', () => {
-  it("frees a pass's cull results when its graph goes and a cascade's when its light goes, and draws clean after", async () => {
+  it("frees a pass's and a cascade's cull results when their graph goes, a cascade's when its light goes, and draws clean after", async () => {
     const app = await getApp<Renderer>({
       id: 'gc-cull-results-release',
       appOptions: { preference: 'webgpu', width: SIZE, height: SIZE, backgroundColor: 0x101018 },
@@ -682,14 +682,20 @@ describe('renderer gc of cull results (webgpu)', () => {
       view3d.passes = [new TintEffect()];
       expect(cullResultFor(view3d, transparent, batch), 'rebuilding the graph releases its passes').toBeUndefined();
       expect(residency(blended), "the pass's results went back to the pool").toBe(0);
-      expect(cullResultFor(view3d, cascade, batch), 'a cascade belongs to its light, not the graph').toBe(shadow);
-
-      sun.removeFromParent();
-      expect(cullResultFor(view3d, cascade, batch), 'a light that leaves releases its cascades').toBeUndefined();
+      expect(cullResultFor(view3d, cascade, batch), 'and its shadow pass frees the cascades it made').toBeUndefined();
       expect(residency(shadow), "the cascade's results went back to the pool").toBe(0);
 
-      view3d.root.addChild(glass, sun);
       sun.castShadow = true;
+      app.render();
+      const rebuilt = sun._gpuShadowData!.cascades![0];
+      const rebuiltShadow = cullResultFor(view3d, rebuilt, batch)!;
+      expect(residency(rebuiltShadow), "the new graph's shadow pass culls into a new cascade").toBe(2);
+
+      sun.removeFromParent();
+      expect(cullResultFor(view3d, rebuilt, batch), 'a light that leaves releases its cascades').toBeUndefined();
+      expect(residency(rebuiltShadow), "the cascade's results went back to the pool").toBe(0);
+
+      view3d.root.addChild(glass, sun);
       await expectCleanRender(app);
       const revived = [
         cullResultFor(view3d, view3d.passByBit[RenderPassBit.TRANSPARENT], batch),
