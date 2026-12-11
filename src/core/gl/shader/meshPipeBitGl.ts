@@ -5,7 +5,6 @@ import { getPositionBit } from '../../shader/bits/positionBit';
 import type { ShaderBit } from '../../shader/ShaderBit';
 import type { ShaderCompilerPlugin } from '../../shader/ShaderCompilerPlugin';
 import { UINT_EMPTY } from '../../textures/DefaultTextures';
-import { meshPipeVertexBitGl } from '../bits/meshPipeVertexBitGl';
 import { morphTargetBitGl, morphTargetNormalBitGl } from '../bits/morphTargetBitGl';
 import { skinningBitGl } from '../bits/skinningBitGl';
 import { instanceAccessPluginGl } from '../codegen/instanceAccessPluginGl';
@@ -35,10 +34,10 @@ const meshPipeBitGl: ShaderBit = {
 };
 
 /**
- * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first: its stores, then its vertex stage
+ * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first: its stores
  * @internal
  */
-export const meshPipeBitsGl: readonly ShaderBit[] = [meshPipeBitGl, meshPipeVertexBitGl];
+export const meshPipeBitsGl: readonly ShaderBit[] = [meshPipeBitGl];
 
 /**
  * What the mesh pipe gives `MaterialSystemGl.compileShader` to run before the default plugins: the instance reader,

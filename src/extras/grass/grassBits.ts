@@ -114,15 +114,11 @@ const grassBitGpu: ShaderBit = {
   gpu: {
     vertex: {
       header: SWAY_WGSL,
-      source: /* wgsl */ `@vertex
-fn mainVertex(input: VertexInput, @builtin(instance_index) slot: u32) -> VertexOutput {
-  var output: VertexOutput;
-
-  let bladesPerPatch = u32(pipe.uGrassBlade.x);
+      fetch: /* wgsl */ `let bladesPerPatch = u32(pipe.uGrassBlade.x);
   let bladesPerChunk = u32(pipe.uGrassBlade.y);
   let chunksPerPatch = u32(pipe.uGrassBlade.z);
-  let chunk = uGrassVisibleChunks[slot / bladesPerChunk];
-  let bladeInPatch = (chunk % chunksPerPatch) * bladesPerChunk + slot % bladesPerChunk;
+  let chunk = uGrassVisibleChunks[instanceIndex / bladesPerChunk];
+  let bladeInPatch = (chunk % chunksPerPatch) * bladesPerChunk + instanceIndex % bladesPerChunk;
   let blade = uGrassBlades[(chunk / chunksPerPatch) * bladesPerPatch + min(bladeInPatch, bladesPerPatch - 1u)];
   let size = grassThin(blade.xy, (f32(bladeInPatch) + 0.5) / pipe.uGrassBlade.x, uGrassCull[GRASS_CULL_EYE].xyz);
   let height = blade.w * size.y;
@@ -133,7 +129,7 @@ fn mainVertex(input: VertexInput, @builtin(instance_index) slot: u32) -> VertexO
   let lean = sway * (rise * rise * height * shorten);
   let across = input.aPosition.x * size.x;
 
-  var position = vec4<f32>(
+  position = vec4<f32>(
     facing.y * across + lean.x,
     rise * height * shorten,
     -facing.x * across + lean.y,
@@ -142,36 +138,8 @@ fn mainVertex(input: VertexInput, @builtin(instance_index) slot: u32) -> VertexO
   let bentFace = vec3<f32>(facing.x, -2.0 * rise * dot(facing, sway), facing.y);
   let toCamera = camera.uCameraPosition.xyz - vec3<f32>(blade.x + position.x, position.y, blade.y + position.z);
   let cameraSide = select(-1.0, 1.0, dot(bentFace, toCamera) >= 0.0);
-  var normal = normalize(vec3<f32>(facing.x, cameraSide * GRASS_NORMAL_RISE, facing.y));
-  var tangent = vec3<f32>(0.0);
-  var uv = vec2<f32>(0.0);
-  var modelMatrix = mat4x4<f32>(
-    vec4<f32>(1.0, 0.0, 0.0, 0.0),
-    vec4<f32>(0.0, 1.0, 0.0, 0.0),
-    vec4<f32>(0.0, 0.0, 1.0, 0.0),
-    vec4<f32>(blade.x, 0.0, blade.y, 1.0)
-  );
-
-  {{vertexInput}}
-
-  {{vertexBeforeTransform}}
-
-  var worldPosition = modelMatrix * position;
-  let modelMatrix3 = mat3x3<f32>(modelMatrix[0].xyz, modelMatrix[1].xyz, modelMatrix[2].xyz);
-  var worldNormal = modelMatrix3 * normal;
-  var clipPosition = camera.uViewProjectionMatrix * worldPosition;
-
-  {{vertexAfterTransform}}
-
-  {{vertexEnd}}
-
-  output.position = clipPosition;
-  output.vPosition = worldPosition.xyz;
-  output.vNormal = worldNormal;
-  output.vUV = uv;
-
-  return output;
-}`,
+  normal = normalize(vec3<f32>(facing.x, cameraSide * GRASS_NORMAL_RISE, facing.y));
+  modelMatrix[3] = vec4<f32>(blade.x, 0.0, blade.y, 1.0);`,
     },
   },
 };
@@ -190,8 +158,7 @@ const grassBitGl: ShaderBit = {
   gl: {
     vertex: {
       header: SWAY_GLSL,
-      source: /* glsl */ `void main() {
-  int bladesPerPatch = int(uGrassBlade.x);
+      fetch: /* glsl */ `int bladesPerPatch = int(uGrassBlade.x);
   int bladesPerChunk = int(uGrassBlade.y);
   int chunksPerPatch = int(uGrassBlade.z);
   int visibleSlot = gl_InstanceID / bladesPerChunk;
@@ -210,7 +177,7 @@ const grassBitGl: ShaderBit = {
   vec2 lean = sway * (rise * rise * height * shorten);
   float across = aPosition.x * size.x;
 
-  vec4 position = vec4(
+  position = vec4(
     facing.y * across + lean.x,
     rise * height * shorten,
     -facing.x * across + lean.y,
@@ -219,31 +186,8 @@ const grassBitGl: ShaderBit = {
   vec3 bentFace = vec3(facing.x, -2.0 * rise * dot(facing, sway), facing.y);
   vec3 toCamera = uCameraPosition.xyz - vec3(blade.x + position.x, position.y, blade.y + position.z);
   float cameraSide = dot(bentFace, toCamera) >= 0.0 ? 1.0 : -1.0;
-  vec3 normal = normalize(vec3(facing.x, cameraSide * GRASS_NORMAL_RISE, facing.y));
-  vec3 tangent = vec3(0.0);
-  vec2 uv = vec2(0.0);
-  mat4 modelMatrix = mat4(1.0);
-  modelMatrix[3] = vec4(blade.x, 0.0, blade.y, 1.0);
-
-  {{input}}
-
-  {{storeAccess}}
-
-  {{beforeTransform}}
-
-  vec4 worldPosition = modelMatrix * position;
-  mat3 modelMatrix3 = mat3(modelMatrix);
-  vec3 worldNormal = modelMatrix3 * normal;
-  gl_Position = uViewProjectionMatrix * worldPosition;
-
-  {{afterTransform}}
-
-  {{end}}
-
-  vPosition = worldPosition.xyz;
-  vNormal = worldNormal;
-  vUV = uv;
-}`,
+  normal = normalize(vec3(facing.x, cameraSide * GRASS_NORMAL_RISE, facing.y));
+  modelMatrix[3] = vec4(blade.x, 0.0, blade.y, 1.0);`,
     },
   },
 };

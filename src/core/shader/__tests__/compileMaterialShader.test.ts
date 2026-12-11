@@ -33,64 +33,17 @@ const quadBit: ShaderBit = {
   bindings: { pipe: { uQuadMatrix: 'mat4x4<f32>' } },
   gpu: {
     vertex: {
-      source: /* wgsl */ `
-        @vertex
-        fn mainVertex(input: VertexInput) -> VertexOutput {
-          var output: VertexOutput;
-
-          var position = vec4<f32>(input.aPosition, 1.0);
-          var normal = vec3<f32>(0.0);
-          var tangent = vec3<f32>(0.0);
-          var uv = vec2<f32>(0.0);
-          var modelMatrix = pipe.uQuadMatrix;
-
-          {{vertexInput}}
-          {{vertexBeforeTransform}}
-
-          var worldPosition = modelMatrix * position;
-          let modelMatrix3 = mat3x3<f32>(modelMatrix[0].xyz, modelMatrix[1].xyz, modelMatrix[2].xyz);
-          var worldNormal = modelMatrix3 * normal;
-          var clipPosition = camera.uViewProjectionMatrix * worldPosition;
-
-          {{vertexAfterTransform}}
-          {{vertexEnd}}
-
-          output.position = clipPosition;
-          output.vPosition = worldPosition.xyz;
-          output.vNormal = worldNormal;
-          output.vUV = uv;
-
-          return output;
-        }
+      fetch: /* wgsl */ `
+        position = vec4<f32>(input.aPosition, 1.0);
+        modelMatrix = pipe.uQuadMatrix;
       `,
     },
   },
   gl: {
     vertex: {
-      source: /* glsl */ `
-        void main() {
-          vec4 position = vec4(aPosition, 1.0);
-          vec3 normal = vec3(0.0);
-          vec3 tangent = vec3(0.0);
-          vec2 uv = vec2(0.0);
-          mat4 modelMatrix = uQuadMatrix;
-
-          {{input}}
-          {{storeAccess}}
-          {{beforeTransform}}
-
-          vec4 worldPosition = modelMatrix * position;
-          mat3 modelMatrix3 = mat3(modelMatrix);
-          vec3 worldNormal = modelMatrix3 * normal;
-          gl_Position = uViewProjectionMatrix * worldPosition;
-
-          {{afterTransform}}
-          {{end}}
-
-          vPosition = worldPosition.xyz;
-          vNormal = worldNormal;
-          vUV = uv;
-        }
+      fetch: /* glsl */ `
+        position = vec4(aPosition, 1.0);
+        modelMatrix = uQuadMatrix;
       `,
     },
   },

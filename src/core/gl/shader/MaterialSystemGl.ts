@@ -55,16 +55,45 @@ const MATERIAL_PLUGINS: Record<MaterialShaderForm, ShaderCompilerPlugin[]> = {
   merged: [materialStructPackPlugin, materialTextureAccessPluginGl, createTexturesPluginGl('merged')],
 };
 
-/**
- * `{{source}}` takes a pipe's vertex stage, as `{{vertexSource}}` does in the WGSL template in `MaterialSystemGpu`;
- * `meshPipeVertexBitGl` fills it for meshes, and a template with a vertex stage of its own leaves the hole out
- */
+/** The GLSL twin of the WGSL template in `MaterialSystemGpu`, with the same slots in the same order */
 const glVertexTemplate = `#version 300 es
 
 {{header}}
 {{textureGetters}}
 
-{{source}}`;
+void main() {
+  vec4 position = vec4(0.0, 0.0, 0.0, 1.0);
+  vec3 normal = vec3(0.0, 0.0, 1.0);
+  vec3 tangent = vec3(0.0);
+  vec2 uv = vec2(0.0);
+  mat4 modelMatrix = mat4(1.0);
+
+  {{fetch}}
+
+  {{input}}
+
+  {{storeAccess}}
+
+  {{beforeTransform}}
+
+  vec4 worldPosition = modelMatrix * position;
+  mat3 modelMatrix3 = mat3(modelMatrix);
+  vec3 normalScale = 1.0 / vec3(
+    dot(modelMatrix3[0], modelMatrix3[0]),
+    dot(modelMatrix3[1], modelMatrix3[1]),
+    dot(modelMatrix3[2], modelMatrix3[2])
+  );
+  vec3 worldNormal = modelMatrix3 * (normal * normalScale);
+  gl_Position = uViewProjectionMatrix * worldPosition;
+
+  {{afterTransform}}
+
+  {{end}}
+
+  vPosition = worldPosition.xyz;
+  vNormal = worldNormal;
+  vUV = uv;
+}`;
 
 /**
  * Mirrors the WGSL template in `MaterialSystemGpu`, premultiplying the output for pixi's `'normal'` blend. The
@@ -179,13 +208,13 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Compiles the shader that draws a material in one pass, with a vertex stage of your own, as
+   * Compiles the shader that draws a material in one pass, from vertices your own code fetches, as
    * {@link MaterialSystemGpu#compileMaterialShader} describes. It is the merged form, which reads the material's row
    * from the plain uniform `uMaterialRow`, as {@link MaterialSystemGl#bindMaterial | bindMaterial} sets it
    * @param material - The material to draw
    * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
    * @param session - The frame being drawn
-   * @param bits - The pipe's bits: its vertex stage and what that stage reads
+   * @param bits - The pipe's bits: its fetch and what that reads
    * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
    * @returns The shader, with the material's bind group set
    */
@@ -253,7 +282,7 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its vertex stage, and its trailing bits last, after the
+   * Lists the pipe's bits first, which bring its stores and its fetch, and its trailing bits last, after the
    * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the cache
    * key. A shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
    * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
@@ -351,9 +380,9 @@ export class MaterialSystemGl {
    * Bits writing one slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the
    * geometry's bits, the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's
    * `level` then drops the bits above it, apart from the template's own. The pass's shader bits and the entry's
-   * `extraBits` go after, and are never dropped. `materialRowBit` is how the drawing pipe's vertex stage learns the
+   * `extraBits` go after, and are never dropped. `materialRowBit` is how the drawing pipe's shader learns the
    * material's row. `inputs` picks the bits that read the pipe's attributes; an attribute it leaves out gets no bit,
-   * since the pipe's own vertex stage sets that local.
+   * since the pipe's own fetch sets that local.
    * @returns `scratchDescriptor`, which the next call overwrites
    * @internal
    */

@@ -1,6 +1,5 @@
 import { glTexelAddress } from '../../buffers/dataTextureLayout';
 import type { ShaderBit } from '../../shader/ShaderBit';
-import { meshPipeVertexBitGl } from './meshPipeVertexBitGl';
 
 /**
  * The GLSL twin of `skinningBitGpu`; `bonePitIndex`, the mesh's first bone, comes from `instanceFetchBitGl`
@@ -8,7 +7,6 @@ import { meshPipeVertexBitGl } from './meshPipeVertexBitGl';
  */
 export const skinningBitGl: ShaderBit = {
   name: 'skinningGl',
-  requires: [meshPipeVertexBitGl],
   attributes: {
     aJoints: 'uint8x4',
     aWeights: 'float32x4',

@@ -22,11 +22,11 @@ A view takes its pipes only when you make it.
 
 A pipe brings its own geometry and its own shader, and draws with pixi's `renderer.encoder`. How much of that shader the engine writes for you is a choice of three steps:
 
-| Step            | What you call              | What the engine adds                                                                                                                  | Use it for                                                                                                      |
-| --------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Raw             | Nothing: any pixi `Shader` | Nothing. Your shader declares everything it reads, the camera included                                                                | A shader you already have                                                                                       |
-| View shader     | `compileViewShader`        | The view's `global` and `camera` bind groups, which your code reads without declaring                                                 | Unlit drawing in the scene, such as a ground grid or helper lines                                               |
-| Material shader | `compileMaterialShader`    | A material's whole shader around a vertex stage of yours: its colour, lighting, shadows, fog and tone mapping, and each pass's output | Anything that should look part of the scene. The view's meshes compile through the same code, and grass uses it |
+| Step            | What you call              | What the engine adds                                                                                                                     | Use it for                                                                                                      |
+| --------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Raw             | Nothing: any pixi `Shader` | Nothing. Your shader declares everything it reads, the camera included                                                                   | A shader you already have                                                                                       |
+| View shader     | `compileViewShader`        | The view's `global` and `camera` bind groups, which your code reads without declaring                                                    | Unlit drawing in the scene, such as a ground grid or helper lines                                               |
+| Material shader | `compileMaterialShader`    | A material's whole shader around vertices your code fetches: its colour, lighting, shadows, fog and tone mapping, and each pass's output | Anything that should look part of the scene. The view's meshes compile through the same code, and grass uses it |
 
 Both calls are on `renderer.material3d`, on WebGPU and on WebGL, and their reference pages have a full example each.
 
@@ -71,7 +71,7 @@ function drawGrid(draw: PipeDrawOptions, session: RenderSession): void {
 
 ### Material shader
 
-Your bits bring the vertex stage, and {@link MaterialShaderInputs} names the attributes your geometry carries. The call compiles every time, so keep the shader per pass. Drop it in your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged}, which the view calls when its fog, lights or shadows change, and after you change what the material is made of, such as its `alphaMode`. Materials of one kind share a shader, so `bindMaterial` binds yours before each draw.
+Your bit's `vertex.fetch` code sets where each vertex is, and {@link MaterialShaderInputs} names the attributes your geometry carries; the engine's vertex stage does the rest. The call compiles every time, so keep the shader per pass. Drop it in your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged}, which the view calls when its fog, lights or shadows change, and after you change what the material is made of, such as its `alphaMode`. Materials of one kind share a shader, so `bindMaterial` binds yours before each draw.
 
 ```ts
 import type { Shader } from 'pixi.js';

@@ -56,15 +56,8 @@ const MATERIAL_PLUGINS: Record<MaterialShaderForm, ShaderCompilerPlugin[]> = {
 };
 
 /**
- * `{{vertexSource}}` takes a pipe's vertex stage, which a bit fills from its `vertex.source`, as `meshPipeVertexBitGpu`
- * does for meshes; a template with a vertex stage of its own leaves the hole out. `outputs.color` is premultiplied
- * for pixi's `normal` blend
- *
- * Bits read these by name, so every vertex stage declares them: the locals `position`, `normal`, `tangent`, `uv`,
- * `modelMatrix`, `modelMatrix3`, `worldPosition`, `worldNormal` and `clipPosition` (`gl_Position` in GLSL), and the
- * varyings `vPosition`, `vNormal` and `vUV`. It keeps the slots `vertexInput`, `vertexBeforeTransform`,
- * `vertexAfterTransform` and `vertexEnd`, in that order. `vMaterialIndex`, `inst`, `renderable` and `vid` serve the
- * mesh pipe's bits.
+ * The vertex stage every material shader shares, with the same slots in the same order as `glVertexTemplate` in
+ * `MaterialSystemGl`. `outputs.color` is premultiplied for pixi's `normal` blend
  */
 const gpuTemplate = /*wgsl*/ `
 
@@ -73,7 +66,54 @@ const gpuTemplate = /*wgsl*/ `
 {{textureGetters}}
 {{vertexHeader}}
 
-{{vertexSource}}
+@vertex
+fn mainVertex(
+  {{vertexAttributesParam}}
+  @builtin(instance_index) instanceIndex: u32,
+  @builtin(vertex_index) vertexIndex: u32
+) -> VertexOutput {
+  var output: VertexOutput;
+
+  var position = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+  var normal = vec3<f32>(0.0, 0.0, 1.0);
+  var tangent = vec3<f32>(0.0);
+  var uv = vec2<f32>(0.0);
+  var modelMatrix = mat4x4<f32>(
+    vec4<f32>(1.0, 0.0, 0.0, 0.0),
+    vec4<f32>(0.0, 1.0, 0.0, 0.0),
+    vec4<f32>(0.0, 0.0, 1.0, 0.0),
+    vec4<f32>(0.0, 0.0, 0.0, 1.0)
+  );
+
+  {{vertexFetch}}
+
+  {{vertexInput}}
+
+  {{vertexStoreAccess}}
+
+  {{vertexBeforeTransform}}
+
+  var worldPosition = modelMatrix * position;
+  let modelMatrix3 = mat3x3<f32>(modelMatrix[0].xyz, modelMatrix[1].xyz, modelMatrix[2].xyz);
+  let normalScale = 1.0 / vec3<f32>(
+    dot(modelMatrix3[0], modelMatrix3[0]),
+    dot(modelMatrix3[1], modelMatrix3[1]),
+    dot(modelMatrix3[2], modelMatrix3[2])
+  );
+  var worldNormal = modelMatrix3 * (normal * normalScale);
+  var clipPosition = camera.uViewProjectionMatrix * worldPosition;
+
+  {{vertexAfterTransform}}
+
+  {{vertexEnd}}
+
+  output.position = clipPosition;
+  output.vPosition = worldPosition.xyz;
+  output.vNormal = worldNormal;
+  output.vUV = uv;
+
+  return output;
+}
 
 @fragment
 fn mainFragment(input: FragmentInput) -> FragmentOutput {
@@ -205,8 +245,8 @@ function assertStageBindingBudget(
  * It builds the shaders the engine draws with. Its methods are yours to call for a
  * {@link DrawPipe}: {@link MaterialSystemGpu#compileViewShader | compileViewShader} compiles a
  * shader of your own that draws in a {@link View3D}, and
- * {@link MaterialSystemGpu#compileMaterialShader | compileMaterialShader} draws a material with a
- * vertex stage of your own, bound by {@link MaterialSystemGpu#bindMaterial | bindMaterial}. A
+ * {@link MaterialSystemGpu#compileMaterialShader | compileMaterialShader} draws a material from
+ * vertices your own code fetches, bound by {@link MaterialSystemGpu#bindMaterial | bindMaterial}. A
  * WebGL renderer has {@link MaterialSystemGl} under the same name, with the same methods.
  * @category rendering
  * @advanced
@@ -294,12 +334,13 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Compiles the shader that draws a material in one pass, with a vertex stage of your own
+   * Compiles the shader that draws a material in one pass, from vertices your own code fetches
    *
    * A {@link DrawPipe} that wants a material's colour, lighting, shadows, fog and tone mapping
-   * writes only where its vertices go. Give the vertex stage as a bit's `vertex.source`: it takes
-   * the place of the one meshes use. The same bit declares its attributes, and its own values in
-   * a bind group named `pipe`.
+   * writes only where its vertices come from. Give that code as a bit's `vertex.fetch`: the
+   * engine's vertex stage runs it first, then the material's bits, the world transform and the
+   * pass's outputs. The same bit declares its attributes, and its own values in a bind group
+   * named `pipe`.
    *
    * A material whose bits read instance data throws here, since only the mesh pipe reads it.
    *
@@ -315,13 +356,10 @@ export class MaterialSystemGpu {
    * The engine's bits declare and read each one, as they do for a mesh, so your bit lists only
    * the attributes its own code reads. See {@link MaterialShaderInputs}.
    *
-   * The vertex stage declares the locals the engine's bits read: `position`, `normal`,
-   * `tangent`, `uv`, `modelMatrix`, `modelMatrix3`, `worldPosition`, `worldNormal` and
-   * `clipPosition`, which is `gl_Position` in GLSL. It keeps the slots `vertexInput`,
-   * `vertexBeforeTransform`, `vertexAfterTransform` and `vertexEnd` in that order, which are
-   * `input`, `beforeTransform`, `afterTransform` and `end` in GLSL. GLSL has one more,
-   * `storeAccess`, straight after `input`: the material's values are read there. It writes the
-   * varyings `vPosition`, `vNormal` and `vUV`.
+   * The fetch sets `position`, `normal`, `tangent`, `uv` and `modelMatrix`, which start at the
+   * origin, +Z, zero, zero and identity. It reads the instance and vertex number as
+   * `instanceIndex` and `vertexIndex` in WGSL, `gl_InstanceID` and `gl_VertexID` in GLSL. Later
+   * slots see its locals, and the `afterTransform` slot may overwrite `worldNormal`.
    * @example
    * ```ts
    * const groundBit: ShaderBit = {
@@ -330,63 +368,19 @@ export class MaterialSystemGpu {
    *   bindings: { pipe: { uGroundMatrix: 'mat4x4<f32>' } },
    *   gpu: {
    *     vertex: {
-   *       source: `
-   *         @vertex fn mainVertex(input: VertexInput) -> VertexOutput {
-   *           var output: VertexOutput;
-   *
-   *           var position = vec4<f32>(input.aPosition, 1.0);
-   *           var normal = vec3<f32>(0.0, 1.0, 0.0);
-   *           var tangent = vec3<f32>(0.0);
-   *           var uv = vec2<f32>(0.0);
-   *           var modelMatrix = pipe.uGroundMatrix;
-   *
-   *           {{vertexInput}}
-   *           {{vertexBeforeTransform}}
-   *
-   *           var worldPosition = modelMatrix * position;
-   *           let modelMatrix3 = mat3x3<f32>(modelMatrix[0].xyz, modelMatrix[1].xyz, modelMatrix[2].xyz);
-   *           var worldNormal = modelMatrix3 * normal;
-   *           var clipPosition = camera.uViewProjectionMatrix * worldPosition;
-   *
-   *           {{vertexAfterTransform}}
-   *           {{vertexEnd}}
-   *
-   *           output.position = clipPosition;
-   *           output.vPosition = worldPosition.xyz;
-   *           output.vNormal = worldNormal;
-   *           output.vUV = uv;
-   *
-   *           return output;
-   *         }
+   *       fetch: `
+   *         position = vec4<f32>(input.aPosition, 1.0);
+   *         normal = vec3<f32>(0.0, 1.0, 0.0);
+   *         modelMatrix = pipe.uGroundMatrix;
    *       `,
    *     },
    *   },
    *   gl: {
    *     vertex: {
-   *       source: `
-   *         void main() {
-   *           vec4 position = vec4(aPosition, 1.0);
-   *           vec3 normal = vec3(0.0, 1.0, 0.0);
-   *           vec3 tangent = vec3(0.0);
-   *           vec2 uv = vec2(0.0);
-   *           mat4 modelMatrix = uGroundMatrix;
-   *
-   *           {{input}}
-   *           {{storeAccess}}
-   *           {{beforeTransform}}
-   *
-   *           vec4 worldPosition = modelMatrix * position;
-   *           mat3 modelMatrix3 = mat3(modelMatrix);
-   *           vec3 worldNormal = modelMatrix3 * normal;
-   *           gl_Position = uViewProjectionMatrix * worldPosition;
-   *
-   *           {{afterTransform}}
-   *           {{end}}
-   *
-   *           vPosition = worldPosition.xyz;
-   *           vNormal = worldNormal;
-   *           vUV = uv;
-   *         }
+   *       fetch: `
+   *         position = vec4(aPosition, 1.0);
+   *         normal = vec3(0.0, 1.0, 0.0);
+   *         modelMatrix = uGroundMatrix;
    *       `,
    *     },
    *   },
@@ -406,7 +400,7 @@ export class MaterialSystemGpu {
    * @param material - The material to draw
    * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
    * @param session - The frame being drawn
-   * @param bits - The pipe's bits: its vertex stage and what that stage reads
+   * @param bits - The pipe's bits: its fetch and what that reads
    * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
    * @returns The shader, with the material's bind group set
    */
@@ -457,7 +451,7 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its vertex stage, and its trailing bits last, after the
+   * Lists the pipe's bits first, which bring its stores and its fetch, and its trailing bits last, after the
    * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the key. A
    * shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
    * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
