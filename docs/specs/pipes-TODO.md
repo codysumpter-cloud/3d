@@ -453,6 +453,7 @@ Once we're happy with the design, one optimisation pass goes over everything.
 - [ ] Temporal targets
 - [ ] An id mode bit, for picking and a visibility buffer
 - [ ] Loader support for `EXT_mesh_gpu_instancing`
+- [ ] Fold `updateView3DScene` into the shared base for `View3DPipeGl` and `View3DPipeGpu`, which is deferred. The file is 24 lines now, 219 on main: it settles the transforms, prepares and checks the view camera, and syncs shadow sampling, and the mesh work moved to `MeshPipe`. So its name no longer fits, and `scene/index.ts:36` exports it though it's `@internal`. When the base lands, make it a method there, delete the file and drop the export
 - [ ] World-scale grass. Not planned; it can be built on today's public API when someone needs it. `GrassPipe` stores every blade, 16 bytes each, so 1 km² at the default density of 30 is about 480 MB, on one flat square. Instead, make each blade on the GPU from a hash of its cell, in tiles that follow the camera, with no stored blade buffer. Add a heightmap and a density map, fewer bands far away, and cards at long range. Only the blade source changes: `grassField` and the start of the cull shader. `GrassPipe`, the two drawers and the cull state stay
 
 Follow-ups this spec adds:
