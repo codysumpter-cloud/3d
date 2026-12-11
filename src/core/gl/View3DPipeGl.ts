@@ -22,6 +22,9 @@ import { ShadowRenderPassGl } from './ShadowRenderPassGl';
 /** Default `Fog.color`, which `Fog` in `View3D.ts` states */
 const DEFAULT_FOG_COLOR = 0xcccccc;
 const scratchFogColor = new Color();
+/** Refilled per copy, since pixi clamps the rect in place */
+const scratchCopyRegion = new Rectangle();
+const scratchCopyDest = { x: 0, y: 0 };
 
 /** @internal */
 export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
@@ -34,9 +37,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   public renderer: WebGLRenderer;
 
   private _brdfLutTexture?: Texture;
-
-  private _destroyed = false;
-  private _colorOutputDraw: ColorOutputDraw | null = null;
 
   private readonly _iblEnvironmentMap = new Map<TextureSource, CubeTexture>();
 
@@ -55,6 +55,9 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   public materialStoreBuffer!: MaterialDataStoreBuffer;
 
   private readonly _managedViews: View3DGCRegistry;
+
+  private _destroyed = false;
+  private _colorOutputDraw: ColorOutputDraw | null = null;
 
   constructor(renderer: WebGLRenderer) {
     this.renderer = renderer;
@@ -112,12 +115,14 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     if (!target.colorTexture) return;
     const frame = dest.frame;
     const resolution = dest.source.resolution;
+    scratchCopyDest.x = Math.round(frame.x * resolution);
+    scratchCopyDest.y = Math.round(frame.y * resolution);
     this.renderer.renderTarget.copyToTexture(
       target,
       dest,
-      { x: viewport.x, y: viewport.y },
-      { width: viewport.width, height: viewport.height },
-      { x: Math.round(frame.x * resolution), y: Math.round(frame.y * resolution) },
+      scratchCopyRegion.copyFrom(viewport),
+      scratchCopyRegion,
+      scratchCopyDest,
     );
     session.activeTarget = null;
   }
@@ -148,12 +153,14 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   public copyDepth(source: DrawTarget, dest: Texture, session: RenderSession): void {
     const { target, viewport } = source;
     if (!target.depthStencilTexture) return;
+    scratchCopyDest.x = 0;
+    scratchCopyDest.y = 0;
     this.renderer.renderTarget.copyDepthTexture(
       target,
       dest,
-      { x: viewport.x, y: viewport.y },
-      { width: viewport.width, height: viewport.height },
-      { x: 0, y: 0 },
+      scratchCopyRegion.copyFrom(viewport),
+      scratchCopyRegion,
+      scratchCopyDest,
     );
     session.activeTarget = null;
   }
@@ -208,7 +215,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
       viewport: this._viewport,
       activeViewport: this._viewport,
       globalBindGroup: glData.globalBindGroup,
-      globalUniformGroup: glData.globalUniformGroup,
       renderer: this.renderer,
     };
 

@@ -1,5 +1,5 @@
 import { Color, CubeTexture, ExtensionType, Rectangle, Shader, State } from 'pixi.js';
-import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGLRenderer, WebGPURenderer } from 'pixi.js';
+import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGPURenderer } from 'pixi.js';
 
 import { writeLinearRgb } from '../../materials/BaseMaterial3D';
 import { updateView3DScene } from '../../scene/utils/updateView3DScene';
@@ -62,10 +62,10 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   private _colorOutputDraw: ColorOutputDraw | null = null;
 
   /** Joins the `contextChange` runner itself, since pixi joins only systems to it */
-  constructor(renderer: WebGLRenderer | WebGPURenderer) {
-    this.renderer = renderer as WebGPURenderer;
-    this._managedViews = new View3DGCRegistry(this.renderer);
-    this.renderer.runners.contextChange.add(this);
+  constructor(renderer: WebGPURenderer) {
+    this.renderer = renderer;
+    this._managedViews = new View3DGCRegistry(renderer);
+    renderer.runners.contextChange.add(this);
   }
 
   /**
@@ -215,7 +215,7 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
 
   /**
    * Re-records the bundles when the environment cube changes, and re-binds the material store every frame,
-   * after the pipes' update may have grown it; its reallocation rebuilds every pipe's draw data. A view whose pipes all say they're empty draws nothing, background included.
+   * after the pipes' update may have grown it; its reallocation rebuilds every pipe's draw data
    */
   public execute(view3d: View3D) {
     if (!view3d.isRenderable) return;
@@ -261,13 +261,14 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     for (let i = 0; i < pipes.length; i++) pipes[i].update?.(renderSession);
 
     const materialStore = this.materialStoreBuffer;
-    gpuData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
     materialStore.update();
 
     if (gpuData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
       gpuData.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
       view3d._invalidateDrawCaches();
     }
+
+    gpuData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
 
     this.prepareView(renderSession);
     view3d._graph.run(renderSession);
