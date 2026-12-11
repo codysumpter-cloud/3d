@@ -17,7 +17,7 @@ function prefilteredCubes(app: Application<Renderer>): Map<TextureSource, CubeTe
     string,
     { _prefilteredEnvironments: Map<TextureSource, CubeTexture> }
   >;
-  return renderer.lighting3d._prefilteredEnvironments;
+  return renderer.environment3d._prefilteredEnvironments;
 }
 
 function gpuCopies(source: TextureSource): number {
@@ -245,7 +245,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       await withMirror('ibl-cube-teardown', async (app, view3d) => {
         view3d.environment = red;
         app.render();
-        onDestroy = (app.renderer as unknown as Record<string, { _onEnvironmentDestroy: unknown }>).lighting3d
+        onDestroy = (app.renderer as unknown as Record<string, { _onEnvironmentDestroy: unknown }>).environment3d
           ._onEnvironmentDestroy;
         cube = prefilteredCubes(app).get(red.source)!.source;
         expect(red.source.listeners('destroy')).toContain(onDestroy);

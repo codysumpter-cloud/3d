@@ -13,7 +13,7 @@ const SIZE = 64;
 
 function brdfLut(app: Application<Renderer>): Texture | undefined {
   const renderer = app.renderer as unknown as Record<string, { _brdfLutTexture?: Texture }>;
-  return renderer.lighting3d._brdfLutTexture;
+  return renderer.environment3d._brdfLutTexture;
 }
 
 function centreBrightness(canvas: HTMLCanvasElement): number {

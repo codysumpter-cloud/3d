@@ -7,15 +7,15 @@ import { generateIblSpecialCubemap } from './ibl/generateIblSpecialCubemap';
 import { CUBETEXTURE_EMPTY } from './textures/DefaultTextures';
 
 /**
- * The image-based lighting every 3D view on one renderer shares, as `renderer.lighting3d`: the BRDF lookup texture
- * and each environment cube's prefiltered copy, each made the first time a view draws with it
+ * The environment textures every 3D view on one renderer shares, as `renderer.environment3d`: the BRDF lookup
+ * texture and each environment cube's prefiltered copy, each made the first time a view draws with it
  * @internal
  */
-export class LightingSystem {
+export class EnvironmentSystem {
   /** @ignore */
   public static extension = {
     type: [ExtensionType.WebGLSystem, ExtensionType.WebGPUSystem],
-    name: 'lighting3d',
+    name: 'environment3d',
   } as const;
 
   private readonly _renderer: WebGLRenderer | WebGPURenderer;
@@ -69,12 +69,12 @@ export class LightingSystem {
 declare global {
   namespace PixiMixins {
     interface WebGLSystems {
-      /** The image-based lighting every 3D view on the renderer shares */
-      lighting3d: LightingSystem;
+      /** The BRDF lookup texture and prefiltered environment cubes every 3D view on the renderer shares */
+      environment3d: EnvironmentSystem;
     }
     interface WebGPUSystems {
-      /** The image-based lighting every 3D view on the renderer shares */
-      lighting3d: LightingSystem;
+      /** The BRDF lookup texture and prefiltered environment cubes every 3D view on the renderer shares */
+      environment3d: EnvironmentSystem;
     }
   }
 }

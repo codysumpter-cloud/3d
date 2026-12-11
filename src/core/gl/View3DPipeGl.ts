@@ -161,9 +161,9 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
 
     const env = view3d.environment;
 
-    if (env) glData.globalBindGroup.setResource(this.renderer.lighting3d.getBrdfLut().source, 'uBrdfLutTexture');
+    if (env) glData.globalBindGroup.setResource(this.renderer.environment3d.getBrdfLut().source, 'uBrdfLutTexture');
 
-    const environmentSource = this.renderer.lighting3d.getPrefilteredEnvironment(env);
+    const environmentSource = this.renderer.environment3d.getPrefilteredEnvironment(env);
     glData.globalBindGroup.setResource(environmentSource, 'uEnvironmentTexture');
     glData.globalUniformGroup.uniforms.uEnvironmentMaxMipLevel = environmentSource.mipLevelCount - 1;
 

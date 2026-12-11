@@ -1,5 +1,5 @@
 /**
- * `ibl-bake`: what prefiltering a cube environment costs. The renderer's `lighting3d` system bakes the environment's
+ * `ibl-bake`: what prefiltering a cube environment costs. The renderer's `environment3d` system bakes the environment's
  * specular cube once, in the first frame that binds it, so an app pays it as a first-frame stall. floating-laptop
  * paints a soft-box studio cube, 256 texels a face on desktop and 128 on touch devices; the variants are those two
  * sizes and a 512 one. This bench drops the system's baked cube before every frame, so every frame bakes it again:
@@ -15,8 +15,8 @@ import type { TextureSource } from 'pixi.js';
 
 import type { PixiStage } from './stage.ts';
 
-/** The private members of the `lighting3d` system that hold the baked cubes. */
-interface LightingWithCubes {
+/** The private members of the `environment3d` system that hold the baked cubes. */
+interface SystemWithCubes {
   _prefilteredEnvironments: Map<TextureSource, CubeTexture>;
   _onEnvironmentDestroy: (source: TextureSource) => void;
 }
@@ -67,15 +67,15 @@ frame('ibl-bake', {
       view.root.addChild(mesh);
     }
 
-    const lighting = (renderer as unknown as Record<string, LightingWithCubes | undefined>).lighting3d;
-    if (!lighting) throw new Error('ibl-bake: the renderer has no lighting3d system');
+    const system = (renderer as unknown as Record<string, SystemWithCubes | undefined>).environment3d;
+    if (!system) throw new Error('ibl-bake: the renderer has no environment3d system');
     let previous: CubeTexture | undefined;
     return {
       update() {
         previous?.destroy(true);
-        previous = lighting._prefilteredEnvironments.get(environment.source);
-        lighting._prefilteredEnvironments.delete(environment.source);
-        environment.source.off('destroy', lighting._onEnvironmentDestroy);
+        previous = system._prefilteredEnvironments.get(environment.source);
+        system._prefilteredEnvironments.delete(environment.source);
+        environment.source.off('destroy', system._onEnvironmentDestroy);
       },
       destroy() {
         view.environment = null;
