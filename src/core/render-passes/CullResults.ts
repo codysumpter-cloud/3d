@@ -12,7 +12,7 @@ import { CullResult } from './CullResult';
  */
 export class CullResults {
   private readonly _byBatch: Record<number, CullResult | undefined> = Object.create(null);
-  private _lastMeshBatchesDirtyId = -1;
+  private _lastBatchesDirtyId = -1;
 
   public ensure(batch: Mesh3DBatch): CullResult {
     return (this._byBatch[batch.uid] ??= BigPool.get(CullResult));
@@ -26,8 +26,8 @@ export class CullResults {
   /** Sweeps only when the mesh pipe's `batchesDirtyId` has moved, so a steady frame costs one compare */
   public removeDetached(meshPipe: MeshPipe): void {
     const dirtyId = meshPipe.batchesDirtyId;
-    if (this._lastMeshBatchesDirtyId === dirtyId) return;
-    this._lastMeshBatchesDirtyId = dirtyId;
+    if (this._lastBatchesDirtyId === dirtyId) return;
+    this._lastBatchesDirtyId = dirtyId;
 
     const batches = meshPipe.batches;
     for (const key in this._byBatch) {
@@ -50,6 +50,6 @@ export class CullResults {
       BigPool.return(this._byBatch[key]!);
       delete this._byBatch[key];
     }
-    this._lastMeshBatchesDirtyId = -1;
+    this._lastBatchesDirtyId = -1;
   }
 }

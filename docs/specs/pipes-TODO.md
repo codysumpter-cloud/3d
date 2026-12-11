@@ -54,8 +54,8 @@ The capture harness for the shader, draw and pixel comparisons is in the folder 
 
 - [x] Add `DrawPipe` and `PipeDrawOptions` in `src/core`, with the pass's bit named `passBit`
 - [x] Add `DrawModeBit`, with `DEPTH` at `1 << 0` and `SHADED` at `1 << 1`, and `PipeDrawOptions.mode`: `renderForward` fills `SHADED`, the shadow passes fill `DEPTH`, and the mesh pipe picks its `cpuSubmissionLimit` key from it
-- [x] Add `MeshPipeGpu` and `MeshPipeGl` from the forward files, the shadow loops and `bindBatchStorage`
-- [x] Move the pipe `BindGroup` off `View3DGlobalData` onto `MeshPipeGpu` and `MeshPipeGl`, released in the pipe's `unload` and `destroy`, and drop the pipeBindGroup field and the lookups of it through `getGlobalGpuData` and `getGlobalGlData`
+- [x] Add `MeshDrawGpu` and `MeshDrawGl` from the forward files, the shadow loops and `bindBatchStorage`
+- [x] Move the pipe `BindGroup` off `View3DGlobalData` onto `MeshDrawGpu` and `MeshDrawGl`, released in the pipe's `unload` and `destroy`, and drop the pipeBindGroup field and the lookups of it through `getGlobalGpuData` and `getGlobalGlData`
 - [x] Point the six tests that read the pipe group from the view's global data at the mesh pipe, each keeping its check
 - [x] Move the mesh half of `updateView3DScene` and the store rebinds into `update`. The code stays in that file as updateView3DMeshes, which `update` calls. The batching move of 5 December put it in `MeshPipe.update`
 - [x] Fill `view3d._pipes` in `View3D._ensureInitialized`
@@ -347,23 +347,23 @@ Gate for each step: shader sources, draw submissions and pixels match the parent
 Step 1, about ten source files and the tests that call the moved methods. Built on 5 December, as written here but for the notes after the list:
 
 - The batcher, `Mesh3DBatcher` on WebGPU and `Mesh3DBatcherGl` on WebGL, moves from `renderer.material3d` to the view pipe, `renderer.renderPipes.view3d`. There is one per renderer, as today.
-- `computeBatchKey`, ensurePassShader and `ensureMergedShader` move from `MaterialSystemGpu` and `MaterialSystemGl` into `MeshPipeGpu` and `MeshPipeGl`. They call `material3d.compileShader`.
+- `computeBatchKey`, ensurePassShader and `ensureMergedShader` move from `MaterialSystemGpu` and `MaterialSystemGl` into `MeshDrawGpu` and `MeshDrawGl`. They call `material3d.compileShader`.
 - `_passShaderDescriptor` stays on the material system, beside `compileShader`, and the mesh pipe calls it. `compileMaterialShader` calls it too, and since the move of 4 December it reads no mesh.
 - The material system keeps `compileShader`, `_passShaderDescriptor`, its shader cache and its public compile methods.
 - Callers to change:
   - `src/core/render-passes/RenderPass.ts`, line 287, calls `computeBatchKey`
-  - `src/core/gpu/MeshPipeGpu.ts`, lines 54 and 131, and `src/core/gl/MeshPipeGl.ts`, line 47, read the batcher
+  - `src/core/gpu/MeshDrawGpu.ts`, lines 54 and 131, and `src/core/gl/MeshDrawGl.ts`, line 47, read the batcher
   - `src/core/gl/shader/meshPipeBitGl.ts`, line 71, reads the batcher's `batchTransform`
   - `src/scene/utils/updateView3DScene.ts`, lines 122 and 185, call ensurePassShader
   - `Mesh3DBatcher` takes the material system in its constructor, to call `ensureMergedShader`
 
 What step 1 did beyond the list, and its gate:
 
-- The mesh pipe is per view, so the moved methods take no `view3d`. The mesh pipe's base class, MeshPipeBase then, declares `computeBatchKey` and ensurePassShader, and WebGPU's `MeshPipeGpu` adds `ensureMergedShader`; WebGL has none, as before. Step 2 moved the two declarations to `MeshPipeBackend`
+- The mesh pipe is per view, so the moved methods take no `view3d`. The mesh pipe's base class, MeshPipeBase then, declares `computeBatchKey` and ensurePassShader, and WebGPU's `MeshDrawGpu` adds `ensureMergedShader`; WebGL has none, as before. Step 2 moved the two declarations to `MeshPipeBackend`
 - `Mesh3DBatcher` has no constructor now. Its render options carry the mesh pipe, which builds a run's merged shader
 - The mesh half of the scene update, updateView3DMeshes then, takes the mesh pipe, and RenderPass.onRenderableDirty took it too, to ask it for the key; on 7 December that method moved into the mesh pipe as `_rekeyInPass`
 - The thrown "no template" errors keep their `[MaterialSystemGpu]` and `[MaterialSystemGl]` prefix: the error is about compiling the material, and `renderer.material3d` is the name a user knows
-- Tests changed: the material-texture-access test asks the mesh pipe for the merged shader, two GL tests reach the batcher through `renderer.renderPipes.view3d`, and the merged-run test spies on `MeshPipeGpu.prototype.ensureMergedShader` and restores it, since the mesh pipe doesn't exist until the first render
+- Tests changed: the material-texture-access test asks the mesh pipe for the merged shader, two GL tests reach the batcher through `renderer.renderPipes.view3d`, and the merged-run test spies on `MeshDrawGpu.prototype.ensureMergedShader` and restores it, since the mesh pipe doesn't exist until the first render
 - Gate, against the grass capture s4c-a, captured as b1-a in the proof folder: shader sources 5330 of 5330 pairs identical, same 3711 keys; draws identical in collapsed mode, noisy list left out; pixels 579 identical and 2 different, `gltf-anisotropy-rotation-test` and `gltf-commercial-refrigerator` on WebGPU (53 px at delta 3, 132 px at delta 1), both on record as varying between two parent runs. Captured twice more with step 1's code, both were byte-identical to `s4c-a`. `npm test` passed, 3711 tests; the grass tests passed, 14 of 14
 
 Step 2, built on 5 December, as written here but for the notes after the list:
@@ -373,7 +373,7 @@ Step 2, built on 5 December, as written here but for the notes after the list:
 - `DrawPipe` gets an optional `init(renderer, view3d)`. A pipe is made without a renderer and passed to the view. The view calls `init` on its first render, before `update`, and the pipe makes there what needs the renderer.
 - A view takes pipes after construction too, which `init` makes safe: a pipe added later gets its `init` on the next render. Today a view takes pipes only from its `pipes` option, so `bench/grass.bench.ts` pushes its pipe into `view._pipes`. Added with the grass, on 5 December. Later dropped: a view's pipes are fixed at construction, `_pipes` is a `readonly DrawPipe[]`, and a pipe with nothing to draw idles.
 - `init` runs once per load, not once per pipe. `View3D.unload` frees what `init` made, and the next render may be another renderer's, so the view calls `init` again on the first render after an `unload`. The pipe's own `unload` is its counterpart.
-- The mesh pipe splits in two. A backend-neutral part is made with the view: the batches, the mesh lists, attach and detach. MeshPipeBase becomes that part, so attach and detach pass straight through from the start and nothing walks the tree. A WebGPU or WebGL part is made in `init`: the bind group, its use of the batcher and the draw. `MeshPipeGpu` and `MeshPipeGl` become that part, held by the neutral one and no longer its subclasses. `unload` frees only that part.
+- The mesh pipe splits in two. A backend-neutral part is made with the view: the batches, the mesh lists, attach and detach. MeshPipeBase becomes that part, so attach and detach pass straight through from the start and nothing walks the tree. A WebGPU or WebGL part is made in `init`: the bind group, its use of the batcher and the draw. `MeshDrawGpu` and `MeshDrawGl` become that part, held by the neutral one and no longer its subclasses. `unload` frees only that part.
 - The view throws when it would call `init` on a pipe that another view already holds. The engine has no dev-only switch today, so the check always runs. It is one lookup per `init`. A pipe without `init` is not checked, so one that keeps nothing per view still serves two views.
 - Other readers:
   - `View3DPipeGpu` and `View3DPipeGl` return early when the view has no meshes and no other pipe. They ask the pipes' `hasDraws`
@@ -384,7 +384,7 @@ Step 2, built on 5 December, as written here but for the notes after the list:
 
 What step 2 did beyond the list, and its gate:
 
-- The neutral part is `MeshPipe`, in `src/core/MeshPipe.ts`. It is MeshPipeBase.ts renamed, since nothing subclasses it now, and `@internal` as that was, so no public name changes. The rename is the one choice here review may want back. The other half is the `MeshPipeBackend` interface, which `MeshPipeGpu` and `MeshPipeGl` implement: `bindGroup`, `computeBatchKey`, ensurePassShader, `update`, `prepare`, `draw` and `destroy`. `MeshPipe.init` asks `renderer.renderPipes.view3d.createMeshPipe` for it, which now takes the neutral part
+- The neutral part is `MeshPipe`, in `src/core/MeshPipe.ts`. It is MeshPipeBase.ts renamed, since nothing subclasses it now, and `@internal` as that was, so no public name changes. The rename is the one choice here review may want back. The other half is the `MeshPipeBackend` interface, which `MeshDrawGpu` and `MeshDrawGl` implement: `bindGroup`, `computeBatchKey`, ensurePassShader, `update`, `prepare`, `draw` and `destroy`. `MeshPipe.init` asks `renderer.renderPipes.view3d.createMeshDraw` for it, which now takes the neutral part
 - The moved fields lose the view's prefix: `MeshPipe.sceneBatch`, `batches`, `batchesDirtyId`, `meshSlots`, `skinnedMeshes` and `morphedMeshes`. The view reaches them through `view3d._meshPipe`, now `readonly` and made in its field. The view keeps `meshes`, the dense list its shader invalidation walks, the update queue and the bone pit; the mesh pipe reads the last two through the view
 - `MeshPipe.attach` and `detach` take a `Mesh3D` or a `BatchedMesh3D`. `View3D._attach` and `_detach` call them, and add and remove a mesh in `meshes` themselves
 - The early return in both `execute` methods asks `MeshPipe.isEmpty`, no mesh slot and no user batch, when the mesh pipe is the view's only pipe: the test it made before, moved. Not `hasDraws`, as the list says. The draw lists fill in `update`, after the early return, so `hasDraws` would answer no on a view's first frame with meshes, as step 2 of the pipe plan found
@@ -409,6 +409,8 @@ Decisions, agreed on 5 December:
 - `BatchedMesh3D` works only with the default mesh pipe. Materials still customise how it draws.
 - The batch machinery is exported as a helper that other pipes can use.
 - `DrawPipe` gets no general attach and detach until a second pipe needs scene nodes.
+
+Renamed on 11 December after a naming sweep, with no logic change. The mesh pipe's drawing halves, MeshPipeGpu and MeshPipeGl, are `MeshDrawGpu` and `MeshDrawGl`, made by `createMeshDraw`, and the batchers take them as `backend`. `PipeDrawOptions.cacheable` was cache, and `MaterialShaderInputs.billboardBit` was billboard. `Mesh3D._updateQueue` was _renderQueue. The specs above use the new names.
 
 ### 4d: a guide for pipe authors
 

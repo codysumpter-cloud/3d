@@ -282,7 +282,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
    * The mesh pipe's update queue, set on attach and cleared on detach; `null` while another pipe, or none, holds it
    * @internal
    */
-  public _renderQueue: { list: Mesh3D[]; index: number } | null = null;
+  public _updateQueue: { list: Mesh3D[]; index: number } | null = null;
 
   /**
    * Whether the mesh is in the mesh pipe's update queue
@@ -468,7 +468,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
    * @internal
    */
   public _queueRenderableUpdate(): void {
-    const queue = this._renderQueue;
+    const queue = this._updateQueue;
     if (this.didRenderableUpdate || !queue) return;
     this.didRenderableUpdate = true;
     queue.list[queue.index++] = this;

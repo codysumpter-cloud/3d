@@ -21,7 +21,7 @@ const STILL_AIR = { direction: [1, 0, 0] as [number, number, number], strength: 
 
 interface GrassProbe {
   _gpu: {
-    _states: Record<number, { args: Buffer; visibleChunks: Buffer; cullUniforms: Buffer }>;
+    _culls: Record<number, { args: Buffer; visibleChunks: Buffer; cullUniforms: Buffer }>;
     _blades: Buffer;
   } | null;
   _gl: { _bladeTexture: Texture; _chunkTexture: Texture } | null;
@@ -249,7 +249,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
             app,
             caster,
             shadowView,
-            () => (cullStates = Object.keys(probe(caster)._gpu?._states ?? {}).length),
+            () => (cullStates = Object.keys(probe(caster)._gpu?._culls ?? {}).length),
           ),
         );
         const unshadowed = brightness(await drawOnce(app, plain, shadowView));
@@ -378,7 +378,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         const gpu = probe(grass)._gpu;
         const gl = probe(grass)._gl;
         const gpuBuffers: Buffer[] = gpu
-          ? [gpu._blades, ...Object.values(gpu._states).flatMap((s) => [s.args, s.visibleChunks, s.cullUniforms])]
+          ? [gpu._blades, ...Object.values(gpu._culls).flatMap((s) => [s.args, s.visibleChunks, s.cullUniforms])]
           : [];
         const glSources: TextureSource[] = gl ? [gl._bladeTexture.source, gl._chunkTexture.source] : [];
 
@@ -461,7 +461,7 @@ describe('GrassPipe (webgpu)', () => {
       app.stage.addChild(view3d);
       await renderFrame(app);
 
-      const states = probe(grass)._gpu!._states;
+      const states = probe(grass)._gpu!._culls;
       const both = Object.values(states);
 
       expect(both.length, 'one per pass: the opaque pass and the feed').toBe(2);

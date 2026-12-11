@@ -73,7 +73,7 @@ export class ShadedRenderPass extends RenderPass {
       cullFrustum: null!,
       passUid: this.uid,
       sort,
-      cache: cache === 'auto',
+      cacheable: cache === 'auto',
     };
     this._updatesViewKey = sort === 'key';
   }

@@ -56,7 +56,7 @@ export interface PipeDrawOptions {
   /** `'distance'` asks for back to front from the camera, as a blended pass needs; `'key'` leaves the order to the pipe */
   sort: 'key' | 'distance';
   /** Whether the pass redraws the same things most frames, so the pipe may keep draw work between them */
-  cache: boolean;
+  cacheable: boolean;
 }
 
 /**

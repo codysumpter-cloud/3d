@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MERGE_THRESHOLD } from '~/core/batcher/batchConstants';
 import type { DrawCommandList } from '~/core/batcher/DrawCommandList';
-import { MeshPipeGl } from '~/core/gl/MeshPipeGl';
-import { MeshPipeGpu } from '~/core/gpu/MeshPipeGpu';
+import { MeshDrawGl } from '~/core/gl/MeshDrawGl';
+import { MeshDrawGpu } from '~/core/gpu/MeshDrawGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { SphereGeometry } from '~/geometry/SphereGeometry';
@@ -111,7 +111,7 @@ function differingPixels(a: Uint8ClampedArray, b: Uint8ClampedArray, tolerance: 
 }
 
 for (const preference of ['webgl', 'webgpu'] as const) {
-  const meshPipeClass = preference === 'webgpu' ? MeshPipeGpu : MeshPipeGl;
+  const meshPipeClass = preference === 'webgpu' ? MeshDrawGpu : MeshDrawGl;
 
   describe(`merged runs (${preference})`, () => {
     it('draws a run of more materials than the threshold as one command, with the first material’s merged group and the merged shader', async () => {

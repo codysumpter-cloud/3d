@@ -29,7 +29,7 @@ import { packGlBatchKey } from './shader/packGlBatchKey';
  * The WebGL half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshPipeGl implements MeshPipeBackend {
+export class MeshDrawGl implements MeshPipeBackend {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;
@@ -152,7 +152,7 @@ export class MeshPipeGl implements MeshPipeBackend {
         }
         build = list.isDrawStale() || list.isOrderStale();
       } else {
-        build = list.nextBuild(view3d._updateTick, !options.cache);
+        build = list.nextBuild(view3d._updateTick, !options.cacheable);
       }
 
       if (build) {
@@ -164,7 +164,7 @@ export class MeshPipeGl implements MeshPipeBackend {
           passBit,
           batch,
           view3d,
-          meshPipe: this,
+          backend: this,
         });
       }
 

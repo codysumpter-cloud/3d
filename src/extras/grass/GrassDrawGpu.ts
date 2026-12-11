@@ -26,7 +26,7 @@ struct GrassCull {
   planes: array<vec4<f32>, 6>,
   eye: vec4<f32>,
   origin: vec4<f32>,
-  bounds: vec4<f32>,
+  distances: vec4<f32>,
   grid: vec4<u32>,
 };
 
@@ -47,7 +47,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     cull.origin.y,
     cull.origin.z + f32(patchIndex / side) * cull.origin.w
   );
-  let radius = cull.bounds.x;
+  let radius = cull.distances.x;
 
   for (var p = 0u; p < 6u; p = p + 1u) {
     let plane = cull.planes[p];
@@ -59,7 +59,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   let bladesPerPatch = cull.grid.y;
   let bladesPerChunk = cull.grid.w;
   let chunksPerPatch = (bladesPerPatch + bladesPerChunk - 1u) / bladesPerChunk;
-  let share = min(1.0, cull.bounds.y * GRASS_FADE_END / max(toEye - radius, 1e-4));
+  let share = min(1.0, cull.distances.y * GRASS_FADE_END / max(toEye - radius, 1e-4));
   let chunks = min(chunksPerPatch, u32(ceil(f32(bladesPerPatch) * share / f32(bladesPerChunk))));
   let first = atomicAdd(&drawArgs.instanceCount, chunks * bladesPerChunk) / bladesPerChunk;
 
@@ -99,7 +99,7 @@ export class GrassDrawGpu {
   private readonly _blades: Buffer;
   private readonly _indexCount: number = 0;
   /** Each pass's cull by `passUid`, a shaded pass's or a shadow cascade's, until `releasePass` */
-  private readonly _states: Record<number, GrassCullStateGpu | undefined> = Object.create(null);
+  private readonly _culls: Record<number, GrassCullStateGpu | undefined> = Object.create(null);
   private _pipeline: GPUComputePipeline | null = null;
   private _layout: GPUBindGroupLayout | null = null;
   private readonly _cullData = new Float32Array(GRASS_CULL_BYTES / 4);
@@ -129,7 +129,7 @@ export class GrassDrawGpu {
   /** Culls the field for the pass, into buffers of the pass's own */
   public prepare(options: PipeDrawOptions, cull: GrassCullInput): void {
     const field = this._field;
-    const state = (this._states[options.passUid] ??= new GrassCullStateGpu(
+    const cullState = (this._culls[options.passUid] ??= new GrassCullStateGpu(
       this._uniforms,
       this._blades,
       field.patchCount * field.chunksPerPatch,
@@ -152,8 +152,8 @@ export class GrassDrawGpu {
     data[32] = cull.patchRadius;
     data[33] = cull.thinDistance;
 
-    device.queue.writeBuffer(renderer.buffer.getGPUBuffer(state.cullUniforms), 0, data);
-    device.queue.writeBuffer(renderer.buffer.getGPUBuffer(state.args), 4, ZERO_COUNT);
+    device.queue.writeBuffer(renderer.buffer.getGPUBuffer(cullState.cullUniforms), 0, data);
+    device.queue.writeBuffer(renderer.buffer.getGPUBuffer(cullState.args), 4, ZERO_COUNT);
 
     if (!this._pipeline) this._buildPipeline(device);
 
@@ -162,7 +162,7 @@ export class GrassDrawGpu {
     const pass = encoder.beginComputePass();
 
     pass.setPipeline(pipeline);
-    pass.setBindGroup(0, state.computeBindGroup(renderer, this._layout!));
+    pass.setBindGroup(0, cullState.computeBindGroup(renderer, this._layout!));
     pass.dispatchWorkgroups(Math.ceil(field.patchCount / WORKGROUP_SIZE));
     pass.end();
 
@@ -173,7 +173,7 @@ export class GrassDrawGpu {
 
   /** Draws what the pass's last cull kept; a pass that was never prepared draws nothing */
   public draw(options: PipeDrawOptions, shader: Shader, state: State): void {
-    const cullState = this._states[options.passUid];
+    const cullState = this._culls[options.passUid];
     if (!cullState) return;
 
     const renderer = this._renderer;
@@ -193,14 +193,14 @@ export class GrassDrawGpu {
 
   /** Frees the cull of a pass or a shadow cascade that went away */
   public releasePass(passUid: number): void {
-    this._states[passUid]?.destroy();
-    delete this._states[passUid];
+    this._culls[passUid]?.destroy();
+    delete this._culls[passUid];
   }
 
   /** Frees every GPU resource; the pipe makes a new one on its next frame */
   public destroy(): void {
-    for (const passUid in this._states) this._states[passUid]!.destroy();
-    (this._states as Record<number, GrassCullStateGpu | undefined> | null) = null;
+    for (const passUid in this._culls) this._culls[passUid]!.destroy();
+    (this._culls as Record<number, GrassCullStateGpu | undefined> | null) = null;
     this._blades.destroy();
     this._pipeline = null;
     this._layout = null;

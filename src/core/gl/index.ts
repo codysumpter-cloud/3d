@@ -19,7 +19,7 @@ export * from './codegen/materialUniformAccessPluginGl';
 export * from './codegen/wgslToGlsl';
 export * from './LightingSystemGl';
 export * from './Mesh3DBatcherGl';
-export * from './MeshPipeGl';
+export * from './MeshDrawGl';
 export * from './MeshSystemGl';
 export * from './shader/globalBitGl';
 export * from './shader/MaterialSystemGl';

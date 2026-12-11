@@ -15,7 +15,7 @@ import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
-import { MeshPipeGl } from './MeshPipeGl';
+import { MeshDrawGl } from './MeshDrawGl';
 import { getGlobalGlData } from './shader/globalBitGl';
 import { ShadowRenderPassGl } from './ShadowRenderPassGl';
 
@@ -77,8 +77,8 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     return new ShadowRenderPassGl({ renderer: this.renderer, shadowMapHandle: options.shadowMapHandle });
   }
 
-  public createMeshPipe(meshPipe: MeshPipe): MeshPipeGl {
-    return new MeshPipeGl(meshPipe, this.renderer);
+  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGl {
+    return new MeshDrawGl(meshPipe, this.renderer);
   }
 
   /** Sets `gl.viewport` directly: pixi sets it only when a target binds, and rebinding would restart the pass */

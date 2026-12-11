@@ -10,7 +10,7 @@ Drawing already lives in pipes. Mesh state does not: the view, the two view pipe
 
 - `src/core/gpu/View3DPipeGpu.ts:88-95` and `src/core/gl/View3DPipeGl.ts:78-85` hold the morph store, the geometry store, the atlas pool and the batcher, one of each per renderer. Line 86 and line 76 hold the material store, which stays.
 - `View3DPipeGpu.ts:328-330` and `View3DPipeGl.ts:275-277` upload them each frame. `View3DPipeGpu.ts:332-342` and `View3DPipeGl.ts:279-281` compare their versions through a shared check, detectSharedCacheInvalidation, and, on any growth, rebuild every pipe's draw data. The watermarks are on `View3DGlobalData` (`src/scene/View3DGlobalData.ts:19-23`).
-- `src/core/MeshPipe.ts:200-207` and `:366-500` reach all of them through `session.renderer.renderPipes.view3d`. So do `MeshPipeGpu.ts:161-163`, `MeshPipeGl.ts:131-133` and `src/core/gl/shader/meshPipeBitGl.ts:71`.
+- `src/core/MeshPipe.ts:200-207` and `:366-500` reach all of them through `session.renderer.renderPipes.view3d`. So do `MeshDrawGpu.ts:161-163`, `MeshDrawGl.ts:131-133` and `src/core/gl/shader/meshPipeBitGl.ts:71`.
 
 **5. Mesh state on the view.**
 
@@ -37,7 +37,7 @@ Drawing already lives in pipes. Mesh state does not: the view, the two view pipe
 - `src/core/DrawPipe.ts:52` and `:57` were PipeDrawOptions.cullResults and cullIndex, both `@internal`.
 - src/core/render-passes/ForwardRenderPass.ts:52 made a `CullResults` per forward pass, handed it over at :58 and freed it at :109 and :114.
 - `src/core/gpu/ShadowRenderPassGpu.ts:22` keeps one per light. `:66` sweeps detached batches from it, `:73-74` makes and trims it, and `shadowPassUtils.ts:97` frees it.
-- Only `MeshPipeGpu` reads them (`MeshPipeGpu.ts:209`, `:220`, `:264`, `:277`, `:286`). WebGL never does. `GraphDebugSnapshot.ts:851-924` reads them for the debug overlay.
+- Only `MeshDrawGpu` reads them (`MeshDrawGpu.ts:209`, `:220`, `:264`, `:277`, `:286`). WebGL never does. `GraphDebugSnapshot.ts:851-924` reads them for the debug overlay.
 
 ## Target
 
@@ -45,7 +45,7 @@ Drawing already lives in pipes. Mesh state does not: the view, the two view pipe
 
 **`MeshPipe`** keeps the dense `meshes` list, moved as it is, beside `meshSlots`. It keeps the bone pit and both watermarks. Its backend keeps the cull results and the watermarks for the mesh stores, and uploads those stores.
 
-**One object per renderer** holds what every view's mesh pipe shares: the batcher, the atlas pool, the geometry store and the morph store. I call it MeshPipeSharedGpu and MeshPipeSharedGl. The view pipe makes it the first time `createMeshPipe` runs and destroys it after its views unload. The view pipe never reads inside it. The material store stays on the view pipe, and its growth still rebuilds every pipe. Later the object became a renderer system, `renderer.mesh3d` (`MeshSystemGpu` and `MeshSystemGl`), which makes each piece the first time a mesh pipe reads it and frees them with the renderer, so the view pipe holds none of it.
+**One object per renderer** holds what every view's mesh pipe shares: the batcher, the atlas pool, the geometry store and the morph store. I call it MeshPipeSharedGpu and MeshPipeSharedGl. The view pipe makes it the first time `createMeshDraw` runs and destroys it after its views unload. The view pipe never reads inside it. The material store stays on the view pipe, and its growth still rebuilds every pipe. Later the object became a renderer system, `renderer.mesh3d` (`MeshSystemGpu` and `MeshSystemGl`), which makes each piece the first time a mesh pipe reads it and frees them with the renderer, so the view pipe holds none of it.
 
 **`MeshPipe` makes its backend late.** `init` keeps the renderer. The first `update` with something attached makes the backend. A view with only grass makes neither the backend nor the shared object.
 
@@ -84,7 +84,7 @@ A node whose id has no pipe stays in the tree. Transforms, picking and raycasts 
 
 The update queue stays on the view and becomes one list per pipe id, the way `_childrenToUpdate` is one list per depth. A node holds its list from attach, so a push costs what it costs now. `didRenderableUpdate` and the queue call move down to `Container3D`, as `_queueRenderableUpdate`. Each pipe drains its own list, and skips a node it no longer holds.
 
-After review, the mesh pipe owns the queue instead (decision A, 7 December). Only `Mesh3D` pushes and only the mesh pipe drains, so a queue on the view for another pipe filled with meshes no one drained. `MeshPipe.renderablesToUpdate` is the queue, `attach` gives a mesh it, and `_renderQueue`, `didRenderableUpdate` and `_queueRenderableUpdate` are back on `Mesh3D`.
+After review, the mesh pipe owns the queue instead (decision A, 7 December). Only `Mesh3D` pushes and only the mesh pipe drains, so a queue on the view for another pipe filled with meshes no one drained. `MeshPipe.renderablesToUpdate` is the queue, `attach` gives a mesh it, and `_updateQueue`, `didRenderableUpdate` and `_queueRenderableUpdate` are back on `Mesh3D`.
 
 As built in step 3, the setter switches the node at once: the view calls the old pipe's `detach` and the new pipe's `attach`, as removing and adding the node would. An earlier draft had the setter raise a flag and the view walk the lists before the next update. That missed a node whose old id named no pipe, since it sits in no list, and it cost a check every frame. Switching at once costs nothing on a frame with no switch.
 
@@ -97,7 +97,7 @@ PipeDrawOptions.cullResults and cullIndex go. One field replaces them:
 passUid: number;
 ```
 
-`MeshPipeGpu` keeps a `Map` from `passUid` to `CullResults`. Its `update` sweeps detached batches once a frame and frees a pass unused for 120 frames, as `GrassDrawGpu.ts:12` does. `cullFrustum` stays.
+`MeshDrawGpu` keeps a `Map` from `passUid` to `CullResults`. Its `update` sweeps detached batches once a frame and frees a pass unused for 120 frames, as `GrassDrawGpu.ts:12` does. `cullFrustum` stays.
 
 Step 9 built the field as `owner: object`, the forward pass or the cascade's slot itself. Review then made it a number: the forward pass's `uid` or the cascade slot's, from one counter. Three things follow from the 120 frames. A cascade that redraws less often than that, such as one with `update: 0`, culls and records its bundle again when it next draws. A light that goes keeps its cascades' results for 120 frames, where before it gave them back at once. A view with nothing to draw runs no update, so its results wait for the next frame it draws or for the renderer's GC to unload it.
 
@@ -119,14 +119,14 @@ A GeometryUser is the same, with an _onGeometryChanged() hook. The resource call
 
 ### Shader pieces
 
-`MaterialShaderInputs.billboard` becomes a `ShaderBit`. The mesh pipe picks it with `getMeshBillboardBit`, and the material system puts it where it puts it now. `compileShader` takes the pipe's plugins and runs them after the material's and before the defaults. The mesh backends pass the instance reader. Both compilers drop it from their defaults.
+`MaterialShaderInputs.billboardBit` becomes a `ShaderBit`. The mesh pipe picks it with `getMeshBillboardBit`, and the material system puts it where it puts it now. `compileShader` takes the pipe's plugins and runs them after the material's and before the defaults. The mesh backends pass the instance reader. Both compilers drop it from their defaults.
 
 ## Public API changes
 
 - `Container3D.renderPipeId` and `Mesh3DOptions.renderPipeId`: new.
 - `DrawPipe.id`, `attach`, `detach`: new and optional. `isEmpty` was built in step 4 and taken out after review.
 - `PipeDrawOptions.passUid`: new. PipeDrawOptions.cullResults and cullIndex go; both were `@internal`.
-- **Breaking for pipe authors:** `MaterialShaderInputs.billboard` takes a bit, not a mode.
+- **Breaking for pipe authors:** `MaterialShaderInputs.billboardBit` takes a bit, not a mode.
 - `View3D.meshes` goes. It is `@internal` today, so this breaks no user. `bench/attach.bench.ts:30` and four test files read it.
 - `View3D.cull` and the `cull` option stay. They already only forward to the mesh pipe (`View3D.ts:864`, `:1292-1302`).
 - New behaviour: a mesh whose id has no pipe in its view draws nothing.
@@ -141,10 +141,10 @@ Each is one commit, captured against its parent with the render-equivalence harn
 3. The update queue splits by pipe id, and the setter can switch a node.
 4. `DrawPipe.isEmpty` replaces the mesh-only early return.
 5. Resources keep users. `_meshes` and `_pipes` go.
-6. The mesh stores move behind `createMeshPipe`. The mesh backend uploads them and checks their versions.
+6. The mesh stores move behind `createMeshDraw`. The mesh backend uploads them and checks their versions.
 7. `MeshPipe` makes its backend late.
 8. The billboard bit and the instance reader come from the mesh backends.
-9. Cull results move into `MeshPipeGpu`. WebGPU only.
+9. Cull results move into `MeshDrawGpu`. WebGPU only.
 
 Every step holds the gate. The gate can't see two things. Step 3 adds the switch, which no mesh scene uses. Step 9 changes when cull memory is freed. Tests cover both.
 
@@ -179,4 +179,4 @@ I am unsure what a material that reads instance data does on a pipe without the 
 3. **How a pipe keys its cull state.** Pick: a new `PipeDrawOptions.passUid`. `cameraData` plus `passBit` adds no field but lets two passes share one bundle.
 4. **When cull state is freed.** Pick: after 120 unused frames, as grass does. The other way is a release call on `DrawPipe`, one more member for every pipe.
 5. **The batcher's stamps on resources** (`_captureTick`, `_lastTextureDirtyId`, `_textureSetId`). Pick: leave them. `CODING_STANDARDS.md` prefers a stamp to a lookup, and moving them buys a map read per resource per build.
-6. **`MaterialShaderInputs.billboard` as a bit.** Pick: do it. The other way keeps the mode public and the material system keeps choosing a mesh bit.
+6. **`MaterialShaderInputs.billboardBit` as a bit.** Pick: do it. The other way keeps the mode public and the material system keeps choosing a mesh bit.

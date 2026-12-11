@@ -334,10 +334,11 @@ export type ShaderBit<
    * shader with a template of its own also lists {@link instanceFetchBitGl} in its `bitsGl`; one
    * drawn at a pass's `level` leaves it out, since the material's bits already fetch.
    *
-   * Don't add bindings of your own to `global`, `camera` or `pipe`, which the engine fills from
-   * fixed buffers, or the draw can fail. A material's shader always has the engine's fields in
-   * `global` and `camera`, so a bit reads them without declaring them, as `camera.uCameraPosition`
-   * in WGSL or `uCameraPosition` in GLSL.
+   * Don't add bindings of your own to `global` or `camera`, which the engine fills from fixed
+   * buffers, or the draw can fail. `pipe` belongs to the pipe that draws: a pipe of your own puts
+   * its own values there, as grass does, and binds the group itself. A material's shader always
+   * has the engine's fields in `global` and `camera`, so a bit reads them without declaring them,
+   * as `camera.uCameraPosition` in WGSL or `uCameraPosition` in GLSL.
    */
   bindings?: Partial<Record<BIND_GROUPS[number], BindingGroup>>;
   /** Specialization constants, keyed by name; see {@link ShaderOverrideType} */

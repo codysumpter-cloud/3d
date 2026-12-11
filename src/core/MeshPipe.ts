@@ -35,7 +35,7 @@ const scratchInputs: MaterialShaderInputs = {
   uv1: undefined,
   tangent: false,
   color: false,
-  billboard: undefined,
+  billboardBit: undefined,
   shapeBits: undefined,
   receiveShadow: true,
 };
@@ -54,7 +54,7 @@ export function meshShaderInputs(mesh: Mesh3DData): MaterialShaderInputs {
   scratchInputs.uv1 = attributes.aUV1?.format;
   scratchInputs.tangent = !!attributes.aTangent;
   scratchInputs.color = !!attributes.aColor;
-  scratchInputs.billboard =
+  scratchInputs.billboardBit =
     mesh.billboardMode === 'none' ? undefined : getMeshBillboardBit(mesh.billboardMode, mesh.material.lit);
   scratchInputs.shapeBits = mesh.geometry.extraBits;
   scratchInputs.receiveShadow = mesh.receiveShadow;
@@ -63,7 +63,7 @@ export function meshShaderInputs(mesh: Mesh3DData): MaterialShaderInputs {
 }
 
 /**
- * The half of the mesh pipe that draws, `MeshPipeGpu` or `MeshPipeGl`: made by the renderer's view pipe at the first
+ * The half of the mesh pipe that draws, `MeshDrawGpu` or `MeshDrawGl`: made by the renderer's view pipe at the first
  * `MeshPipe.update` with something to draw, and freed by `MeshPipe.unload`
  * @internal
  */
@@ -193,7 +193,7 @@ export class MeshPipe implements DrawPipe {
     this.meshes.add(node);
     this.meshSlots.add(node);
     node._sceneBatch = this.sceneBatch;
-    node._renderQueue = this.renderablesToUpdate;
+    node._updateQueue = this.renderablesToUpdate;
     node._lastWorldVisible = node._worldVisible;
 
     if (node.skeleton) {
@@ -231,7 +231,7 @@ export class MeshPipe implements DrawPipe {
     node.material._users.remove(node);
     node._lastBonePitIndex = -1;
     node._sceneBatch = null;
-    node._renderQueue = null;
+    node._updateQueue = null;
     node.didRenderableUpdate = false;
 
     if (node.skeleton) {
@@ -262,7 +262,7 @@ export class MeshPipe implements DrawPipe {
 
         return;
       }
-      this.backend = viewPipe.createMeshPipe(this);
+      this.backend = viewPipe.createMeshDraw(this);
     }
     const backend = this.backend;
 
@@ -437,10 +437,10 @@ export class MeshPipe implements DrawPipe {
    * Drains the mesh update queue, keeping meshes queued during the drain for next frame. A geometry is packed before its
    * row is staged, since the row bakes the atlas `baseVertex`
    */
-  private _updateSceneBatch(pipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
+  private _updateSceneBatch(viewPipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
     const sceneBatch = this.sceneBatch;
-    const mesh3d = pipe.renderer.mesh3d;
+    const mesh3d = viewPipe.renderer.mesh3d;
     const geomStore = mesh3d.geometryDataStoreBuffer;
     const queue = this.renderablesToUpdate;
     const queued = queue.list;
@@ -472,7 +472,7 @@ export class MeshPipe implements DrawPipe {
         renderable._batchDirty = false;
         rebuildsLists ||= unpacked && geometry._atlasVacated;
 
-        pipe.materialStoreBuffer.register(material);
+        viewPipe.materialStoreBuffer.register(material);
 
         if (!geometry.dynamic) {
           geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(geometry);
@@ -508,9 +508,9 @@ export class MeshPipe implements DrawPipe {
    * Skips a slot in no pass, which `Mesh3DBatch.setPassesAt` re-queues when it joins one; packs each geometry before
    * staging its row, as `_updateSceneBatch` does
    */
-  private _updateUserBatches(pipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
+  private _updateUserBatches(viewPipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
-    const mesh3d = pipe.renderer.mesh3d;
+    const mesh3d = viewPipe.renderer.mesh3d;
     const geomStore = mesh3d.geometryDataStoreBuffer;
     for (let b = 1; b < this.batches.length; b++) {
       const batch = this.batches[b];
@@ -531,7 +531,7 @@ export class MeshPipe implements DrawPipe {
           item._lastDescriptorDirtyId = material._descriptorDirtyId;
         }
 
-        pipe.materialStoreBuffer.register(material);
+        viewPipe.materialStoreBuffer.register(material);
 
         if (!item.geometry.dynamic) {
           item.geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(item.geometry);
@@ -590,11 +590,11 @@ export class MeshPipe implements DrawPipe {
 
     if (!drawsAsPass && bit !== (material._passBit & RenderPassBit.MATERIAL_PASS_MASK)) return;
 
-    const passEntry = drawsAsPass ? pass.descriptor : undefined;
-    const state = (materialEntry && materialEntry.state) || (passEntry && passEntry.state) || material.state;
+    const passDescriptor = drawsAsPass ? pass.descriptor : undefined;
+    const state = (materialEntry && materialEntry.state) || (passDescriptor && passDescriptor.state) || material.state;
     const topology =
       (materialEntry && materialEntry.topology) ||
-      (passEntry && passEntry.topology) ||
+      (passDescriptor && passDescriptor.topology) ||
       material.topology ||
       mesh.geometry.topology;
     const viewShaderVersion = this.shaderVersion;

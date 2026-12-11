@@ -31,7 +31,7 @@ const NO_OVERRIDES = new ShaderOverrides({});
  * The WebGPU half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshPipeGpu implements MeshPipeBackend {
+export class MeshDrawGpu implements MeshPipeBackend {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;
@@ -98,9 +98,9 @@ export class MeshPipeGpu implements MeshPipeBackend {
     if (cache.mergedShader) return cache.mergedShader;
 
     const materialEntry = mesh.material._passes[pass.bit];
-    const passEntry = pass.descriptor;
+    const passDescriptor = pass.descriptor;
     const ownDescriptor =
-      (materialEntry && materialEntry.shaderDescriptor) || (passEntry && passEntry.shaderDescriptor);
+      (materialEntry && materialEntry.shaderDescriptor) || (passDescriptor && passDescriptor.shaderDescriptor);
 
     const descriptor =
       ownDescriptor && ownDescriptor.template
@@ -165,7 +165,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
    * skip a frame; the frustum producers can't, as the camera has no change signal.
    */
   public prepare(options: PipeDrawOptions, session: RenderSession): void {
-    if (!options.cache) return;
+    if (!options.cacheable) return;
 
     const view3d = this._view3d;
     const renderer = this._renderer;
@@ -193,7 +193,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
         passBit,
         batch,
         view3d,
-        meshPipe: this,
+        backend: this,
       });
 
       gpuData.instanceBuffer.upload(renderables.count);
@@ -249,7 +249,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
     const encoder = renderer.encoder;
     const batcher = this._renderer.mesh3d.batcher;
     const gcNow = renderer.gc.now;
-    const { passBit, cameraData, cache } = options;
+    const { passBit, cameraData, cacheable } = options;
     const cullResults = (this._culls[options.passUid] ??= new CullResults());
     const sortByDistance = options.sort === 'distance';
     const planes = options.cullFrustum.planesData;
@@ -267,7 +267,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
 
       if (renderables.count === 0) {
         list.claimDrawEmpty();
-        if (cache) {
+        if (cacheable) {
           const result = cullResults.get(batch);
           if (result) {
             result.bundle = null;
@@ -279,7 +279,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
 
       const result = cullResults.ensure(batch);
 
-      if (cache) {
+      if (cacheable) {
         const recorded = result.bundle;
 
         if (!recorded || result.isBundleStale(list, cameraData.bindGroup) || !encoder.isBundleValid(recorded)) {
@@ -326,7 +326,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
             passBit,
             batch,
             view3d,
-            meshPipe: this,
+            backend: this,
           });
 
           gpuData.instanceBuffer.upload(renderables.count);
@@ -358,7 +358,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
 
       list.claimDrawBuilt();
 
-      if (cache) {
+      if (cacheable) {
         const commandList = list.commandList;
         commandList.touch(gcNow);
         bundleRun[bundleIndex++] = result.bundle!;

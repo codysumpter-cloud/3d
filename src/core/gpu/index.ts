@@ -18,7 +18,7 @@ export * from './codegen/wgslStructAccessor';
 export * from './ComputeSystemGpu';
 export * from './cull';
 export * from './LightingSystemGpu';
-export * from './MeshPipeGpu';
+export * from './MeshDrawGpu';
 export * from './MeshSystemGpu';
 export * from './MipChainSystemGpu';
 export * from './shader/globalBitGpu';

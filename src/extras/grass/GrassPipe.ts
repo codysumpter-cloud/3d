@@ -307,7 +307,7 @@ export class GrassPipe implements DrawPipe {
     this._bladeWidth = bladeWidth;
     this._uniforms = new UniformGroup({
       uGrassWind: { value: new Float32Array(4), type: 'vec4<f32>' },
-      uGrassBlade: {
+      uGrassLayout: {
         value: new Float32Array([
           this._field.bladesPerPatch,
           this._field.bladesPerChunk,
@@ -359,15 +359,15 @@ export class GrassPipe implements DrawPipe {
 
   /** @ignore */
   public update(): void {
-    const wind = this.wind.direction;
-    const length = Math.hypot(wind[0], wind[2]) || 1;
+    const direction = this.wind.direction;
+    const length = Math.hypot(direction[0], direction[2]) || 1;
     const value = this._uniforms.uniforms.uGrassWind as Float32Array;
 
-    value[0] = wind[0] / length;
-    value[1] = wind[2] / length;
+    value[0] = direction[0] / length;
+    value[1] = direction[2] / length;
     value[2] = this.wind.strength;
     value[3] = this.time;
-    (this._uniforms.uniforms.uGrassBlade as Float32Array)[3] = this._thinDistance();
+    (this._uniforms.uniforms.uGrassLayout as Float32Array)[3] = this._clampedThinDistance();
     this._uniforms.update();
     this._drawCallCount = 0;
   }
@@ -479,7 +479,7 @@ export class GrassPipe implements DrawPipe {
   }
 
   /** A shader can't take `Infinity`, so a field that doesn't thin starts thinning further out than any field reaches */
-  private _thinDistance(): number {
+  private _clampedThinDistance(): number {
     return Math.min(Math.max(this.thinDistance, 1e-3), 1e9);
   }
 
@@ -493,11 +493,11 @@ export class GrassPipe implements DrawPipe {
     const field = this._field;
 
     if (options.mode === DrawModeBit.DEPTH) {
-      const eye = session.view3d.camera.worldTransform.elements;
+      const cameraWorld = session.view3d.camera.worldTransform.elements;
 
-      cull.eyeX = eye[12];
-      cull.eyeY = eye[13];
-      cull.eyeZ = eye[14];
+      cull.eyeX = cameraWorld[12];
+      cull.eyeY = cameraWorld[13];
+      cull.eyeZ = cameraWorld[14];
     } else {
       const eye = options.cameraData.position;
 
@@ -506,7 +506,7 @@ export class GrassPipe implements DrawPipe {
       cull.eyeZ = eye.z;
     }
 
-    const thinDistance = this._thinDistance();
+    const thinDistance = this._clampedThinDistance();
     const widen = Math.max(1, this.drawDistance / (thinDistance * GRASS_COVERAGE));
     const reach =
       field.bladeHeight * (GRASS_LEAN + this.wind.strength * (1 + GRASS_GUST)) + (this._bladeWidth / 2) * widen;

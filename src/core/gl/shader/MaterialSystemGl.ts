@@ -423,7 +423,7 @@ export class MaterialSystemGl {
 
     const lit = material.lit;
 
-    if (inputs?.billboard) bitsGl.push(inputs.billboard);
+    if (inputs?.billboardBit) bitsGl.push(inputs.billboardBit);
 
     const shapeBits = inputs?.shapeBits;
     if (shapeBits) {

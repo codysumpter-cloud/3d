@@ -106,7 +106,7 @@ interface PipeDrawOptions {
   /** `'distance'` sorts back to front from `cameraData.position` every frame */
   sort: 'key' | 'distance';
   /** Whether the pipe may keep draw work between frames */
-  cache: boolean;
+  cacheable: boolean;
 }
 
 /**
@@ -181,7 +181,7 @@ Where each method's code comes from:
 
 Changes:
 
-- The interface goes in `src/core`, with one class per backend in `src/core/gpu` and `src/core/gl`, named `MeshPipeGpu` and `MeshPipeGl`. They take over the two forward files, the shadow loops and `bindBatchStorage`, and own the pipe `BindGroup` from step 1.
+- The interface goes in `src/core`, with one class per backend in `src/core/gpu` and `src/core/gl`, named `MeshDrawGpu` and `MeshDrawGl`. They take over the two forward files, the shadow loops and `bindBatchStorage`, and own the pipe `BindGroup` from step 1.
 - `View3D._ensureInitialized` fills `view3d._pipes` where it builds the graph. The list holds one renderer's objects, and a view can render on another renderer after an unload. So `View3D.unload` calls `unload` on its pipes, then destroys them and empties the list, and the next render makes new ones.
 - The mesh half of the scene update stays in `updateView3DScene.ts`, as updateView3DMeshes. Each mesh pipe's `update` calls it. The batching move of 5 December put it in `MeshPipe.update`.
 - `prepareForward` and `renderForward` stay on `View3DPipe` and loop the pipes. Custom passes reach them through `RenderPass.pipe`, three tests spy on `renderForward`, and `GraphDebugSnapshot` reads `_forward` to recognise a forward pass. So ForwardRenderPass, _forward and RenderForwardDescriptor stay as they are, and step 2 breaks nothing public. Each view pipe refills one `PipeDrawOptions` from the descriptor, as _forwardOptions does today. Later the relays went: the pass, renamed `ShadedRenderPass`, keeps its own `PipeDrawOptions` and loops the pipes, as the shadow passes do.

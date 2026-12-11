@@ -107,7 +107,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     cullFrustum: null!,
     passUid: -1,
     sort: 'key',
-    cache: true,
+    cacheable: true,
   };
 
   /** The graph's handle on the shadow map, imported in `createDefaultGraph3D` */

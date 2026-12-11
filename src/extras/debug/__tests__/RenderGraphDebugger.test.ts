@@ -349,7 +349,7 @@ describe('RenderGraphDebugger', () => {
       passBit: PASS_BIT,
       mode: DrawModeBit.SHADED,
       sort: 'key',
-      cache: false,
+      cacheable: false,
     };
     const debug = new RenderGraphDebugger({ view: fixture.view });
     debug.capture();
@@ -375,7 +375,7 @@ describe('RenderGraphDebugger', () => {
       passBit: PASS_BIT,
       mode: DrawModeBit.SHADED,
       sort: 'distance',
-      cache: false,
+      cacheable: false,
     };
     const debug = new RenderGraphDebugger({ view: fixture.view });
     debug.capture();
@@ -457,7 +457,7 @@ function makeFixture(): Fixture {
     name: 'opaque',
     description: 'Draws the fixture scene workload.',
     bit: PASS_BIT,
-    _drawOptions: { passBit: PASS_BIT, mode: DrawModeBit.SHADED, sort: 'key', cache: true },
+    _drawOptions: { passBit: PASS_BIT, mode: DrawModeBit.SHADED, sort: 'key', cacheable: true },
     pipe: { renderer: { type: RendererType.WEBGPU } },
     setup() {},
     render() {},

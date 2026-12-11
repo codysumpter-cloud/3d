@@ -16,7 +16,7 @@ import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
-import { MeshPipeGpu } from './MeshPipeGpu';
+import { MeshDrawGpu } from './MeshDrawGpu';
 import { getGlobalGpuData } from './shader/globalBitGpu';
 import { ShadowRenderPassGpu } from './ShadowRenderPassGpu';
 
@@ -83,8 +83,8 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     return new ShadowRenderPassGpu({ renderer: this.renderer, shadowMapHandle: options.shadowMapHandle });
   }
 
-  public createMeshPipe(meshPipe: MeshPipe): MeshPipeGpu {
-    return new MeshPipeGpu(meshPipe, this.renderer);
+  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGpu {
+    return new MeshDrawGpu(meshPipe, this.renderer);
   }
 
   /** Casts, since pixi's encoder reads only the rect's four numbers */

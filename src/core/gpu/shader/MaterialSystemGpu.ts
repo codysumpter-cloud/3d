@@ -595,7 +595,7 @@ export class MaterialSystemGpu {
 
     const lit = material.lit;
 
-    if (inputs?.billboard) bitsGpu.push(inputs.billboard);
+    if (inputs?.billboardBit) bitsGpu.push(inputs.billboardBit);
 
     const shapeBits = inputs?.shapeBits;
     if (shapeBits) {

@@ -6,7 +6,7 @@ import type { TestContext } from 'vitest';
 import { page, server } from 'vitest/browser';
 
 import type { Mesh3DBatch } from '../src/core/batcher/Mesh3DBatch';
-import type { MeshPipeGpu } from '../src/core/gpu/MeshPipeGpu';
+import type { MeshDrawGpu } from '../src/core/gpu/MeshDrawGpu';
 import type { GlobalTextureBindings } from '../src/core/render-graph/TextureBinding';
 import type { CullResult } from '../src/core/render-passes/CullResult';
 import type { ShadedRenderPass } from '../src/core/render-passes/ShadedRenderPass';
@@ -252,7 +252,7 @@ export function cullResultFor(view3d: View3D, pass: object | undefined, batch: M
   const passUid = (pass as ShadedRenderPass | CascadeSlot | undefined)?.uid;
   return passUid === undefined
     ? undefined
-    : (view3d._meshPipe.backend as MeshPipeGpu | null)?.cullResultFor?.(passUid, batch);
+    : (view3d._meshPipe.backend as MeshDrawGpu | null)?.cullResultFor?.(passUid, batch);
 }
 
 /**

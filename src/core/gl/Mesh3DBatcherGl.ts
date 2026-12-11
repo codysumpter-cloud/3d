@@ -14,7 +14,7 @@ import { RenderInstanceTexture } from '../buffers/RenderInstanceTexture';
 import type { CameraData } from '../CameraData';
 import { transformFrustumToBatch } from '../cull';
 import type { DrawList } from '../render-passes/DrawList';
-import type { MeshPipeGl } from './MeshPipeGl';
+import type { MeshDrawGl } from './MeshDrawGl';
 
 interface GlBatcherBuildOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -23,7 +23,7 @@ interface GlBatcherBuildOptions {
   passBit: number;
   batch: Mesh3DBatch;
   view3d: View3D;
-  meshPipe: MeshPipeGl;
+  backend: MeshDrawGl;
 }
 
 /**
@@ -58,7 +58,7 @@ export class Mesh3DBatcherGl {
    * @returns The number of instances written
    */
   public build(options: GlBatcherBuildOptions): number {
-    const { renderables, list, globalBindGroup, passBit, batch, view3d, meshPipe } = options;
+    const { renderables, list, globalBindGroup, passBit, batch, view3d, backend } = options;
     const { commandList, drawData } = list;
     const len = renderables.count;
     if (len === 0) return 0;
@@ -112,7 +112,7 @@ export class Mesh3DBatcherGl {
           commandList.count = runCommandStart;
           batchStart = runStart;
           merged = true;
-          currentShader = meshPipe.ensureMergedShader(items[indices[runStart]], batch, view3d.passByBit[passBit]);
+          currentShader = backend.ensureMergedShader(items[indices[runStart]], batch, view3d.passByBit[passBit]);
           currentMaterial = m;
           continue;
         }
