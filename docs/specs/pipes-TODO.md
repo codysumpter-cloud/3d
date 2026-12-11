@@ -145,7 +145,7 @@ Gate for 4a, against `d1339561`:
 
 - [x] First piece, in the order set in review on 4 December: a pipe compiles a template of its own through the engine's compiler, with `cameraBit` and the global bit included, so its shader reads the camera's block and declares none of it
 - [x] Split the engine template into a pipe's vertex half and a shared fragment half. Option A was agreed on 3 December: a `{{vertexSource}}` hole in the template, filled by a mesh vertex bit, one per backend. The skinning and morph bits require it. See "The split, as committed" below
-- [x] Give a pipe the call that compiles its vertex bit with a material, on the shared fragment half. Built on 4 December as `renderer.material3d.compileMaterialShader`, reviewed, and committed on 7 December as `a0c083bf` on `gpu-driven-grass-pipe`. See "The compile call" below
+- [x] Give a pipe the call that compiles its vertex bit with a material, on the shared fragment half. Built on 4 December as `renderer.material3d.compileMeshShader`, reviewed, and committed on 7 December as `a0c083bf` on `gpu-driven-grass-pipe`. See "The compile call" below
 - [x] `anisotropyBit` and `tangentNormalMappingBit` read `aTangent.w` from the mesh's vertex input, not from a local. Decide what a second pipe's vertex half supplies there. Picked with the compile call and committed with it: nothing. A pipe's shader takes the forms that need no vertex tangent
 - [x] Say what colour space a pipe's fragment code writes, with and without a `'beforeToneMapping'` effect. See the rough edges under 4a. Picked with the compile call and committed with it: see "The compile call" below
 
@@ -205,7 +205,7 @@ The compile call, built on 4 December, reviewed, and committed on 7 December as 
 The public method, on both material systems:
 
 ```ts
-renderer.material3d.compileMaterialShader(material, passBit, session, bits, inputs?): Shader
+renderer.material3d.compileMeshShader(material, passBit, session, bits, inputs?): Shader
 ```
 
 - A pipe calls it before each draw, with the same `bits` array and the same `inputs` object. Its bits hold its vertex stage as a `vertex.source`, its attributes and its own values in the `pipe` group. The shader comes back with the material bound at `MATERIAL_GROUP`. The pipe sets groups 0 to 2, as with `compileViewShader`, and draws at once.
@@ -222,7 +222,7 @@ Picks, the simplest that fit:
 - The pipe draws with `material.state`.
 - A material or a pass whose shader brings a template with a vertex stage of its own draws that stage, not the pipe's.
 
-Test: `src/core/shader/__tests__/compileMaterialShader.test.ts`, on both backends. A pipe draws a tilted quad with a lit, textured `Material3D` through the call, and a mesh draws the same quad with an equal material. The pipe's vertex stage sets no normal and no UV: its `inputs` name both, so the engine's bits read them from its geometry. The two frames match within one level in every channel. They still match after a colour change, and after the view turns fog on, which compiles the shader again.
+Test: `src/core/shader/__tests__/compileMeshShader.test.ts`, on both backends. A pipe draws a tilted quad with a lit, textured `Material3D` through the call, and a mesh draws the same quad with an equal material. The pipe's vertex stage sets no normal and no UV: its `inputs` name both, so the engine's bits read them from its geometry. The two frames match within one level in every channel. They still match after a colour change, and after the view turns fog on, which compiles the shader again.
 
 For the doc check, which reads `git ls-files`, the two renames and the two new source files are in the index: the old paths removed, the new ones added with no content staged.
 
@@ -237,12 +237,12 @@ Gate for the compile call, against `5c522032`, on the uncommitted tree:
 
 The mesh pipe picks what a mesh needs, in the working tree since 4 December, on top of the compile call. Not committed. The review asked for it on 4 December: what is mesh-related belongs in the mesh pipe, not in the material system.
 
-- `compileShader` on each material system takes no mesh and no batch. Its arguments are the pipe's bits, the descriptor, the material, the pipe's trailing bits, the instance data layout and the form (the GLSL options on WebGL).
-- The mesh pipe picks the position, morph and skinning bits for one mesh, in `meshPipeTrailingBitsGpu` and `meshPipeTrailingBitsGl`, beside `meshPipeBitsGpu` and `meshPipeBitsGl`. They are a second list because they must stay last. In the pipe's first list the position bit's line would move ahead of the normal and UV lines in the vertex input slot, and the attribute order would change, so no mesh shader would keep its bytes. Skinning would also run before a material's own vertex bits. With the second list every mesh shader is the same text.
+- `compileShader` on each material system takes no mesh and no batch. Its arguments are the pipe's bits, the descriptor, the material, the pipe's bits after the material, the instance data layout and the form (the GLSL options on WebGL).
+- The mesh pipe picks the position, morph and skinning bits for one mesh, in `meshPipeBitsAfterMaterialGpu` and `meshPipeBitsAfterMaterialGl`, beside `meshPipeBitsGpu` and `meshPipeBitsGl`. They are a second list because they must stay last. In the pipe's first list the position bit's line would move ahead of the normal and UV lines in the vertex input slot, and the attribute order would change, so no mesh shader would keep its bytes. Skinning would also run before a material's own vertex bits. With the second list every mesh shader is the same text.
 - `MaterialShaderInputs` is new and public: `normal`, `uv` (the attribute's format), `tangent`, `color`, `billboard` and `receiveShadow`, all optional. It says which standard attributes a pipe's geometry carries and how it draws. `_passShaderDescriptor` reads it where it read the mesh, and picks the same bits from it. The mesh pipe fills one from a mesh in `meshShaderInputs`, in `src/core/MeshPipe.ts`, then named MeshPipeBase.ts.
-- `compileMaterialShader` takes it as an optional fifth argument, so a pipe from outside names its attributes the same way. The engine's bits then declare and read them, and the pipe's vertex stage leaves those locals alone. With none the shader is what it was before the argument, but for one thing: it reads a normal map only when `inputs.uv` is set, as a mesh's shader reads one only when its geometry has UVs. PipeShaderCache compares the object, as it compares the `bits` array.
-- On WebGL `_passShaderDescriptor` also takes the bit that tells the vertex stage its material row. The mesh draw path passes `instanceFetchMaterialBitGl` and `compileMaterialShader` passes `materialRowBitGl`. It stays in the same place in the list.
-- The shader cache key changed in text only: the two morph bits join it by their names, and each trailing bit goes through `assertBitIdentity`.
+- `compileMeshShader` takes it as an optional fifth argument, so a pipe from outside names its attributes the same way. The engine's bits then declare and read them, and the pipe's vertex stage leaves those locals alone. With none the shader is what it was before the argument, but for one thing: it reads a normal map only when `inputs.uv` is set, as a mesh's shader reads one only when its geometry has UVs. PipeShaderCache compares the object, as it compares the `bits` array.
+- On WebGL `_passShaderDescriptor` also takes the bit that tells the vertex stage its material row. The mesh draw path passes `instanceFetchMaterialBitGl` and `compileMeshShader` passes `materialRowBitGl`. It stays in the same place in the list.
+- The shader cache key changed in text only: the two morph bits join it by their names, and each bit after the material goes through `assertBitIdentity`.
 - Not moved: ensurePassShader, `ensureMergedShader`, `computeBatchKey` and the `batcher` are still on each material system. They are the mesh draw path's own, so by the same rule they belong with the mesh pipe. They are per renderer and the mesh pipe is per view, so they need a home first, and the scene update, a pass's dirty hook, the batcher and five test files call them. That is a step of its own, with its own gate. It was agreed on 5 December as the step after the grass: see "After the grass: batching moves into the mesh pipe".
 
 Gate for the move, on the uncommitted tree, against the compile call's tree and against `5c522032`:
@@ -265,7 +265,7 @@ The plan is the page 4c-grass-pipe.html in the folder .pipes-proof. On 5 Decembe
 What is in it:
 
 - `GrassPipe` in `src/extras/grass`, shipped from `@pixi/3d/extras` in the new doc category `extras:grass`. It uses public API only, but for `_pipes` in its bench (below). A square field centred on the origin, in patches about 4 metres across, with seeded blades. Options: `material`, `size`, `density`, `bladeHeight`, `bladeWidth`, `wind`, `drawDistance`, `thinDistance` (added later, below) and `castShadow`, with `GrassPipe.defaultOptions`. `wind` and `drawDistance` change at any time; `time` is the seconds of wind, which the app advances, so tests and example shots stand still.
-- It draws its material through `renderer.material3d.compileMaterialShader`, with its own vertex bit and `{ uv: 'float32x2' }` as its `MaterialShaderInputs`. It draws in the opaque pass and, when `castShadow` is set, in each shadow cascade, through the pass's level, so a `'mask'` material cuts the blades in the shadow map too. It never draws in the transparent pass. A `'blend'` material throws, naming `'mask'`.
+- It draws its material through `renderer.material3d.compileMeshShader`, with its own vertex bit and `{ uv: 'float32x2' }` as its `MaterialShaderInputs`. It draws in the opaque pass and, when `castShadow` is set, in each shadow cascade, through the pass's level, so a `'mask'` material cuts the blades in the shadow map too. It never draws in the transparent pass. A `'blend'` material throws, naming `'mask'`.
 - WebGPU: in `prepare`, a compute pass culls the patches against the draw's frustum and the draw distance, on its own command encoder, submitted at once. It writes the survivors' list and the instance count of one indirect draw. WebGL: the CPU runs the same test before each draw, writes the list into a small `r32uint` texture and draws instanced. The blades are a storage buffer on WebGPU and an `rgba32float` texture on WebGL.
 - Gap 1: each `GrassDrawGpu` keeps a `GrassCullStateGpu` per `PipeDrawOptions.cameraData`, which holds the draw arguments, the visible list, the cull uniforms and both bind groups. `update` frees one no camera has drawn with for 120 frames, and `unload` and `destroy` free them all. A count of frames, not seconds, so tests are deterministic. WebGL draws at once, so its one list serves every camera. Later the state moved to a key of `PipeDrawOptions.passUid`, freed in `DrawPipe.releasePass`.
 - `PipeDrawOptions.cameraData` now promises it is the same object from frame to frame for one camera or one cascade, so a pipe can key state by it. That is the one change in `src/core`.
@@ -350,7 +350,7 @@ Step 1, about ten source files and the tests that call the moved methods. Built 
 
 - The batcher, `Mesh3DBatcher` on WebGPU and `Mesh3DBatcherGl` on WebGL, moves from `renderer.material3d` to the view pipe, `renderer.renderPipes.view3d`. There is one per renderer, as today.
 - `computeBatchKey`, ensurePassShader and `ensureMergedShader` move from `MaterialSystemGpu` and `MaterialSystemGl` into `MeshDrawGpu` and `MeshDrawGl`. They call `material3d.compileShader`.
-- `_passShaderDescriptor` stays on the material system, beside `compileShader`, and the mesh pipe calls it. `compileMaterialShader` calls it too, and since the move of 4 December it reads no mesh.
+- `_passShaderDescriptor` stays on the material system, beside `compileShader`, and the mesh pipe calls it. `compileMeshShader` calls it too, and since the move of 4 December it reads no mesh.
 - The material system keeps `compileShader`, `_passShaderDescriptor`, its shader cache and its public compile methods.
 - Callers to change:
   - `src/core/render-passes/RenderPass.ts`, line 287, calls `computeBatchKey`
@@ -412,7 +412,7 @@ Decisions, agreed on 5 December:
 - The batch machinery is exported as a helper that other pipes can use.
 - `DrawPipe` gets no general attach and detach until a second pipe needs scene nodes.
 
-Renamed on 11 December after a naming sweep, with no logic change. The mesh pipe's drawing halves, MeshPipeGpu and MeshPipeGl, are `MeshDrawGpu` and `MeshDrawGl`, made by `createMeshDraw`, and the batchers take them as `backend`. `PipeDrawOptions.cacheable` was cache, and `MaterialShaderInputs.billboardBit` was billboard. `Mesh3D._updateQueue` was _renderQueue. The specs above use the new names.
+Renamed on 11 December after a naming sweep, with no logic change. The mesh pipe's drawing halves, MeshPipeGpu and MeshPipeGl, are `MeshDrawGpu` and `MeshDrawGl`, made by `createMeshDraw`, and the batchers take them as `backend`. `PipeDrawOptions.cacheable` was cache, and `MaterialShaderInputs.billboardBit` was billboard. `Mesh3D._updateQueue` was _renderQueue. Later that day `compileMeshShader` was compileMaterialShader, `compileShader`'s `pipeBitsAfterMaterial` was pipeTrailingBits, and `meshPipeBitsAfterMaterialGpu` and `meshPipeBitsAfterMaterialGl` were meshPipeTrailingBitsGpu and meshPipeTrailingBitsGl. The specs above use the new names.
 
 ### 4d: a guide for pipe authors
 
@@ -500,7 +500,7 @@ Task set: one pipe per step, so agents show they can use all three. Each task pr
 
 - [ ] Raw: a pipe that draws a gizmo of three coloured axis lines at the origin with a pixi `Shader` the agent writes. Correct when the lines draw in the opaque pass, move with the camera because the shader binds the pass's camera rather than a copied matrix, and a cube in front hides them
 - [ ] View shader: a ground grid that fades with distance, unlit, through `compileViewShader`. Correct when the grid draws on both backends, a cube standing on it hides the lines behind it, and changing the view's exposure changes the grid as the code reading `global` expects
-- [ ] Material shader: a field of instanced quads or ribbons drawn with a `Material3D` through `compileMaterialShader`. Correct when turning the sun changes their shading, a cube's shadow falls on them, they cast shadows of their own (the depth mode, `hasDraws` true for the shadow pass, and a count and bounds for the light's fit), and fog covers them
+- [ ] Material shader: a field of instanced quads or ribbons drawn with a `Material3D` through `compileMeshShader`. Correct when turning the sun changes their shading, a cube's shadow falls on them, they cast shadows of their own (the depth mode, `hasDraws` true for the shadow pass, and a count and bounds for the light's fit), and fog covers them
 - [ ] Every task also checks the pass rule: the pipe draws nothing in a pass it doesn't belong to, such as the transparent pass, and a pass that only this pipe would fill doesn't run once its `hasDraws` answers false
 - Scored on the pass rate (no page errors, every check above met, on WebGPU and WebGL) and correctness per check, with the cost per success and src_lines beside them. Run it on the API as it is first, then with each idea above, one at a time
 

@@ -3,7 +3,7 @@ import { ShaderStage } from 'pixi.js';
 import type { Application, Shader, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { meshPipeBitsGpu, meshPipeTrailingBitsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshPipeBitsGpu, meshPipeBitsAfterMaterialGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { ShaderBit } from '~/core/shader/ShaderBit';
 import { ShaderDescriptor } from '~/core/shader/ShaderDescriptor';
@@ -79,7 +79,7 @@ describe('WebGPU storage buffer budget', () => {
         meshPipeBitsGpu,
         meshShaderWithExtraStorage(room),
         mesh.material,
-        meshPipeTrailingBitsGpu(mesh),
+        meshPipeBitsAfterMaterialGpu(mesh),
       ).shader;
       expect(vertexStorageBuffers(atBudget)).toBe(limit);
       app.renderer.shader.getProgramData(atBudget.gpuProgram);
@@ -92,7 +92,7 @@ describe('WebGPU storage buffer budget', () => {
           meshPipeBitsGpu,
           meshShaderWithExtraStorage(room + 1),
           mesh.material,
-          meshPipeTrailingBitsGpu(mesh),
+          meshPipeBitsAfterMaterialGpu(mesh),
         );
       } catch (error) {
         thrown = error;

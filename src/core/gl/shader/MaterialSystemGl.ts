@@ -145,7 +145,7 @@ const layoutBit: ShaderBit = {
 
 /**
  * Stands in for `instanceFetchMaterialBitGl` in a shader a pipe compiles for a material, which has no mesh row to
- * read the material's row from; `compileMaterialShader` sets the plain uniform before each draw, as
+ * read the material's row from; `compileMeshShader` sets the plain uniform before each draw, as
  * `Mesh3DBatcherGl` sets `uInstanceBase`
  */
 const materialRowBitGl: ShaderBit = {
@@ -223,7 +223,7 @@ export class MaterialSystemGl {
 
   /**
    * Compiles the shader that draws a material in one pass, from vertices your own code fetches, as
-   * {@link MaterialSystemGpu#compileMaterialShader} describes. It is the merged form, which reads the material's row
+   * {@link MaterialSystemGpu#compileMeshShader} describes. It is the merged form, which reads the material's row
    * from the plain uniform `uMaterialRow`, as {@link MaterialSystemGl#bindMaterial | bindMaterial} sets it
    * @param material - The material to draw
    * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
@@ -232,7 +232,7 @@ export class MaterialSystemGl {
    * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
    * @returns The shader, with the material's bind group set
    */
-  public compileMaterialShader(
+  public compileMeshShader(
     material: BaseMaterial3D,
     passBit: number,
     session: RenderSession,
@@ -269,9 +269,9 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Binds the material a shader from {@link MaterialSystemGl#compileMaterialShader | compileMaterialShader}
+   * Binds the material a shader from {@link MaterialSystemGl#compileMeshShader | compileMeshShader}
    * draws, as {@link MaterialSystemGpu#bindMaterial} describes
-   * @param shader - The shader `compileMaterialShader` returned
+   * @param shader - The shader `compileMeshShader` returned
    * @param material - The material to draw
    */
   public bindMaterial(shader: Shader, material: BaseMaterial3D): void {
@@ -296,7 +296,7 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its fetch, and its trailing bits last, after the
+   * Lists the pipe's bits first, which bring its stores and its fetch, and `pipeBitsAfterMaterial` last, after the
    * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the cache
    * key. A shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
    * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
@@ -308,7 +308,7 @@ export class MaterialSystemGl {
     pipeBits: readonly ShaderBit[],
     descriptor: ShaderDescriptor,
     material: BaseMaterial3D,
-    pipeTrailingBits?: readonly ShaderBit[],
+    pipeBitsAfterMaterial?: readonly ShaderBit[],
     pipePlugins: readonly ShaderCompilerPlugin[] = [],
     instanceLayout?: InstanceDataLayout,
     form: MaterialShaderForm = 'direct',
@@ -341,11 +341,11 @@ export class MaterialSystemGl {
     }
     key += descriptor.keyGl;
 
-    if (pipeTrailingBits) {
-      for (let i = 0; i < pipeTrailingBits.length; i++) {
-        assertBitIdentity(pipeTrailingBits[i]);
-        finalBits.push(pipeTrailingBits[i]);
-        key += `|${pipeTrailingBits[i].name}`;
+    if (pipeBitsAfterMaterial) {
+      for (let i = 0; i < pipeBitsAfterMaterial.length; i++) {
+        assertBitIdentity(pipeBitsAfterMaterial[i]);
+        finalBits.push(pipeBitsAfterMaterial[i]);
+        key += `|${pipeBitsAfterMaterial[i].name}`;
       }
     }
 

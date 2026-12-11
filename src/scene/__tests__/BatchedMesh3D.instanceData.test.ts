@@ -7,9 +7,9 @@ import { PIPE_GROUP } from '~/core/batcher/batchConstants';
 import { createInstanceDataLayout } from '~/core/batcher/instanceDataLayout';
 import { EMPTY_BUFFER_RESOURCE } from '~/core/buffers/emptyBufferResource';
 import type { InstanceDataStoreBuffer } from '~/core/buffers/InstanceDataStoreBuffer';
-import { meshPipeBitsGl, meshPipePluginsGl, meshPipeTrailingBitsGl } from '~/core/gl/shader/meshPipeBitGl';
+import { meshPipeBitsGl, meshPipePluginsGl, meshPipeBitsAfterMaterialGl } from '~/core/gl/shader/meshPipeBitGl';
 import { GPU_VISIBILITY_MIN } from '~/core/gpu/cull';
-import { meshPipeBitsGpu, meshPipePluginsGpu, meshPipeTrailingBitsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshPipeBitsGpu, meshPipePluginsGpu, meshPipeBitsAfterMaterialGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { RenderSession } from '~/core/render-passes/RenderSession';
 import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
@@ -632,7 +632,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         const session = { view3d } as unknown as RenderSession;
         const { material3d } = app.renderer as WebGLRenderer | WebGPURenderer;
 
-        expect(() => material3d.compileMaterialShader(material, RenderPassBit.OPAQUE, session, [])).toThrow(
+        expect(() => material3d.compileMeshShader(material, RenderPassBit.OPAQUE, session, [])).toThrow(
           /"testInstanceTint" reads instance data, but only the mesh pipe reads it/,
         );
 
@@ -829,7 +829,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
               pipeBits: readonly ShaderBit[],
               descriptor: ShaderDescriptor,
               material: unknown,
-              pipeTrailingBits: readonly ShaderBit[],
+              pipeBitsAfterMaterial: readonly ShaderBit[],
               pipePlugins: readonly unknown[],
               instanceLayout: unknown,
             ): { shader: Shader };
@@ -848,7 +848,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
             preference === 'webgpu' ? meshPipeBitsGpu : meshPipeBitsGl,
             descriptor(slots),
             material,
-            preference === 'webgpu' ? meshPipeTrailingBitsGpu(item) : meshPipeTrailingBitsGl(item),
+            preference === 'webgpu' ? meshPipeBitsAfterMaterialGpu(item) : meshPipeBitsAfterMaterialGl(item),
             preference === 'webgpu' ? meshPipePluginsGpu : meshPipePluginsGl,
             batched.batch.instanceStoreBuffer!.layout,
           );

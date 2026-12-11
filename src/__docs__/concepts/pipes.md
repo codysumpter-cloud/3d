@@ -26,7 +26,7 @@ A pipe brings its own geometry and its own shader, and draws with pixi's `render
 | --------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Raw             | Nothing: any pixi `Shader` | Nothing. Your shader declares everything it reads, the camera included                                                                   | A shader you already have                                                                                       |
 | View shader     | `compileViewShader`        | The view's `global` and `camera` bind groups, which your code reads without declaring                                                    | Unlit drawing in the scene, such as a ground grid or helper lines                                               |
-| Material shader | `compileMaterialShader`    | A material's whole shader around vertices your code fetches: its colour, lighting, shadows, fog and tone mapping, and each pass's output | Anything that should look part of the scene. The view's meshes compile through the same code, and grass uses it |
+| Material shader | `compileMeshShader`        | A material's whole shader around vertices your code fetches: its colour, lighting, shadows, fog and tone mapping, and each pass's output | Anything that should look part of the scene. The view's meshes compile through the same code, and grass uses it |
 
 Both calls are on `renderer.material3d`, on WebGPU and on WebGL, and their reference pages have a full example each.
 
@@ -86,7 +86,7 @@ function onShaderSettingsChanged(): void {
 function drawGround(options: PipeDrawOptions, session: RenderSession): void {
   const material3d = session.renderer.material3d;
 
-  groundShader ??= material3d.compileMaterialShader(groundMaterial, options.passBit, session, groundBits, groundInputs);
+  groundShader ??= material3d.compileMeshShader(groundMaterial, options.passBit, session, groundBits, groundInputs);
   material3d.bindMaterial(groundShader, groundMaterial);
 
   groundShader.groups[0] = session.globalBindGroup;

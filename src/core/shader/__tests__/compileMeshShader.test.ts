@@ -28,7 +28,7 @@ const INDICES = [0, 1, 2, 0, 2, 3];
 const TILT = 0.5;
 
 const quadBit: ShaderBit = {
-  name: 'compileMaterialShaderTestQuad',
+  name: 'compileMeshShaderTestQuad',
   attributes: { aPosition: 'float32x3' },
   bindings: { pipe: { uQuadMatrix: 'mat4x4<f32>' } },
   gpu: {
@@ -88,7 +88,7 @@ class MaterialQuadPipe implements DrawPipe {
 
     const material = this._material;
     const material3d = session.renderer.material3d;
-    const shader = (this._shader ??= material3d.compileMaterialShader(
+    const shader = (this._shader ??= material3d.compileMeshShader(
       material,
       options.passBit,
       session,
@@ -124,7 +124,7 @@ function worstDifference(a: Uint8ClampedArray | Uint8Array, b: Uint8ClampedArray
 }
 
 for (const preference of ['webgpu', 'webgl'] as const) {
-  describe(`material3d.compileMaterialShader (${preference})`, () => {
+  describe(`material3d.compileMeshShader (${preference})`, () => {
     it("draws a material on a pipe's own vertices, with the attributes its inputs name, as a mesh draws it", async () => {
       const app = await getApp<Renderer>({
         id: `compile-material-shader-${preference}`,

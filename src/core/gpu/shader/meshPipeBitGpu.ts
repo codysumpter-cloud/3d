@@ -17,7 +17,7 @@ import { morphTargetBitGpu, morphTargetNormalBitGpu } from '../bits/morphTargetB
 import { skinningBitGpu } from '../bits/skinningBitGpu';
 import { instanceAccessPlugin } from '../codegen/instanceAccessPlugin';
 
-const trailingBits: ShaderBit[] = [];
+const bitsAfterMaterial: ShaderBit[] = [];
 
 /**
  * `meshPipeBitsGpu` lists it first, so these `'vertex'` tags are the ones `compileWgslSource` keeps, which fits
@@ -64,15 +64,15 @@ export const meshPipePluginsGpu: readonly ShaderCompilerPlugin[] = [instanceAcce
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export function meshPipeTrailingBitsGpu(mesh: Mesh3DData): readonly ShaderBit[] {
+export function meshPipeBitsAfterMaterialGpu(mesh: Mesh3DData): readonly ShaderBit[] {
   const geometry = mesh.geometry;
 
-  trailingBits.length = 0;
-  trailingBits.push(getPositionBit(geometry.attributes.aPosition.format!));
-  if (mesh._morph) trailingBits.push(geometry.hasMorphNormals ? morphTargetNormalBitGpu : morphTargetBitGpu);
-  if (mesh.skeleton) trailingBits.push(skinningBitGpu);
+  bitsAfterMaterial.length = 0;
+  bitsAfterMaterial.push(getPositionBit(geometry.attributes.aPosition.format!));
+  if (mesh._morph) bitsAfterMaterial.push(geometry.hasMorphNormals ? morphTargetNormalBitGpu : morphTargetBitGpu);
+  if (mesh.skeleton) bitsAfterMaterial.push(skinningBitGpu);
 
-  return trailingBits;
+  return bitsAfterMaterial;
 }
 
 /**

@@ -246,7 +246,7 @@ function assertStageBindingBudget(
  * It builds the shaders the engine draws with. Its methods are yours to call for a
  * {@link DrawPipe}: {@link MaterialSystemGpu#compileViewShader | compileViewShader} compiles a
  * shader of your own that draws in a {@link View3D}, and
- * {@link MaterialSystemGpu#compileMaterialShader | compileMaterialShader} draws a material from
+ * {@link MaterialSystemGpu#compileMeshShader | compileMeshShader} draws a material from
  * vertices your own code fetches, bound by {@link MaterialSystemGpu#bindMaterial | bindMaterial}. A
  * WebGL renderer has {@link MaterialSystemGl} under the same name, with the same methods.
  * @category rendering
@@ -403,7 +403,7 @@ export class MaterialSystemGpu {
    * const groundInputs: MaterialShaderInputs = { uv: 'float32x2' };
    * const material3d = session.renderer.material3d;
    *
-   * groundShader ??= material3d.compileMaterialShader(material, options.passBit, session, [groundBit], groundInputs);
+   * groundShader ??= material3d.compileMeshShader(material, options.passBit, session, [groundBit], groundInputs);
    * material3d.bindMaterial(groundShader, material);
    *
    * groundShader.groups[0] = session.globalBindGroup;
@@ -418,7 +418,7 @@ export class MaterialSystemGpu {
    * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
    * @returns The shader, with the material's bind group set
    */
-  public compileMaterialShader(
+  public compileMeshShader(
     material: BaseMaterial3D,
     passBit: number,
     session: RenderSession,
@@ -446,9 +446,9 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Binds the material a shader from {@link MaterialSystemGpu#compileMaterialShader | compileMaterialShader}
+   * Binds the material a shader from {@link MaterialSystemGpu#compileMeshShader | compileMeshShader}
    * draws; call it before each draw, since materials of one kind share a shader
-   * @param shader - The shader `compileMaterialShader` returned
+   * @param shader - The shader `compileMeshShader` returned
    * @param material - The material to draw
    */
   public bindMaterial(shader: Shader, material: BaseMaterial3D): void {
@@ -465,7 +465,7 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its fetch, and its trailing bits last, after the
+   * Lists the pipe's bits first, which bring its stores and its fetch, and `pipeBitsAfterMaterial` last, after the
    * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the key. A
    * shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
    * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
@@ -478,7 +478,7 @@ export class MaterialSystemGpu {
     pipeBits: readonly ShaderBit[],
     descriptor: ShaderDescriptor,
     material: BaseMaterial3D,
-    pipeTrailingBits?: readonly ShaderBit[],
+    pipeBitsAfterMaterial?: readonly ShaderBit[],
     pipePlugins: readonly ShaderCompilerPlugin[] = [],
     instanceLayout?: InstanceDataLayout,
     form: MaterialShaderForm = 'direct',
@@ -510,11 +510,11 @@ export class MaterialSystemGpu {
     }
     key += descriptor.keyGpu;
 
-    if (pipeTrailingBits) {
-      for (let i = 0; i < pipeTrailingBits.length; i++) {
-        assertBitIdentity(pipeTrailingBits[i]);
-        finalBits.push(pipeTrailingBits[i]);
-        key += `|${pipeTrailingBits[i].name}`;
+    if (pipeBitsAfterMaterial) {
+      for (let i = 0; i < pipeBitsAfterMaterial.length; i++) {
+        assertBitIdentity(pipeBitsAfterMaterial[i]);
+        finalBits.push(pipeBitsAfterMaterial[i]);
+        key += `|${pipeBitsAfterMaterial[i].name}`;
       }
     }
 

@@ -21,7 +21,7 @@ import {
   createMeshPipeBindGroupGpu,
   meshPipeBitsGpu,
   meshPipePluginsGpu,
-  meshPipeTrailingBitsGpu,
+  meshPipeBitsAfterMaterialGpu,
 } from './shader/meshPipeBitGpu';
 
 /** Pixi's `getPipelineKey` reads `overrides.id`, so a shader without overrides would key as NaN */
@@ -84,7 +84,7 @@ export class MeshDrawGpu implements MeshPipeBackend {
       meshPipeBitsGpu,
       descriptor,
       material,
-      meshPipeTrailingBitsGpu(mesh),
+      meshPipeBitsAfterMaterialGpu(mesh),
       meshPipePluginsGpu,
       batch.instanceStoreBuffer?.layout,
     );
@@ -110,7 +110,7 @@ export class MeshDrawGpu implements MeshPipeBackend {
       meshPipeBitsGpu,
       descriptor,
       mesh.material,
-      meshPipeTrailingBitsGpu(mesh),
+      meshPipeBitsAfterMaterialGpu(mesh),
       meshPipePluginsGpu,
       batch.instanceStoreBuffer?.layout,
       'merged',

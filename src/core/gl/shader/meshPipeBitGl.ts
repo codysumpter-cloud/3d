@@ -10,7 +10,7 @@ import { skinningBitGl } from '../bits/skinningBitGl';
 import { instanceAccessPluginGl } from '../codegen/instanceAccessPluginGl';
 import type { Mesh3DBatcherGl } from '../Mesh3DBatcherGl';
 
-const trailingBits: ShaderBit[] = [];
+const bitsAfterMaterial: ShaderBit[] = [];
 
 /**
  * Declares every slot a mesh shader always has, in `createMeshPipeBindGroupGl`'s order, so each mesh
@@ -52,15 +52,15 @@ export const meshPipePluginsGl: readonly ShaderCompilerPlugin[] = [instanceAcces
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export function meshPipeTrailingBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
+export function meshPipeBitsAfterMaterialGl(mesh: Mesh3DData): readonly ShaderBit[] {
   const geometry = mesh.geometry;
 
-  trailingBits.length = 0;
-  trailingBits.push(getPositionBit(geometry.attributes.aPosition.format!));
-  if (mesh._morph) trailingBits.push(geometry.hasMorphNormals ? morphTargetNormalBitGl : morphTargetBitGl);
-  if (mesh.skeleton) trailingBits.push(skinningBitGl);
+  bitsAfterMaterial.length = 0;
+  bitsAfterMaterial.push(getPositionBit(geometry.attributes.aPosition.format!));
+  if (mesh._morph) bitsAfterMaterial.push(geometry.hasMorphNormals ? morphTargetNormalBitGl : morphTargetBitGl);
+  if (mesh.skeleton) bitsAfterMaterial.push(skinningBitGl);
 
-  return trailingBits;
+  return bitsAfterMaterial;
 }
 
 /**

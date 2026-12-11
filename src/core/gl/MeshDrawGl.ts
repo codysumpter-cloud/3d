@@ -21,7 +21,7 @@ import {
   createMeshPipeBindGroupGl,
   meshPipeBitsGl,
   meshPipePluginsGl,
-  meshPipeTrailingBitsGl,
+  meshPipeBitsAfterMaterialGl,
 } from './shader/meshPipeBitGl';
 import { packGlBatchKey } from './shader/packGlBatchKey';
 
@@ -79,7 +79,7 @@ export class MeshDrawGl implements MeshPipeBackend {
       meshPipeBitsGl,
       descriptor,
       material,
-      meshPipeTrailingBitsGl(mesh),
+      meshPipeBitsAfterMaterialGl(mesh),
       meshPipePluginsGl,
       batch.instanceStoreBuffer?.layout,
       form,
