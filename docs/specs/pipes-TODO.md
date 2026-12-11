@@ -442,6 +442,8 @@ PRs #50 to #54 wait until 4c is done, then move onto the refactor. No step above
 
 Known limit, written down and not to be built: transparent draws sort only inside each pipe, so draws from different pipes do not interleave. Gap 3 of step 4 is what would lift it.
 
+Once we're happy with the design, one optimisation pass goes over everything.
+
 - [ ] Hi-Z pass, between an early and a late opaque draw. See gap 2 of step 4
 - [ ] Static mesh pipe, with baked chunks
 - [ ] Meshlet pipe. See gap 2 of step 4
@@ -458,6 +460,8 @@ Follow-ups this spec adds:
 - [ ] An early or late opaque phase on the pipe, with Hi-Z, and how the late draw shares the opaque bit
 - [ ] A registry for custom mode bits, built like `passBitRegistry`, with the first custom mode
 - [ ] Declare the bone, morph and geometry buffers only in shaders that read them
+- [ ] WebGL: measure the `camera` group as a uniform block (`ubo: true`) on a shadow-heavy scene, and switch if it wins
+- [ ] Drop `ubo` from templates for the four engine groups, since `ENGINE_BIND_GROUPS` fixes it; keep it for a custom pipe's own groups
 - [ ] Rename the `batch` bind group to `material`, as its own `breaking:` PR after step 1 and before the first release: a compiler rule so fields under `material` never become the group's own uniform, `DrawCommand.batchBindGroup` renamed to materialBindGroup, and shader sources that match the parent byte for byte
 
 ## After the refactor: measure agent fit with creation-evals
