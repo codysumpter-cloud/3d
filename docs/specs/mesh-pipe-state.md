@@ -78,7 +78,7 @@ detach?(node: Container3D): void;
 isEmpty?(): boolean;
 ```
 
-`MeshPipe.id` is `'mesh'`. The view keeps a new `Record<string, DrawPipe>`, _pipeById, filled where `_pipes` is filled. `_attach` does one lookup, sets the node's new _pipe field and calls `attach`. `_detach` calls that pipe's `detach` and clears the field. A root that is a mesh detaches the same way in `destroy`.
+`MeshPipe.id` is `'mesh'`. The view keeps a new `Record<string, DrawPipe>`, _pipeById, filled where `_pipes` is filled. `_attach` does one lookup, sets the node's new _pipe field and calls `attach`. `_detach` calls that pipe's `detach` and clears the field. A root that is a mesh detaches the same way in `destroy`. (11 December: the field is gone, since `renderPipeId` is readonly and the view's pipes are fixed. `_detach` looks the pipe up again by the node's id, `destroy` detaches the root itself only when the scene outlives the view, and the mesh pipe's drain skips a mesh whose `_updateQueue` isn't its own.)
 
 A node whose id has no pipe stays in the tree. Transforms, picking and raycasts work. It draws nothing, and the view warns once per id.
 

@@ -1566,7 +1566,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     for (let i = 0; i < this._pipes.length; i++) this._pipes[i].onShaderSettingsChanged?.();
   }
 
-  /** Hands the node to the pipe its id names, which must be set before the pipe's `attach` queues it */
+  /** Hands the node to the pipe its id names */
   private _attachToPipe(node: Container3D): void {
     const pipeId = node.renderPipeId;
     if (pipeId === null) return;
@@ -1581,17 +1581,18 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
       return;
     }
 
-    node._pipe = pipe;
     pipe.attach?.(node);
   }
 
-  /** Takes the node back from its pipe */
+  /**
+   * Takes the node back from the pipe its id names, the one `_attachToPipe` handed it to, since `renderPipeId` is
+   * readonly and the view's pipes are fixed when it's made. Call it once per attach
+   */
   private _detachFromPipe(node: Container3D): void {
-    const pipe = node._pipe;
-    if (!pipe) return;
+    const pipeId = node.renderPipeId;
+    if (pipeId === null) return;
 
-    pipe.detach?.(node);
-    node._pipe = null;
+    this._pipeById[pipeId]?.detach?.(node);
   }
 
   /** @internal */
@@ -1967,11 +1968,10 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
 
     this.unload();
 
-    this._detachFromPipe(this.root);
-
     if (resolveDestroy3DFlag(options, 'children')) {
       this.root.destroy(options);
     } else {
+      if (this.root._view3d === this) this._detachFromPipe(this.root);
       this.root.removeChildren(0, this.root.children.length);
       this.root._view3d = null;
     }

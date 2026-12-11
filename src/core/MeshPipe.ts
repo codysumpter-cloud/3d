@@ -437,7 +437,7 @@ export class MeshPipe implements DrawPipe {
     const queuedCount = queue.index;
     for (let i = 0; i < queuedCount; i++) {
       const renderable = queued[i];
-      if (renderable._pipe !== this) continue;
+      if (renderable._updateQueue !== queue) continue;
       renderable.didRenderableUpdate = false;
 
       const material = renderable.material;

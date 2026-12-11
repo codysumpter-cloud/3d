@@ -1,6 +1,5 @@
 import { assignWithIgnore, DEG_TO_RAD, EventEmitter } from 'pixi.js';
 
-import type { DrawPipe } from '../core/DrawPipe';
 import { Matrix4 } from '../math/matrix/Matrix4';
 import { ObservableQuaternion } from '../math/rotation/ObservableQuaternion';
 import { Quaternion } from '../math/rotation/Quaternion';
@@ -477,12 +476,6 @@ export class Container3D extends EventEmitter<Container3DEvents & AnyEvent> {
    * @advanced
    */
   public readonly renderPipeId: string | null = null;
-
-  /**
-   * The pipe the view handed this node to, from its `attach` to its `detach`
-   * @internal
-   */
-  public _pipe: DrawPipe | null = null;
 
   /**
    * A fixed local-space box measured in place of this container and its subtree, or `null` to
