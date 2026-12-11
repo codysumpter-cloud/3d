@@ -1,9 +1,12 @@
 import { ExtensionType } from 'pixi.js';
+import type { WebGLRenderer } from 'pixi.js';
 
 import { GeometryAtlasPool } from '../../geometry/GeometryAtlasPool';
 import { GeometryDataStoreBuffer } from '../buffers/GeometryDataStoreBuffer';
 import { MorphStoreBuffer } from '../buffers/MorphStoreBuffer';
+import type { MeshPipe } from '../MeshPipe';
 import { Mesh3DBatcherGl } from './Mesh3DBatcherGl';
+import { MeshDrawGl } from './MeshDrawGl';
 
 /**
  * The mesh data every view on one WebGL renderer draws from, as `renderer.mesh3d`. Each piece is made the first time
@@ -21,6 +24,16 @@ export class MeshSystemGl {
   private _geometryDataStoreBuffer: GeometryDataStoreBuffer | null = null;
   private _atlasPool: GeometryAtlasPool | null = null;
   private _batcher: Mesh3DBatcherGl | null = null;
+  private readonly _renderer: WebGLRenderer;
+
+  constructor(renderer: WebGLRenderer) {
+    this._renderer = renderer;
+  }
+
+  /** Makes the half of a view's mesh pipe that draws, the first time that pipe has a mesh or a batch */
+  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGl {
+    return new MeshDrawGl(meshPipe, this._renderer);
+  }
 
   public get morphStoreBuffer(): MorphStoreBuffer {
     return (this._morphStoreBuffer ??= new MorphStoreBuffer());

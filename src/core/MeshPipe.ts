@@ -1,5 +1,5 @@
 import { clearList } from 'pixi.js';
-import type { BindGroup, Shader } from 'pixi.js';
+import type { BindGroup, Shader, WebGLRenderer, WebGPURenderer } from 'pixi.js';
 
 import { Box } from '../math/shapes/Box';
 import { Sphere } from '../math/shapes/Sphere';
@@ -17,9 +17,7 @@ import { MESH3D_LANE_GEOMETRY, MESH3D_LANE_MATERIAL, MESH3D_STORE_STRIDE } from 
 import { DrawModeBit } from './DrawPipe';
 import type { DrawPipe, PipeDrawOptions } from './DrawPipe';
 import type { MeshSystemGl } from './gl/MeshSystemGl';
-import type { View3DPipeGl } from './gl/View3DPipeGl';
 import type { MeshSystemGpu } from './gpu/MeshSystemGpu';
-import type { View3DPipeGpu } from './gpu/View3DPipeGpu';
 import { RenderPassBit } from './render-passes/RenderPass';
 import type { RenderPass } from './render-passes/RenderPass';
 import type { RenderSession } from './render-passes/RenderSession';
@@ -63,8 +61,8 @@ export function meshShaderInputs(mesh: Mesh3DData): MaterialShaderInputs {
 }
 
 /**
- * The half of the mesh pipe that draws, `MeshDrawGpu` or `MeshDrawGl`: made by the renderer's view pipe at the first
- * `MeshPipe.update` with something to draw, and freed by `MeshPipe.unload`
+ * The half of the mesh pipe that draws, `MeshDrawGpu` or `MeshDrawGl`: made by the renderer's `mesh3d` system at the
+ * first `MeshPipe.update` with something to draw, and freed by `MeshPipe.unload`
  * @internal
  */
 export interface MeshPipeBackend {
@@ -252,8 +250,6 @@ export class MeshPipe implements DrawPipe {
    * mesh stores. Until then the queue can hold only nodes that left, which it drops.
    */
   public update(session: RenderSession): void {
-    const viewPipe = session.renderer.renderPipes.view3d;
-
     if (!this.backend) {
       if (this._holdsNothing()) {
         const queue = this.renderablesToUpdate;
@@ -262,15 +258,15 @@ export class MeshPipe implements DrawPipe {
 
         return;
       }
-      this.backend = viewPipe.createMeshDraw(this);
+      this.backend = session.renderer.mesh3d.createMeshDraw(this);
     }
     const backend = this.backend;
 
     this._refillBonePit();
     session.renderer.mesh3d.morphStoreBuffer.sync(this.morphedMeshes.items);
 
-    this._updateSceneBatch(viewPipe, backend);
-    this._updateUserBatches(viewPipe, backend);
+    this._updateSceneBatch(session.renderer, backend);
+    this._updateUserBatches(session.renderer, backend);
 
     this._restampMorphedGeometry(session.renderer.mesh3d);
     this._invalidateGrownStores();
@@ -437,10 +433,10 @@ export class MeshPipe implements DrawPipe {
    * Drains the mesh update queue, keeping meshes queued during the drain for next frame. A geometry is packed before its
    * row is staged, since the row bakes the atlas `baseVertex`
    */
-  private _updateSceneBatch(viewPipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
+  private _updateSceneBatch(renderer: WebGLRenderer | WebGPURenderer, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
     const sceneBatch = this.sceneBatch;
-    const mesh3d = viewPipe.renderer.mesh3d;
+    const mesh3d = renderer.mesh3d;
     const geomStore = mesh3d.geometryDataStoreBuffer;
     const queue = this.renderablesToUpdate;
     const queued = queue.list;
@@ -472,7 +468,7 @@ export class MeshPipe implements DrawPipe {
         renderable._batchDirty = false;
         rebuildsLists ||= unpacked && geometry._atlasVacated;
 
-        viewPipe.renderer.material3d.materialStoreBuffer.register(material);
+        renderer.material3d.materialStoreBuffer.register(material);
 
         if (!geometry.dynamic) {
           geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(geometry);
@@ -508,9 +504,9 @@ export class MeshPipe implements DrawPipe {
    * Skips a slot in no pass, which `Mesh3DBatch.setPassesAt` re-queues when it joins one; packs each geometry before
    * staging its row, as `_updateSceneBatch` does
    */
-  private _updateUserBatches(viewPipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
+  private _updateUserBatches(renderer: WebGLRenderer | WebGPURenderer, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
-    const mesh3d = viewPipe.renderer.mesh3d;
+    const mesh3d = renderer.mesh3d;
     const geomStore = mesh3d.geometryDataStoreBuffer;
     for (let b = 1; b < this.batches.length; b++) {
       const batch = this.batches[b];
@@ -531,7 +527,7 @@ export class MeshPipe implements DrawPipe {
           item._lastDescriptorDirtyId = material._descriptorDirtyId;
         }
 
-        viewPipe.renderer.material3d.materialStoreBuffer.register(material);
+        renderer.material3d.materialStoreBuffer.register(material);
 
         if (!item.geometry.dynamic) {
           item.geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(item.geometry);

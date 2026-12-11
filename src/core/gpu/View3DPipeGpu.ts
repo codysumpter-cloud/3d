@@ -7,7 +7,6 @@ import type { ToneMapping, View3D } from '../../scene/View3D';
 import { fullscreenTriangleGeometry } from '../fullscreenTriangleGeometry';
 import { generateBrdfLut } from '../ibl/generateBrdfLut';
 import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
-import type { MeshPipe } from '../MeshPipe';
 import type { DrawTarget } from '../render-graph/RenderGraph';
 import type { ColorHandle, DepthHandle } from '../render-graph/ResourceHandle';
 import { ColorOutputDraw } from '../render-passes/output/ColorOutputDraw';
@@ -15,7 +14,6 @@ import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
-import { MeshDrawGpu } from './MeshDrawGpu';
 import { getGlobalGpuData } from './shader/globalBitGpu';
 import { ShadowRenderPassGpu } from './ShadowRenderPassGpu';
 
@@ -64,10 +62,6 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
 
   public createShadowPass(options: { shadowMapHandle: DepthHandle }): ShadowRenderPassGpu {
     return new ShadowRenderPassGpu({ renderer: this.renderer, shadowMapHandle: options.shadowMapHandle });
-  }
-
-  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGpu {
-    return new MeshDrawGpu(meshPipe, this.renderer);
   }
 
   /** Casts, since pixi's encoder reads only the rect's four numbers */

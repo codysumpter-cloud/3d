@@ -6,7 +6,6 @@ import { updateView3DScene } from '../../scene/utils/updateView3DScene';
 import type { ToneMapping, View3D } from '../../scene/View3D';
 import { generateBrdfLut } from '../ibl/generateBrdfLut';
 import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
-import type { MeshPipe } from '../MeshPipe';
 import type { DrawTarget } from '../render-graph/RenderGraph';
 import type { ColorHandle, DepthHandle } from '../render-graph/ResourceHandle';
 import { ColorOutputDraw } from '../render-passes/output/ColorOutputDraw';
@@ -14,7 +13,6 @@ import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
-import { MeshDrawGl } from './MeshDrawGl';
 import { getGlobalGlData } from './shader/globalBitGl';
 import { ShadowRenderPassGl } from './ShadowRenderPassGl';
 
@@ -62,10 +60,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
 
   public createShadowPass(options: { shadowMapHandle: DepthHandle }): ShadowRenderPassGl {
     return new ShadowRenderPassGl({ renderer: this.renderer, shadowMapHandle: options.shadowMapHandle });
-  }
-
-  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGl {
-    return new MeshDrawGl(meshPipe, this.renderer);
   }
 
   /** Sets `gl.viewport` directly: pixi sets it only when a target binds, and rebinding would restart the pass */
