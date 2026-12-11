@@ -145,21 +145,6 @@ const layoutBit: ShaderBit = {
   },
 };
 
-/**
- * Stands in for `instanceFetchMaterialBitGl` in a shader a pipe compiles for a material, which has no mesh row to
- * read the material's row from; `compileMeshShader` sets the plain uniform before each draw, as
- * `Mesh3DBatcherGl` sets `uInstanceBase`
- */
-const materialRowBitGl: ShaderBit = {
-  name: 'materialRowGl',
-  gl: {
-    vertex: {
-      header: 'uniform int uMaterialRow;',
-      input: 'vMaterialIndex = uint(uMaterialRow);',
-    },
-  },
-};
-
 const template: ShaderBitTemplate = {
   bindGroups: [{ name: 'global', ubo: true }, 'camera', 'pipe', 'batch'],
   gl: {
@@ -225,8 +210,7 @@ export class MaterialSystemGl {
 
   /**
    * Compiles the shader that draws a material in one pass, from vertices your own code fetches, as
-   * {@link MaterialSystemGpu#compileMeshShader} describes. It is the merged form, which reads the material's row
-   * from the plain uniform `uMaterialRow`, as {@link MaterialSystemGl#bindMaterial | bindMaterial} sets it
+   * {@link MaterialSystemGpu#compileMeshShader} describes
    * @param material - The material to draw
    * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
    * @param session - The frame being drawn
@@ -246,18 +230,17 @@ export class MaterialSystemGl {
     const ownDescriptor = material._passes[passBit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
     const descriptor = ownDescriptor?.template
       ? ownDescriptor
-      : this._passShaderDescriptor(material, pass, view3d, materialRowBitGl, ownDescriptor, inputs);
+      : this._passShaderDescriptor(material, pass, view3d, null, ownDescriptor, inputs);
     assertNoInstanceReads(bits);
     assertNoInstanceReads(descriptor.bitsGl);
     const store = this.materialStoreBuffer;
 
     store.register(material);
     store.update();
-    session.globalBindGroup.setResource(store.texture.source, 'uMaterialStorage');
 
-    const { shader, bindsMaterial } = this.compileShader(bits, descriptor, material, undefined, undefined, 'merged');
+    const { shader, bindsMaterial } = this.compileShader(bits, descriptor, material);
 
-    if (bindsMaterial) shader.groups[MATERIAL_GROUP] = material._getMergedBindGroup();
+    if (bindsMaterial) shader.groups[MATERIAL_GROUP] = material._getBindGroup();
 
     return shader;
   }
@@ -272,15 +255,8 @@ export class MaterialSystemGl {
     const readsMaterial = !!shader.groups[MATERIAL_GROUP];
     if (!readsMaterial) return;
 
-    const renderer = this._renderer;
-    const shaderSys = renderer.shader;
-
     material._refreshTextureBindings();
-    shader.groups[MATERIAL_GROUP] = material._getMergedBindGroup();
-    shaderSys.bind(shader, true);
-
-    const location = shaderSys._getProgramData(shaderSys._activeProgram).uniformData.uMaterialRow?.location;
-    if (location !== undefined) renderer.gl.uniform1i(location, material._materialIndex);
+    shader.groups[MATERIAL_GROUP] = material._getBindGroup();
   }
 
   /** @internal */
@@ -378,9 +354,9 @@ export class MaterialSystemGl {
    * Bits writing one slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the
    * geometry's bits, the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's
    * `level` then drops the bits above it, apart from the template's own. The pass's shader bits and the entry's
-   * `extraBits` go after, and are never dropped. `materialRowBit` is how the drawing pipe's shader learns the
-   * material's row. `inputs` picks the bits that read the pipe's attributes; an attribute it leaves out gets no bit,
-   * since the pipe's own fetch sets that local.
+   * `extraBits` go after, and are never dropped. `materialRowBit` is how a mesh's shader learns its material's row,
+   * which a merged run reads; a pipe's shader binds its material's own row and passes `null`. `inputs` picks the bits
+   * that read the pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own fetch sets that local.
    * @returns `scratchDescriptor`, which the next call overwrites
    * @internal
    */
@@ -388,7 +364,7 @@ export class MaterialSystemGl {
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
-    materialRowBit: ShaderBit,
+    materialRowBit: ShaderBit | null,
     ownDescriptor?: ShaderDescriptor,
     inputs?: MaterialShaderInputs,
   ): ShaderDescriptor {
@@ -398,7 +374,9 @@ export class MaterialSystemGl {
     const colorSpaceBit = selectColorSpaceBit(material, toneBit, !!fogBit || vertexColored);
     const materialDescriptor = material.getPrimaryDescriptor(view3d);
 
-    const bitsGl: ShaderBit[] = [globalBitGl, layoutBit, materialRowBit, colorSpaceBit];
+    const bitsGl: ShaderBit[] = materialRowBit
+      ? [globalBitGl, layoutBit, materialRowBit, colorSpaceBit]
+      : [globalBitGl, layoutBit, colorSpaceBit];
     const templateBitCount = bitsGl.length;
 
     if (inputs?.normal) bitsGl.push(normalBit);
