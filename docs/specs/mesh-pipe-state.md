@@ -121,6 +121,8 @@ A GeometryUser is the same, with an _onGeometryChanged() hook. The resource call
 
 Later, on 11 December, `MaterialUser` became public for pipe authors, and the hook split in two: `onMaterialShaderChanged()` for the descriptor change and `onMaterialPassesChanged()` for `disablePass`. A pipe joins with `material.users.add(this)` and leaves with `material.users.remove(this)`: the material's list is the public `users`, an `UnstableList`, which is public too. `_materialUserIndex` stays internal and optional, so a pipe from outside needn't declare it. `GrassPipe` declares `implements MaterialUser`, and its passes method is empty.
 
+Later the same day, `GeometryUser` became public the same way: the geometry's list is the public `users`, the hook is `onGeometryChanged()`, and `_geometryUserIndex` stays internal and optional. `Geometry3D.unload` calls the hook for a packed or dynamic geometry, and `Mesh3D` answers by marking its batch dirty.
+
 ### Shader pieces
 
 `MaterialShaderInputs.billboardBit` becomes a `ShaderBit`. The mesh pipe picks it with `getMeshBillboardBit`, and the material system puts it where it puts it now. `compileShader` takes the pipe's plugins and runs them after the material's and before the defaults. The mesh backends pass the instance reader. Both compilers drop it from their defaults.

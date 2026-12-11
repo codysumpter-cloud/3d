@@ -391,8 +391,8 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
   set geometry(value: Geometry3D) {
     if (this._geometry === value) return;
     if (this._geometryUserIndex !== -1) {
-      this._geometry._users.remove(this);
-      value._users.add(this);
+      this._geometry.users.remove(this);
+      value.users.add(this);
     }
     this._geometry = value;
     this._markBatchDirty();
@@ -494,8 +494,8 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     this._queueRenderableUpdate();
   }
 
-  /** @internal */
-  public _onGeometryChanged(): void {
+  /** @ignore */
+  public onGeometryChanged(): void {
     this._markBatchDirty();
   }
 
@@ -751,7 +751,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     this._passCache = Object.create(null);
     this._storeIndex = -1;
     this._allMeshIndex = -1;
-    this._geometry._users.remove(this);
+    this._geometry.users.remove(this);
     this._material.users.remove(this);
     this._skinnedMeshIndex = -1;
     this._morphedMeshIndex = -1;

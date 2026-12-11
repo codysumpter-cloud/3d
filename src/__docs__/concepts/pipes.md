@@ -110,6 +110,8 @@ const groundUser: MaterialUser = {
 groundMaterial.users.add(groundUser);
 ```
 
+A geometry tells each {@link GeometryUser} in its {@link Geometry3D#users | users} the same way, with `geometry.users.add(this)` and `geometry.users.remove(this)`: {@link GeometryUser#onGeometryChanged | onGeometryChanged} runs when {@link Geometry3D#unload | unload} frees a packed or dynamic geometry's GPU data, so drop what you kept from its buffers.
+
 ## Every pipe picks its passes
 
 The view treats its own mesh pipe and yours alike. Each pipe says where it draws:
