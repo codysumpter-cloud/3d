@@ -447,8 +447,8 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
   set material(value: BaseMaterial3D) {
     if (this._material === value) return;
     if (this._materialUserIndex !== -1) {
-      this._material._users.remove(this);
-      value._users.add(this);
+      this._material.users.remove(this);
+      value.users.add(this);
     }
     this._material = value;
     this._markBatchDirty();
@@ -752,7 +752,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     this._storeIndex = -1;
     this._allMeshIndex = -1;
     this._geometry._users.remove(this);
-    this._material._users.remove(this);
+    this._material.users.remove(this);
     this._skinnedMeshIndex = -1;
     this._morphedMeshIndex = -1;
 

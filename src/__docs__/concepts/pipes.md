@@ -96,7 +96,7 @@ function drawGround(options: PipeDrawOptions, session: RenderSession): void {
 }
 ```
 
-The material tells each {@link MaterialUser} when it changes. Add your pipe with {@link BaseMaterial3D#addUser | addUser} when it starts drawing the material and remove it with {@link BaseMaterial3D#removeUser | removeUser} when it stops, as {@link GrassPipe} does in its `init` and `unload`:
+The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.remove(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`:
 
 - {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop your shaders, as above.
 - {@link MaterialUser#onMaterialPassesChanged | onMaterialPassesChanged} runs when {@link BaseMaterial3D#disablePass | disablePass} takes the material out of a pass. A pipe that picks its own passes, as grass does, leaves it empty, and the material's `enablePass` and `disablePass` don't change where that pipe draws.
@@ -107,7 +107,7 @@ const groundUser: MaterialUser = {
   onMaterialPassesChanged: () => {},
 };
 
-groundMaterial.addUser(groundUser);
+groundMaterial.users.add(groundUser);
 ```
 
 ## Every pipe picks its passes

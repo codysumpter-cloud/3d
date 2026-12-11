@@ -119,7 +119,7 @@ interface MaterialUser {
 
 A GeometryUser is the same, with an _onGeometryChanged() hook. The resource calls the hook and names no mesh. `Mesh3D` answers by marking itself and joining its pipe's queue. `GrassPipe` answers by dropping its shaders. `BaseMaterial3D._pipes` goes.
 
-Later, on 11 December, `MaterialUser` became public for pipe authors, and the hook split in two: `onMaterialShaderChanged()` for the descriptor change and `onMaterialPassesChanged()` for `disablePass`. A pipe joins with `BaseMaterial3D.addUser` and leaves with `removeUser`. `_materialUserIndex` stays internal and optional, so a pipe from outside needn't declare it. `GrassPipe` declares `implements MaterialUser`, and its passes method is empty.
+Later, on 11 December, `MaterialUser` became public for pipe authors, and the hook split in two: `onMaterialShaderChanged()` for the descriptor change and `onMaterialPassesChanged()` for `disablePass`. A pipe joins with `material.users.add(this)` and leaves with `material.users.remove(this)`: the material's list is the public `users`, an `UnstableList`, which is public too. `_materialUserIndex` stays internal and optional, so a pipe from outside needn't declare it. `GrassPipe` declares `implements MaterialUser`, and its passes method is empty.
 
 ### Shader pieces
 

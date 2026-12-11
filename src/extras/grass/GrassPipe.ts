@@ -341,7 +341,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
   public init(renderer: WebGLRenderer | WebGPURenderer): void {
     const blades = this._blades!;
 
-    this.material.addUser(this);
+    this.material.users.add(this);
 
     if (renderer.type === RendererType.WEBGPU) {
       this._gpu = new GrassDrawGpu(
@@ -449,7 +449,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
    * @ignore
    */
   public unload(): void {
-    this.material.removeUser(this);
+    this.material.users.remove(this);
     this._shaders = {};
     this._gpu?.destroy();
     this._gl?.destroy();

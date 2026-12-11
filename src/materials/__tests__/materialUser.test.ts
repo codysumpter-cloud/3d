@@ -20,7 +20,7 @@ describe('MaterialUser', () => {
   it('hears shader changes and a pass leaving, until it is removed', () => {
     const material = new Material3D();
     const user = countingUser();
-    material.addUser(user);
+    material.users.add(user);
 
     material.alphaMode = 'blend';
     expect(user, 'a new alphaMode changes the shader').toMatchObject({ shader: 1, passes: 0 });
@@ -31,7 +31,7 @@ describe('MaterialUser', () => {
     material.disablePass('outline');
     expect(user, 'leaving a pass changes the passes').toMatchObject({ shader: 2, passes: 1 });
 
-    material.removeUser(user);
+    material.users.remove(user);
     material.alphaMode = 'opaque';
     material.enablePass('outline');
     material.disablePass('outline');

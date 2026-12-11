@@ -83,12 +83,12 @@ for (const preference of ['webgl', 'webgpu'] as const) {
     it('attach lists the mesh on its geometry and material; detach drops it', async () => {
       const { view3d, material, sphere, left, right } = build(app);
       expect(sphere._users.items).toEqual([left, right]);
-      expect(material._users.items).toEqual([left, right]);
+      expect(material.users.items).toEqual([left, right]);
       await renderClean(view3d, 'attach');
 
       left.removeFromParent();
       expect(sphere._users.items).toEqual([right]);
-      expect(material._users.items).toEqual([right]);
+      expect(material.users.items).toEqual([right]);
       expect(left._geometryUserIndex).toBe(-1);
       expect(left._materialUserIndex).toBe(-1);
       expect(left.didRenderableUpdate).toBe(false);
@@ -110,8 +110,8 @@ for (const preference of ['webgl', 'webgpu'] as const) {
 
       const flat = new FlatMaterial({ baseColor: 0xff0000 });
       right.material = flat;
-      expect(material._users.items).toEqual([left]);
-      expect(flat._users.items).toEqual([right]);
+      expect(material.users.items).toEqual([left]);
+      expect(flat.users.items).toEqual([right]);
       await renderClean(view3d, 'material swap');
       destroyScene(view3d);
     });
@@ -400,7 +400,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
       sphere.destroy();
       material.destroy();
       expect(sphere._users.items).toEqual([]);
-      expect(material._users.items).toEqual([]);
+      expect(material.users.items).toEqual([]);
       const indices = [left, right].map((mesh) => [mesh._geometryUserIndex, mesh._materialUserIndex]);
       expect(indices).toEqual([
         [-1, -1],
@@ -422,7 +422,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
       const destroyed = new Mesh3D({ geometry: sphere, material });
       new View3D({ root: destroyed }).destroy({ children: true });
       expect(sphere._users.items).toEqual([]);
-      expect(material._users.items).toEqual([]);
+      expect(material.users.items).toEqual([]);
       expect(() => {
         material.alphaMode = 'blend';
       }).not.toThrow();
@@ -445,7 +445,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
       root.destroy();
       expect(() => view3d.destroy()).not.toThrow();
       expect(sphere._users.items).toEqual([]);
-      expect(material._users.items).toEqual([]);
+      expect(material.users.items).toEqual([]);
       expect(() => {
         material.alphaMode = 'blend';
       }).not.toThrow();
