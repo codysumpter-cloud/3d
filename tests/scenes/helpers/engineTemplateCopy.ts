@@ -1,8 +1,8 @@
 import type { ShaderBitTemplate } from '@pixi/3d';
 
 /**
- * A copy of the engine's material template (`MaterialSystemGpu` and `MaterialSystemGl`) with the mesh's vertex stage
- * (`meshPipeVertexBitGpu` and `meshPipeVertexBitGl`) in its hole, and one line added right after `finalColor = albedo;`
+ * A template of its own, copied from the engine's material template (`MaterialSystemGpu` and `MaterialSystemGl`) with
+ * the mesh pipe's fetch written into its vertex `main`, and one line added right after `finalColor = albedo;`
  * @param gpuLine - The WGSL line, or `''` for a template that reads only engine locals
  * @param glLine - The GLSL line, or `''` for the same
  */
