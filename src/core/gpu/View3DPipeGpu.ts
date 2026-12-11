@@ -1,18 +1,15 @@
-import { Color, CubeTexture, ExtensionType, Rectangle, Shader, State } from 'pixi.js';
-import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGPURenderer } from 'pixi.js';
+import { Color, ExtensionType, Rectangle, Shader, State } from 'pixi.js';
+import type { InstructionPipe, InstructionSet, Texture, WebGPURenderer } from 'pixi.js';
 
 import { writeLinearRgb } from '../../materials/BaseMaterial3D';
 import { updateView3DScene } from '../../scene/utils/updateView3DScene';
 import type { ToneMapping, View3D } from '../../scene/View3D';
 import { fullscreenTriangleGeometry } from '../fullscreenTriangleGeometry';
-import { generateBrdfLut } from '../ibl/generateBrdfLut';
-import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
 import { prepareLights } from '../prepareLights';
 import type { DrawTarget } from '../render-graph/RenderGraph';
 import type { ColorHandle, DepthHandle } from '../render-graph/ResourceHandle';
 import { ColorOutputDraw } from '../render-passes/output/ColorOutputDraw';
 import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession';
-import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
 import { getGlobalGpuData } from './shader/globalBitGpu';
@@ -34,19 +31,6 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   } as const;
 
   public renderer: WebGPURenderer;
-
-  private _brdfLutTexture?: Texture;
-
-  private readonly _iblEnvironmentMap = new Map<TextureSource, CubeTexture>();
-
-  /**
-   * Unloads rather than destroys the cube, since a view's bind group may hold it until its next frame,
-   * and pixi warns when a resource dies under a bind group
-   */
-  private readonly _onEnvironmentDestroy = (source: TextureSource): void => {
-    this._iblEnvironmentMap.get(source)?.source.unload();
-    this._iblEnvironmentMap.delete(source);
-  };
 
   /** `RenderSession.viewport` for every view, since views render one at a time */
   private readonly _viewport = new Rectangle();
@@ -208,12 +192,9 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
 
     const env = view3d.environment;
 
-    if (env) {
-      this._brdfLutTexture ||= generateBrdfLut({ renderer: this.renderer });
-      gpuData.globalBindGroup.setResource(this._brdfLutTexture.source, 'uBrdfLutTexture');
-    }
+    if (env) gpuData.globalBindGroup.setResource(this.renderer.lighting3d.brdfLut.source, 'uBrdfLutTexture');
 
-    const environmentSource = this._prefilteredEnvironment(env);
+    const environmentSource = this.renderer.lighting3d.prefilteredEnvironment(env);
     if (gpuData.globalBindGroup.getResource('uEnvironmentTexture') !== environmentSource) {
       gpuData.globalBindGroup.setResource(environmentSource, 'uEnvironmentTexture');
       view3d._invalidateBundleCaches();
@@ -261,30 +242,9 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     this._colorOutputDraw?.destroy();
     this._colorOutputDraw = null;
 
-    this._brdfLutTexture?.destroy(true);
-    this._brdfLutTexture = undefined;
-
-    for (const [source, cube] of this._iblEnvironmentMap) {
-      source.off('destroy', this._onEnvironmentDestroy);
-      cube.destroy(true);
-    }
-    (this._iblEnvironmentMap as Map<TextureSource, CubeTexture> | null) = null;
-
     this._depthClearShader?.destroy();
     this._depthClearShader = null;
     this._depthClearState = null;
-  }
-
-  private _prefilteredEnvironment(env: View3D['environment']): TextureSource {
-    if (!(env instanceof CubeTexture) || env.source.destroyed) return CUBETEXTURE_EMPTY.source;
-
-    let cube = this._iblEnvironmentMap.get(env.source);
-    if (!cube) {
-      cube = generateIblSpecialCubemap({ renderer: this.renderer, sourceTexture: env });
-      this._iblEnvironmentMap.set(env.source, cube);
-      env.source.once('destroy', this._onEnvironmentDestroy);
-    }
-    return cube.source;
   }
 
   public prepareView(session: RenderSession): void {

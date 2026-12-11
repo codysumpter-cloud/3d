@@ -1,11 +1,11 @@
 /**
- * `ibl-bake`: what prefiltering a cube environment costs. The view pipe bakes the environment's specular cube once,
- * in the first frame that binds it, so an app pays it as a first-frame stall. floating-laptop paints a soft-box studio
- * cube, 256 texels a face on desktop and 128 on touch devices; the variants are those two sizes and a 512 one. This
- * bench drops the pipe's baked cube before every frame, so every frame bakes it again: `gpu.frame` is that bake plus
- * six spheres from mirror to fully rough reflecting it. The cube lives in a private map of the pipe, which `update`
- * clears, taking off the destroy listener the bake added; the dropped cube is destroyed a frame later, once the render
- * that baked its replacement has bound that one instead.
+ * `ibl-bake`: what prefiltering a cube environment costs. The renderer's `lighting3d` system bakes the environment's
+ * specular cube once, in the first frame that binds it, so an app pays it as a first-frame stall. floating-laptop
+ * paints a soft-box studio cube, 256 texels a face on desktop and 128 on touch devices; the variants are those two
+ * sizes and a 512 one. This bench drops the system's baked cube before every frame, so every frame bakes it again:
+ * `gpu.frame` is that bake plus six spheres from mirror to fully rough reflecting it. The cube lives in a private map
+ * of the system, which `update` clears, taking off the destroy listener the bake added; the dropped cube is destroyed
+ * a frame later, once the render that baked its replacement has bound that one instead.
  */
 
 import { Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
@@ -15,8 +15,8 @@ import type { TextureSource } from 'pixi.js';
 
 import type { PixiStage } from './stage.ts';
 
-/** The private members of the view pipe that hold the baked cubes. */
-interface PipeWithCubes {
+/** The private members of the `lighting3d` system that hold the baked cubes. */
+interface LightingWithCubes {
   _iblEnvironmentMap: Map<TextureSource, CubeTexture>;
   _onEnvironmentDestroy: (source: TextureSource) => void;
 }
@@ -67,15 +67,15 @@ frame('ibl-bake', {
       view.root.addChild(mesh);
     }
 
-    const pipe = (renderer.renderPipes as unknown as Record<string, PipeWithCubes>).view3d;
-    if (!pipe) throw new Error('ibl-bake: the renderer has no view3d pipe');
+    const lighting = (renderer as unknown as Record<string, LightingWithCubes | undefined>).lighting3d;
+    if (!lighting) throw new Error('ibl-bake: the renderer has no lighting3d system');
     let previous: CubeTexture | undefined;
     return {
       update() {
         previous?.destroy(true);
-        previous = pipe._iblEnvironmentMap.get(environment.source);
-        pipe._iblEnvironmentMap.delete(environment.source);
-        environment.source.off('destroy', pipe._onEnvironmentDestroy);
+        previous = lighting._iblEnvironmentMap.get(environment.source);
+        lighting._iblEnvironmentMap.delete(environment.source);
+        environment.source.off('destroy', lighting._onEnvironmentDestroy);
       },
       destroy() {
         view.environment = null;

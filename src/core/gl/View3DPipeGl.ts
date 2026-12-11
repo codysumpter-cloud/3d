@@ -1,17 +1,14 @@
-import { CLEAR, Color, CubeTexture, ExtensionType, Rectangle, State } from 'pixi.js';
-import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGLRenderer } from 'pixi.js';
+import { CLEAR, Color, ExtensionType, Rectangle, State } from 'pixi.js';
+import type { InstructionPipe, InstructionSet, Texture, WebGLRenderer } from 'pixi.js';
 
 import { writeLinearRgb } from '../../materials/BaseMaterial3D';
 import { updateView3DScene } from '../../scene/utils/updateView3DScene';
 import type { ToneMapping, View3D } from '../../scene/View3D';
-import { generateBrdfLut } from '../ibl/generateBrdfLut';
-import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
 import { prepareLights } from '../prepareLights';
 import type { DrawTarget } from '../render-graph/RenderGraph';
 import type { ColorHandle, DepthHandle } from '../render-graph/ResourceHandle';
 import { ColorOutputDraw } from '../render-passes/output/ColorOutputDraw';
 import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession';
-import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
 import { getGlobalGlData } from './shader/globalBitGl';
@@ -33,19 +30,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   } as const;
 
   public renderer: WebGLRenderer;
-
-  private _brdfLutTexture?: Texture;
-
-  private readonly _iblEnvironmentMap = new Map<TextureSource, CubeTexture>();
-
-  /**
-   * Unloads rather than destroys the cube: a view's bind group may hold it until the slot rebinds, and pixi warns
-   * when a bound resource dies
-   */
-  private readonly _onEnvironmentDestroy = (source: TextureSource): void => {
-    this._iblEnvironmentMap.get(source)?.source.unload();
-    this._iblEnvironmentMap.delete(source);
-  };
 
   private readonly _viewport = new Rectangle();
 
@@ -177,12 +161,9 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
 
     const env = view3d.environment;
 
-    if (env) {
-      this._brdfLutTexture ||= generateBrdfLut({ renderer: this.renderer });
-      glData.globalBindGroup.setResource(this._brdfLutTexture.source, 'uBrdfLutTexture');
-    }
+    if (env) glData.globalBindGroup.setResource(this.renderer.lighting3d.brdfLut.source, 'uBrdfLutTexture');
 
-    const environmentSource = this._prefilteredEnvironment(env);
+    const environmentSource = this.renderer.lighting3d.prefilteredEnvironment(env);
     glData.globalBindGroup.setResource(environmentSource, 'uEnvironmentTexture');
     glData.globalUniformGroup.uniforms.uEnvironmentMaxMipLevel = environmentSource.mipLevelCount - 1;
 
@@ -228,28 +209,7 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     this._colorOutputDraw?.destroy();
     this._colorOutputDraw = null;
 
-    this._brdfLutTexture?.destroy(true);
-    this._brdfLutTexture = undefined;
-
-    for (const [source, cube] of this._iblEnvironmentMap) {
-      source.off('destroy', this._onEnvironmentDestroy);
-      cube.destroy(true);
-    }
-    (this._iblEnvironmentMap as Map<TextureSource, CubeTexture> | null) = null;
-
     this._depthClearState = null;
-  }
-
-  private _prefilteredEnvironment(env: View3D['environment']): TextureSource {
-    if (!(env instanceof CubeTexture) || env.source.destroyed) return CUBETEXTURE_EMPTY.source;
-
-    let cube = this._iblEnvironmentMap.get(env.source);
-    if (!cube) {
-      cube = generateIblSpecialCubemap({ renderer: this.renderer, sourceTexture: env });
-      this._iblEnvironmentMap.set(env.source, cube);
-      env.source.once('destroy', this._onEnvironmentDestroy);
-    }
-    return cube.source;
   }
 
   public prepareView(session: RenderSession): void {

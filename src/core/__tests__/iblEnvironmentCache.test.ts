@@ -13,11 +13,8 @@ import { View3D } from '~/scene/View3D';
 const SIZE = 64;
 
 function prefilteredCubes(app: Application<Renderer>): Map<TextureSource, CubeTexture> {
-  const pipes = app.renderer.renderPipes as unknown as Record<
-    string,
-    { _iblEnvironmentMap: Map<TextureSource, CubeTexture> }
-  >;
-  return pipes.view3d._iblEnvironmentMap;
+  const renderer = app.renderer as unknown as Record<string, { _iblEnvironmentMap: Map<TextureSource, CubeTexture> }>;
+  return renderer.lighting3d._iblEnvironmentMap;
 }
 
 function gpuCopies(source: TextureSource): number {
@@ -245,7 +242,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       await withMirror('ibl-cube-teardown', async (app, view3d) => {
         view3d.environment = red;
         app.render();
-        onDestroy = (app.renderer.renderPipes as unknown as Record<string, { _onEnvironmentDestroy: unknown }>).view3d
+        onDestroy = (app.renderer as unknown as Record<string, { _onEnvironmentDestroy: unknown }>).lighting3d
           ._onEnvironmentDestroy;
         cube = prefilteredCubes(app).get(red.source)!.source;
         expect(red.source.listeners('destroy')).toContain(onDestroy);
