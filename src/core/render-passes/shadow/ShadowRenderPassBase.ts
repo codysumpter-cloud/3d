@@ -13,6 +13,7 @@ import { DrawModeBit } from '../../DrawPipe';
 import type { PipeDrawOptions } from '../../DrawPipe';
 import type { PassBuilder } from '../../render-graph/PassBuilder';
 import type { DepthHandle } from '../../render-graph/ResourceHandle';
+import type { TextureBinding } from '../../render-graph/TextureBinding';
 import { DEPTH_EMPTY } from '../../textures/DefaultTextures';
 import type { View3DPipe } from '../../View3DPipe';
 import { RenderPass } from '../RenderPass';
@@ -113,6 +114,9 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   /** The graph's handle on the shadow map, imported in `createDefaultGraph3D` */
   public readonly shadowMapHandle: DepthHandle;
 
+  /** The view's global shadow-map slot, taken in `setup` */
+  protected _shadowMapBinding!: TextureBinding;
+
   constructor(options: ShadowRenderPassBaseOptions) {
     super(options);
     this.shadowMapHandle = options.shadowMapHandle;
@@ -189,7 +193,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
    * change; it compares with the slot itself, since the view can re-create its global group
    */
   protected _bindShadowSource(view3d: View3D, source: TextureSource): void {
-    const { group, slot } = view3d._graph.globalTextureBindings.shadowMap;
+    const { group, slot } = this._shadowMapBinding;
     if (group.getResource(slot) === source) return;
 
     group.setResource(source, slot);
@@ -199,6 +203,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   /** Declares the shadow map as a produce, so the graph binds no target and the pass binds its own layers */
   public override setup(b: PassBuilder): void {
     b.produce(this.shadowMapHandle);
+    this._shadowMapBinding = b.globalTextureBindings.shadowMap;
   }
 
   /** Skips the frame when no light can cast or no pipe has anything in the shadow pass, hidden or not */

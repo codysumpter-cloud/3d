@@ -83,7 +83,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
     const pipeline = renderer.pipeline;
     const pipes = view3d._pipesByMode[this._drawOptions.mode];
     const options = this._drawOptions;
-    const { group, slot } = view3d._graph.globalTextureBindings.shadowMap;
+    const { group, slot } = this._shadowMapBinding;
     const shadowMapIndex = group.layout![slot];
 
     group.setResourceUnwatched(DEPTH_EMPTY.source, shadowMapIndex);
