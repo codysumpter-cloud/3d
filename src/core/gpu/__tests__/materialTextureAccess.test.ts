@@ -38,20 +38,14 @@ describe('material data from the data texture in both stages, never a storage bu
         'a scene that never merges compiles no merged shader',
       ).toBe(false);
 
-      const pass = view3d.passByBit[mesh.material._passBit];
-      const ensureMerged = () =>
-        material3d.ensurePassMergedShader(
-          mesh,
-          view3d._meshPipe.sceneBatch,
-          pass,
-          view3d,
-          meshPipeBitsGpu(mesh),
-          meshPipePluginsGpu,
-          meshShaderInputs(mesh),
-        );
-      const merged = ensureMerged();
-      expect(ensureMerged(), 'cached on the pass entry').toBe(merged);
-      expect(mesh._passCache[mesh.material._passBit].mergedShader).toBe(merged);
+      const bit = mesh.material._passBit;
+      const merged = (mesh._passCache[bit].mergedShader ??= material3d.compilePassShader(
+        mesh.material,
+        view3d.passByBit[bit],
+        view3d,
+        meshPipeBitsGpu(mesh),
+        { inputs: meshShaderInputs(mesh), form: 'merged', bind: false, plugins: meshPipePluginsGpu },
+      ).shader);
       expect(material3d._shaderCache.size).toBe(direct.length + 1);
 
       const lit = merged.gpuProgram;

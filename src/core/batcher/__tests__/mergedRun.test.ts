@@ -167,7 +167,8 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         appOptions: { preference, width: SIZE, height: SIZE },
       });
 
-      const ensureMerged = vi.spyOn(materialSystemClass.prototype, 'ensurePassMergedShader');
+      const compile = vi.spyOn(materialSystemClass.prototype, 'compilePassShader');
+      const mergedCompiles = () => compile.mock.calls.filter((call) => call[4]?.form === 'merged');
 
       try {
         const view3d = new View3D({ toneMapping: 'none', width: SIZE, height: SIZE, cull: 'off' });
@@ -186,10 +187,10 @@ for (const preference of ['webgl', 'webgpu'] as const) {
           expect(meshes.some((mesh) => mesh.material._getBindGroup() === cmd.batchBindGroup)).toBe(true);
           expect(cmd.shader).toBe(meshes[0]._passCache[bit].shader);
         }
-        expect(ensureMerged).not.toHaveBeenCalled();
+        expect(mergedCompiles()).toEqual([]);
         expect(meshes[0]._passCache[bit].mergedShader).toBeNull();
       } finally {
-        ensureMerged.mockRestore();
+        compile.mockRestore();
         app.destroy();
       }
     });
@@ -503,7 +504,8 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         appOptions: { preference, width: SIZE, height: SIZE },
       });
 
-      const ensureMerged = vi.spyOn(materialSystemClass.prototype, 'ensurePassMergedShader');
+      const compile = vi.spyOn(materialSystemClass.prototype, 'compilePassShader');
+      const mergedCompiles = () => compile.mock.calls.filter((call) => call[4]?.form === 'merged');
 
       try {
         const view3d = new View3D({ toneMapping: 'none', width: SIZE, height: SIZE, cull: 'off' });
@@ -530,10 +532,10 @@ for (const preference of ['webgl', 'webgpu'] as const) {
 
         const opaque = view3d._meshPipe.sceneBatch.drawLists[RenderPassBit.OPAQUE];
         expect(opaque.commandList.count, 'the material pass merges the same run').toBe(1);
-        expect(ensureMerged, 'only one merged shader is asked for').toHaveBeenCalledTimes(1);
-        expect(ensureMerged.mock.calls[0][2], 'by the opaque pass').toBe(view3d.passByBit[RenderPassBit.OPAQUE]);
+        expect(mergedCompiles(), 'only one merged shader is compiled').toHaveLength(1);
+        expect(mergedCompiles()[0][1], 'for the opaque pass').toBe(view3d.passByBit[RenderPassBit.OPAQUE]);
       } finally {
-        ensureMerged.mockRestore();
+        compile.mockRestore();
         app.destroy();
       }
     });

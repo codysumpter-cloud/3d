@@ -52,16 +52,13 @@ export class MeshDrawGl implements MeshPipeBackend {
     batch: Mesh3DBatch,
     pass: RenderPass,
   ): { shader: Shader; bindsMaterial: boolean } {
-    return this._renderer.material3d.compilePassShader(
-      mesh,
-      batch,
-      pass,
-      this._view3d,
-      meshPipeBitsGl(mesh),
-      meshPipePluginsGl,
-      instanceFetchMaterialBitGl,
-      meshShaderInputs(mesh),
-    );
+    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshPipeBitsGl(mesh), {
+      inputs: meshShaderInputs(mesh),
+      bind: false,
+      plugins: meshPipePluginsGl,
+      instanceLayout: batch.instanceStoreBuffer?.layout,
+      materialRowBit: instanceFetchMaterialBitGl,
+    });
   }
 
   /**

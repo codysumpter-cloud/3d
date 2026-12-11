@@ -389,13 +389,14 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     if (!this._drawsIn(options.passBit)) return;
 
     const material3d = session.renderer.material3d;
-    const shader = (this._shaders[options.passBit] ??= material3d.compileMeshShader(
+    const view3d = session.view3d;
+    const shader = (this._shaders[options.passBit] ??= material3d.compilePassShader(
       this.material,
-      options.passBit,
-      session,
+      view3d.passByBit[options.passBit],
+      view3d,
       this._gpu ? this._gpu.bits : this._gl!.bits,
-      grassInputs,
-    ));
+      { inputs: grassInputs },
+    ).shader);
     const state = options.passBit === RenderPassBit.SHADOW ? this._shadowState : this.material.state;
 
     material3d.bindMaterial(shader, this.material);

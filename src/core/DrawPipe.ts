@@ -77,7 +77,7 @@ export interface PipeDrawOptions {
  * copied matrix draws every camera, and every shadow cascade, from the last one written.
  * `renderer.material3d`'s `compileViewShader` compiles a
  * shader that reads the camera without declaring it, and its
- * `compileMeshShader` draws a material on
+ * `compilePassShader` draws a material on
  * vertices of your own.
  * @example
  * ```ts

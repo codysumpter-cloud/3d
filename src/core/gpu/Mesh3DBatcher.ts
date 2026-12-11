@@ -106,15 +106,19 @@ export class Mesh3DBatcher {
           batchStart = runStart;
           merged = true;
           const first = items[indices[runStart]];
-          currentShader = this._material3d.ensurePassMergedShader(
-            first,
-            batch,
+          currentShader = first._passCache[passBit].mergedShader ??= this._material3d.compilePassShader(
+            first.material,
             view3d.passByBit[passBit],
             view3d,
             meshPipeBitsGpu(first),
-            meshPipePluginsGpu,
-            meshShaderInputs(first),
-          );
+            {
+              inputs: meshShaderInputs(first),
+              form: 'merged',
+              bind: false,
+              plugins: meshPipePluginsGpu,
+              instanceLayout: batch.instanceStoreBuffer?.layout,
+            },
+          ).shader;
           currentMaterial = m;
           continue;
         }

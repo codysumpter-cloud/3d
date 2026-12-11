@@ -11,7 +11,6 @@ import { meshPipeBitsGl, meshPipePluginsGl } from '~/core/gl/shader/meshPipeBitG
 import { GPU_VISIBILITY_MIN } from '~/core/gpu/cull';
 import { meshPipeBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
-import type { RenderSession } from '~/core/render-passes/RenderSession';
 import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
 import { resolveInstanceAccess } from '~/core/shader/codegen/instanceAccess';
 import type { ShaderBit } from '~/core/shader/ShaderBit';
@@ -629,10 +628,10 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         await renderFrame(app);
 
         const material = new FlatMaterial({ extraBits: [tintBit] });
-        const session = { view3d } as unknown as RenderSession;
         const { material3d } = app.renderer as WebGLRenderer | WebGPURenderer;
+        const pass = view3d.passByBit[RenderPassBit.OPAQUE];
 
-        expect(() => material3d.compileMeshShader(material, RenderPassBit.OPAQUE, session, [])).toThrow(
+        expect(() => material3d.compilePassShader(material, pass, view3d, [])).toThrow(
           /"testInstanceTint" reads instance data, but only the mesh pipe reads it/,
         );
 

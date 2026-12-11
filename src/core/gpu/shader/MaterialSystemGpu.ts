@@ -11,12 +11,9 @@ import {
 import type { View3D } from '../../../scene/View3D';
 import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
-import type { Mesh3DBatch } from '../../batcher/Mesh3DBatch';
-import type { Mesh3DData } from '../../batcher/Mesh3DData';
 import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
-import type { RenderSession } from '../../render-passes/RenderSession';
 import { assertBindGroups, assertBitIdentity } from '../../shader/bitRegistry';
 import { alphaOpaqueBit } from '../../shader/bits/alphaOpaqueBit';
 import { anisotropyTangentVariant } from '../../shader/bits/anisotropyBit';
@@ -37,6 +34,7 @@ import { vertexColorBit } from '../../shader/bits/vertexColorBit';
 import { assertNoInstanceReads, readsInstanceData } from '../../shader/codegen/instanceAccess';
 import { materialStructPackPlugin } from '../../shader/codegen/materialStructPackPlugin';
 import { declaredOverrides } from '../../shader/collectOverrideDefs';
+import type { CompilePassShaderOptions } from '../../shader/CompilePassShaderOptions';
 import type { MaterialShaderInputs } from '../../shader/MaterialShaderInputs';
 import { isBitInLevel } from '../../shader/ShaderBit';
 import type { ShaderBit } from '../../shader/ShaderBit';
@@ -250,7 +248,7 @@ function assertStageBindingBudget(
  * It builds the shaders the engine draws with. Its methods are yours to call for a
  * {@link DrawPipe}: {@link MaterialSystemGpu#compileViewShader | compileViewShader} compiles a
  * shader of your own that draws in a {@link View3D}, and
- * {@link MaterialSystemGpu#compileMeshShader | compileMeshShader} draws a material from
+ * {@link MaterialSystemGpu#compilePassShader | compilePassShader} draws a material from
  * vertices your own code fetches, bound by {@link MaterialSystemGpu#bindMaterial | bindMaterial}. A
  * WebGL renderer has {@link MaterialSystemGl} under the same name, with the same methods.
  * @category rendering
@@ -371,9 +369,10 @@ export class MaterialSystemGpu {
    * camera's {@link CameraData#bindGroup | bindGroup} and `shader.groups[2]` to your `pipe` group,
    * and draw at once.
    *
-   * `inputs` names the standard attributes your geometry carries, such as `aNormal` and `aUV`.
-   * The engine's bits declare and read each one, as they do for a mesh, so your bit lists only
-   * the attributes its own code reads. See {@link MaterialShaderInputs}.
+   * `options.inputs` names the standard attributes your geometry carries, such as `aNormal` and
+   * `aUV`. The engine's bits declare and read each one, as they do for a mesh, so your bit lists
+   * only the attributes its own code reads. See {@link MaterialShaderInputs}. `options.form` picks
+   * whether a draw draws one material or many; see {@link MaterialShaderForm}.
    *
    * The fetch sets `position`, `normal`, `tangent`, `uv` and `modelMatrix`, which start at the
    * origin, +Z, zero, zero and identity. It reads the instance and vertex number as
@@ -408,7 +407,11 @@ export class MaterialSystemGpu {
    * const groundInputs: MaterialShaderInputs = { uv: 'float32x2' };
    * const material3d = session.renderer.material3d;
    *
-   * groundShader ??= material3d.compileMeshShader(material, options.passBit, session, [groundBit], groundInputs);
+   * const view3d = session.view3d;
+   *
+   * groundShader ??= material3d.compilePassShader(material, view3d.passByBit[options.passBit], view3d, [groundBit], {
+   *   inputs: groundInputs,
+   * }).shader;
    * material3d.bindMaterial(groundShader, material);
    *
    * groundShader.groups[0] = session.globalBindGroup;
@@ -417,39 +420,53 @@ export class MaterialSystemGpu {
    * session.renderer.encoder.draw({ geometry: groundGeometry, shader: groundShader, state: material.state });
    * ```
    * @param material - The material to draw
-   * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
-   * @param session - The frame being drawn
-   * @param bits - The pipe's bits: its fetch and what that reads
-   * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
-   * @returns The shader, with the material's bind group set
+   * @param pass - The pass to draw in: `view3d.passByBit` at the draw's {@link PipeDrawOptions#passBit | passBit}
+   * @param view3d - The view being drawn, as {@link RenderSession#view3d} gives it
+   * @param pipeBits - The pipe's bits: its fetch and what that reads
+   * @param options - The pipe's inputs, the shader's form, and whether to bind the material
+   * @returns The shader, with the material's bind group set unless `bind` is `false`, and whether it reads the material
    */
-  public compileMeshShader(
+  public compilePassShader(
     material: BaseMaterial3D,
-    passBit: number,
-    session: RenderSession,
-    bits: readonly ShaderBit[],
-    inputs?: MaterialShaderInputs,
-  ): Shader {
-    const view3d = session.view3d;
-    const descriptor = this._buildPassDescriptor(material, view3d.passByBit[passBit], view3d, inputs);
-    assertNoInstanceReads(bits);
-    assertNoInstanceReads(descriptor.bitsGpu);
-    const store = this.materialStoreBuffer;
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    options: CompilePassShaderOptions = {},
+  ): {
+    /** The compiled shader, shared by every call that compiles the same bits */
+    shader: Shader;
+    /** Whether the shader reads the material, so a draw binds one */
+    bindsMaterial: boolean;
+  } {
+    const { inputs, form = 'direct', bind = true, plugins, instanceLayout } = options;
+    const descriptor = this._buildPassDescriptor(material, pass, view3d, inputs);
 
-    store.register(material);
-    store.update();
+    if (!plugins) {
+      assertNoInstanceReads(pipeBits);
+      assertNoInstanceReads(descriptor.bitsGpu);
+    }
 
-    const { shader, bindsMaterial } = this.compileShader(bits, descriptor, material);
+    if (bind) {
+      const store = this.materialStoreBuffer;
 
-    if (bindsMaterial) shader.groups[MATERIAL_GROUP] = material._getBindGroup();
+      store.register(material);
+      store.update();
+    }
 
-    return shader;
+    const compiled = this.compileShader(pipeBits, descriptor, material, plugins, instanceLayout, form);
+
+    if (bind && compiled.bindsMaterial) {
+      compiled.shader.groups[MATERIAL_GROUP] =
+        form === 'merged' ? material._getMergedBindGroup() : material._getBindGroup();
+    }
+
+    return compiled;
   }
 
   /**
-   * Binds the material a shader from {@link MaterialSystemGpu#compileMeshShader | compileMeshShader}
+   * Binds the material a direct shader from {@link MaterialSystemGpu#compilePassShader | compilePassShader}
    * draws; call it before each draw, since materials of one kind share a shader
-   * @param shader - The shader `compileMeshShader` returned
+   * @param shader - The shader `compilePassShader` returned
    * @param material - The material to draw
    */
   public bindMaterial(shader: Shader, material: BaseMaterial3D): void {
@@ -463,55 +480,6 @@ export class MaterialSystemGpu {
   /** @internal */
   public compileIsolatedShader(bits: ShaderBit[], template: ShaderBitTemplate, groups: ShaderGroups): Shader {
     return Shader.from({ gpu: compileWgslSource({ bits, template }), groups });
-  }
-
-  /**
-   * Compiles a mesh's shader for a pass from the drawing pipe's bits, plugins and inputs, which the mesh pipe works
-   * out per mesh. The mesh pipe decides when, and writes the result into the mesh's entry for the pass
-   * @internal
-   */
-  public compilePassShader(
-    mesh: Mesh3DData,
-    batch: Mesh3DBatch,
-    pass: RenderPass,
-    view3d: View3D,
-    pipeBits: readonly ShaderBit[],
-    pipePlugins: readonly ShaderCompilerPlugin[],
-    inputs: MaterialShaderInputs,
-    form: MaterialShaderForm = 'direct',
-  ): { shader: Shader; bindsMaterial: boolean } {
-    const material = mesh.material;
-    const descriptor = this._buildPassDescriptor(material, pass, view3d, inputs);
-
-    return this.compileShader(pipeBits, descriptor, material, pipePlugins, batch.instanceStoreBuffer?.layout, form);
-  }
-
-  /**
-   * The mesh's merged shader for the pass, compiled once per pass entry; call it after the mesh pipe has built the
-   * entry this frame
-   * @internal
-   */
-  public ensurePassMergedShader(
-    mesh: Mesh3DData,
-    batch: Mesh3DBatch,
-    pass: RenderPass,
-    view3d: View3D,
-    pipeBits: readonly ShaderBit[],
-    pipePlugins: readonly ShaderCompilerPlugin[],
-    inputs: MaterialShaderInputs,
-  ): Shader {
-    const cache = mesh._passCache[pass.bit];
-
-    return (cache.mergedShader ??= this.compilePassShader(
-      mesh,
-      batch,
-      pass,
-      view3d,
-      pipeBits,
-      pipePlugins,
-      inputs,
-      'merged',
-    ).shader);
   }
 
   /**

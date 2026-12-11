@@ -129,6 +129,7 @@ export * from './shader/codegen/parseBindingType';
 export * from './shader/codegen/structLayout';
 export * from './shader/codegen/structTexelLayout';
 export * from './shader/collectOverrideDefs';
+export * from './shader/CompilePassShaderOptions';
 export * from './shader/compileShader';
 export * from './shader/createLightingBit';
 export * from './shader/MaterialShaderInputs';

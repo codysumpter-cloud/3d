@@ -5,9 +5,16 @@ import { resolveShaderBits } from '../resolveShaderBits';
 import type { BindingGroup, ShaderBit, StructDefinition } from '../ShaderBit';
 
 /**
- * `'direct'` draws one material, reading its row as a uniform; `'merged'` instances a run of
- * materials, each reading its row from the material store's texture
- * @internal
+ * How a material's shader reads the material's data
+ *
+ * `'direct'` reads the material's own row as a uniform, so a draw draws one material.
+ * `'merged'` reads each material's row from the material store's texture, so one draw can draw many materials
+ * that share textures; see {@link MaterialDataStoreBuffer}. Your fetch gives each vertex its material's
+ * {@link BaseMaterial3D#materialIndex | materialIndex}: in WGSL as `let vMaterialIndex`, also written to
+ * `output.vMaterialIndex`, and in GLSL as the `vMaterialIndex` output.
+ * {@link MaterialSystemGpu#bindMaterial | bindMaterial} binds the direct form only.
+ * @category rendering
+ * @advanced
  */
 export type MaterialShaderForm = 'direct' | 'merged';
 

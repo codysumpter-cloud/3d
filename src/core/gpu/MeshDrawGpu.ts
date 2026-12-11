@@ -66,15 +66,12 @@ export class MeshDrawGpu implements MeshPipeBackend {
     batch: Mesh3DBatch,
     pass: RenderPass,
   ): { shader: Shader; bindsMaterial: boolean } {
-    return this._renderer.material3d.compilePassShader(
-      mesh,
-      batch,
-      pass,
-      this._view3d,
-      meshPipeBitsGpu(mesh),
-      meshPipePluginsGpu,
-      meshShaderInputs(mesh),
-    );
+    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshPipeBitsGpu(mesh), {
+      inputs: meshShaderInputs(mesh),
+      bind: false,
+      plugins: meshPipePluginsGpu,
+      instanceLayout: batch.instanceStoreBuffer?.layout,
+    });
   }
 
   /**

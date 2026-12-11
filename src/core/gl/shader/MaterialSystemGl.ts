@@ -10,12 +10,9 @@ import {
 import type { View3D } from '../../../scene/View3D';
 import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
-import type { Mesh3DBatch } from '../../batcher/Mesh3DBatch';
-import type { Mesh3DData } from '../../batcher/Mesh3DData';
 import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
-import type { RenderSession } from '../../render-passes/RenderSession';
 import { assertBindGroups, assertBitIdentity } from '../../shader/bitRegistry';
 import { alphaOpaqueBit } from '../../shader/bits/alphaOpaqueBit';
 import { anisotropyTangentVariant } from '../../shader/bits/anisotropyBit';
@@ -36,6 +33,7 @@ import { vertexColorBit } from '../../shader/bits/vertexColorBit';
 import { assertNoInstanceReads, readsInstanceData } from '../../shader/codegen/instanceAccess';
 import { materialStructPackPlugin } from '../../shader/codegen/materialStructPackPlugin';
 import { declaredOverrides } from '../../shader/collectOverrideDefs';
+import type { CompilePassShaderOptions } from '../../shader/CompilePassShaderOptions';
 import type { MaterialShaderInputs } from '../../shader/MaterialShaderInputs';
 import { isBitInLevel } from '../../shader/ShaderBit';
 import type { ShaderBit } from '../../shader/ShaderBit';
@@ -213,41 +211,55 @@ export class MaterialSystemGl {
 
   /**
    * Compiles the shader that draws a material in one pass, from vertices your own code fetches, as
-   * {@link MaterialSystemGpu#compileMeshShader} describes
+   * {@link MaterialSystemGpu#compilePassShader} describes
    * @param material - The material to draw
-   * @param passBit - The pass's bit, as {@link PipeDrawOptions#passBit} gives it
-   * @param session - The frame being drawn
-   * @param bits - The pipe's bits: its fetch and what that reads
-   * @param inputs - The attributes the pipe's geometry carries and how it draws; none when left out
-   * @returns The shader, with the material's bind group set
+   * @param pass - The pass to draw in: `view3d.passByBit` at the draw's {@link PipeDrawOptions#passBit | passBit}
+   * @param view3d - The view being drawn, as {@link RenderSession#view3d} gives it
+   * @param pipeBits - The pipe's bits: its fetch and what that reads
+   * @param options - The pipe's inputs, the shader's form, and whether to bind the material
+   * @returns The shader, with the material's bind group set unless `bind` is `false`, and whether it reads the material
    */
-  public compileMeshShader(
+  public compilePassShader(
     material: BaseMaterial3D,
-    passBit: number,
-    session: RenderSession,
-    bits: readonly ShaderBit[],
-    inputs?: MaterialShaderInputs,
-  ): Shader {
-    const view3d = session.view3d;
-    const descriptor = this._buildPassDescriptor(material, view3d.passByBit[passBit], view3d, null, inputs);
-    assertNoInstanceReads(bits);
-    assertNoInstanceReads(descriptor.bitsGl);
-    const store = this.materialStoreBuffer;
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    options: CompilePassShaderOptions = {},
+  ): {
+    /** The compiled shader, shared by every call that compiles the same bits */
+    shader: Shader;
+    /** Whether the shader reads the material, so a draw binds one */
+    bindsMaterial: boolean;
+  } {
+    const { inputs, form = 'direct', bind = true, plugins, instanceLayout, materialRowBit } = options;
+    const descriptor = this._buildPassDescriptor(material, pass, view3d, materialRowBit, inputs);
 
-    store.register(material);
-    store.update();
+    if (!plugins) {
+      assertNoInstanceReads(pipeBits);
+      assertNoInstanceReads(descriptor.bitsGl);
+    }
 
-    const { shader, bindsMaterial } = this.compileShader(bits, descriptor, material);
+    if (bind) {
+      const store = this.materialStoreBuffer;
 
-    if (bindsMaterial) shader.groups[MATERIAL_GROUP] = material._getBindGroup();
+      store.register(material);
+      store.update();
+    }
 
-    return shader;
+    const compiled = this.compileShader(pipeBits, descriptor, material, plugins, instanceLayout, form);
+
+    if (bind && compiled.bindsMaterial) {
+      compiled.shader.groups[MATERIAL_GROUP] =
+        form === 'merged' ? material._getMergedBindGroup() : material._getBindGroup();
+    }
+
+    return compiled;
   }
 
   /**
-   * Binds the material a shader from {@link MaterialSystemGl#compileMeshShader | compileMeshShader}
+   * Binds the material a direct shader from {@link MaterialSystemGl#compilePassShader | compilePassShader}
    * draws, as {@link MaterialSystemGpu#bindMaterial} describes
-   * @param shader - The shader `compileMeshShader` returned
+   * @param shader - The shader `compilePassShader` returned
    * @param material - The material to draw
    */
   public bindMaterial(shader: Shader, material: BaseMaterial3D): void {
@@ -262,57 +274,6 @@ export class MaterialSystemGl {
   public compileIsolatedShader(bits: ShaderBit[], template: ShaderBitTemplate, groups: ShaderGroups): Shader {
     const gl = compileGlslSource({ bits, template, useLocations: false });
     return Shader.from({ gl, groups, groupMap: gl.groupMap });
-  }
-
-  /**
-   * Compiles a mesh's shader for a pass from the drawing pipe's bits, plugins, row bit and inputs, which the mesh pipe
-   * works out per mesh, as `MaterialSystemGpu.compilePassShader` does
-   * @internal
-   */
-  public compilePassShader(
-    mesh: Mesh3DData,
-    batch: Mesh3DBatch,
-    pass: RenderPass,
-    view3d: View3D,
-    pipeBits: readonly ShaderBit[],
-    pipePlugins: readonly ShaderCompilerPlugin[],
-    materialRowBit: ShaderBit,
-    inputs: MaterialShaderInputs,
-    form: MaterialShaderForm = 'direct',
-  ): { shader: Shader; bindsMaterial: boolean } {
-    const material = mesh.material;
-    const descriptor = this._buildPassDescriptor(material, pass, view3d, materialRowBit, inputs);
-
-    return this.compileShader(pipeBits, descriptor, material, pipePlugins, batch.instanceStoreBuffer?.layout, form);
-  }
-
-  /**
-   * The mesh's merged shader for the pass, as `MaterialSystemGpu.ensurePassMergedShader` describes
-   * @internal
-   */
-  public ensurePassMergedShader(
-    mesh: Mesh3DData,
-    batch: Mesh3DBatch,
-    pass: RenderPass,
-    view3d: View3D,
-    pipeBits: readonly ShaderBit[],
-    pipePlugins: readonly ShaderCompilerPlugin[],
-    materialRowBit: ShaderBit,
-    inputs: MaterialShaderInputs,
-  ): Shader {
-    const cache = mesh._passCache[pass.bit];
-
-    return (cache.mergedShader ??= this.compilePassShader(
-      mesh,
-      batch,
-      pass,
-      view3d,
-      pipeBits,
-      pipePlugins,
-      materialRowBit,
-      inputs,
-      'merged',
-    ).shader);
   }
 
   /**
@@ -406,7 +367,7 @@ export class MaterialSystemGl {
    * geometry's bits, the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's
    * `level` then drops the bits above it, apart from the template's own. The pass's shader bits and the entry's
    * `extraBits` go after, and are never dropped. `materialRowBit` is how a mesh's shader learns its material's row,
-   * which a merged run reads; a pipe's shader binds its material's own row and passes `null`. `inputs` picks the bits
+   * which a merged run reads; a pipe's shader binds its material's own row and leaves it out. `inputs` picks the bits
    * that read the pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own fetch sets that local.
    * @returns The own shader, or `scratchDescriptor`, which the next call overwrites
    * @internal
@@ -415,7 +376,7 @@ export class MaterialSystemGl {
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
-    materialRowBit: ShaderBit | null,
+    materialRowBit: ShaderBit | undefined,
     inputs?: MaterialShaderInputs,
   ): ShaderDescriptor {
     const ownDescriptor = material._passes[pass.bit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
