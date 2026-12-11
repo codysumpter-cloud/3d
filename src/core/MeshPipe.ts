@@ -3,8 +3,8 @@ import type { BindGroup, Shader, WebGLRenderer, WebGPURenderer } from 'pixi.js';
 
 import { Box } from '../math/shapes/Box';
 import { Sphere } from '../math/shapes/Sphere';
-import type { BatchedMesh3D } from '../scene/BatchedMesh3D';
-import { Mesh3D } from '../scene/Mesh3D';
+import { BatchedMesh3D } from '../scene/BatchedMesh3D';
+import type { Mesh3D } from '../scene/Mesh3D';
 import type { View3D } from '../scene/View3D';
 import { StableList } from '../utils/StableList';
 import { UnstableList } from '../utils/UnstableList';
@@ -164,18 +164,13 @@ export class MeshPipe implements DrawPipe {
     this.view3d = view3d;
   }
 
-  /** Whether the pipe holds no mesh and no batch now; `meshSlots.count` would count the holes meshes leave */
-  private _holdsNothing(): boolean {
-    return this.meshes.items.length === 0 && this.batches.length === 1;
-  }
-
   /**
    * Registers a mesh or a batch of the view's scene; its subtree is the view's to walk. A mesh asks for its store row
    * here, since one switched in from another pipe has no transform update queued to ask for it. The row is written
    * with the mesh's current visibility, so `_lastWorldVisible` takes it too, and the next flip writes the lane
    */
   public attach(node: Mesh3D | BatchedMesh3D): void {
-    if (!(node instanceof Mesh3D)) {
+    if (node instanceof BatchedMesh3D) {
       this.batches.push(node.batch);
       this.batchesDirtyId++;
 
@@ -203,7 +198,7 @@ export class MeshPipe implements DrawPipe {
 
   /** Unregisters a mesh or a batch; a queue entry a mesh leaves behind is skipped by the drain */
   public detach(node: Mesh3D | BatchedMesh3D): void {
-    if (!(node instanceof Mesh3D)) {
+    if (node instanceof BatchedMesh3D) {
       const idx = this.batches.indexOf(node.batch);
       if (idx > 0) {
         this.batches.splice(idx, 1);
@@ -241,11 +236,12 @@ export class MeshPipe implements DrawPipe {
    * store rows copy their offsets, and `Mesh3DBatch.applyEdits` runs last, once every joining item has its keys.
    *
    * The first update with a mesh or a batch makes the mesh draw, so a view with none makes neither it nor the renderer's
-   * mesh stores. Until then the queue can hold only nodes that left, which it drops.
+   * mesh stores. Until then the queue can hold only nodes that left, which it drops. It checks `meshes`, since
+   * `meshSlots.count` would count the holes meshes leave.
    */
   public update(session: RenderSession): void {
     if (!this.meshDraw) {
-      if (this._holdsNothing()) {
+      if (this.meshes.items.length === 0 && this.batches.length === 1) {
         const queue = this.renderablesToUpdate;
         clearList(queue.list, queue.index);
         queue.index = 0;
