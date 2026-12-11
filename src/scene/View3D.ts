@@ -1566,18 +1566,9 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
     for (let i = 0; i < this._pipes.length; i++) this._pipes[i].onShaderSettingsChanged?.();
   }
 
-  /**
-   * Moves a node in this view to the pipe its new `renderPipeId` names
-   * @internal
-   */
-  public _switchPipe(node: Container3D): void {
-    this._detachFromPipe(node);
-    this._attachToPipe(node);
-  }
-
   /** Hands the node to the pipe its id names, which must be set before the pipe's `attach` queues it */
   private _attachToPipe(node: Container3D): void {
-    const pipeId = node._renderPipeId;
+    const pipeId = node.renderPipeId;
     if (pipeId === null) return;
 
     const pipe = this._pipeById[pipeId];

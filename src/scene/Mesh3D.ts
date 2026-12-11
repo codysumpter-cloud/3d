@@ -316,7 +316,6 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
       receiveShadow,
       billboardMode,
       weights,
-      renderPipeId = 'mesh',
       hitVolume,
       width,
       height,
@@ -328,9 +327,8 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
       ...definedProps(options),
     };
 
-    super({ label: 'Mesh3D', ...rest });
+    super({ label: 'Mesh3D', renderPipeId: 'mesh', ...rest });
 
-    this._renderPipeId = renderPipeId;
     this._geometry = geometry;
     this._material = material;
     this._updatePlaceholderMask();

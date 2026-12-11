@@ -328,6 +328,12 @@ export interface Container3DOptions extends PixiMixins.Container3DOptions {
    */
   children?: Container3D[];
   /**
+   * The {@link DrawPipe#id | id} of the view's pipe that draws the node; see {@link Container3D#renderPipeId}
+   * @default null
+   * @advanced
+   */
+  renderPipeId?: string | null;
+  /**
    * Parent to add this node to, once everything else is applied
    * @example
    * ```ts
@@ -462,8 +468,15 @@ export class Container3D extends EventEmitter<Container3DEvents & AnyEvent> {
   /** @internal */
   public _view3d: View3D | null = null;
 
-  /** @internal */
-  public _renderPipeId: string | null = null;
+  /**
+   * The {@link DrawPipe#id | id} of the view's pipe that draws this node, or `null` when the node draws nothing itself
+   *
+   * Set once, from the {@link Container3DOptions#renderPipeId | renderPipeId} option. A {@link Mesh3D} and a
+   * {@link BatchedMesh3D} have `'mesh'`, the view's own mesh pipe, and a mesh can name another pipe. A node whose id
+   * names no pipe of its view stays in the scene and draws nothing, and the view warns once.
+   * @advanced
+   */
+  public readonly renderPipeId: string | null = null;
 
   /**
    * The pipe the view handed this node to, from its `attach` to its `detach`
@@ -537,31 +550,6 @@ export class Container3D extends EventEmitter<Container3DEvents & AnyEvent> {
     if (depth !== undefined) this.depth = depth;
 
     parent?.addChild(this);
-  }
-
-  /**
-   * The {@link DrawPipe#id | id} of the view's pipe that draws this node, or `null` when the node draws nothing itself
-   *
-   * A {@link Mesh3D} and a {@link BatchedMesh3D} have `'mesh'`, the view's own mesh pipe, and a mesh can name another
-   * pipe in its {@link Mesh3DOptions#renderPipeId | options}. A node whose id names no pipe of its view stays in the
-   * scene and draws nothing, and the view warns once.
-   *
-   * Setting it moves the node to the other pipe at once, as removing and adding it would, and the next render draws it
-   * there.
-   * @advanced
-   */
-  public get renderPipeId(): string | null {
-    return this._renderPipeId;
-  }
-
-  /**
-   * Moves the node to another of its view's pipes
-   * @param value - The pipe's id, or `null` to draw nothing
-   */
-  public set renderPipeId(value: string | null) {
-    if (value === this._renderPipeId) return;
-    this._renderPipeId = value;
-    this._view3d?._switchPipe(this);
   }
 
   /**

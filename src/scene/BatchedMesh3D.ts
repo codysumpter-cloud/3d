@@ -26,7 +26,7 @@ import type { CullMode } from './View3D';
  * @category scene
  * @standard
  */
-export interface BatchedMesh3DOptions extends Omit<Container3DOptions, 'width' | 'height' | 'depth'> {
+export interface BatchedMesh3DOptions extends Omit<Container3DOptions, 'width' | 'height' | 'depth' | 'renderPipeId'> {
   /**
    * Number of slots, fixed for the batch's lifetime; required
    *
@@ -184,9 +184,8 @@ export class BatchedMesh3D extends Container3D {
   constructor(options: BatchedMesh3DOptions) {
     const { size, parent, cull, instanceData, ...rest } = definedProps(options);
 
-    super({ label: 'BatchedMesh3D', ...rest });
+    super({ label: 'BatchedMesh3D', ...rest, renderPipeId: 'mesh' });
 
-    this._renderPipeId = 'mesh';
     this.batch = new Mesh3DBatch({ size, renderData: this, instanceData });
     this.batch.cull = cull ?? 'off';
     parent?.addChild(this);

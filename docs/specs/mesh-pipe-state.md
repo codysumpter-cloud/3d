@@ -61,6 +61,8 @@ public _pipe: DrawPipe | null = null;
 
 `Mesh3D` defaults to `'mesh'` and takes `Mesh3DOptions.renderPipeId`. `BatchedMesh3D` is `'mesh'` and takes no option. A plain `Container3D`, a light and a camera are `null`.
 
+Later, on 11 December, `renderPipeId` became a plain `readonly` field. `Container3DOptions.renderPipeId` sets it, `Mesh3D` passes its own option or `'mesh'`, and `BatchedMesh3D` passes `'mesh'`. The setter, the _renderPipeId field behind it and View3D._switchPipe went, with the tests that moved a mesh between pipes.
+
 ### `DrawPipe`
 
 Routing needs attach and detach on pipes. This reverses the 5 December line that `DrawPipe` gets none until a second pipe needs scene nodes. Four optional members, of which three were built (see "The first-frame problem" for `isEmpty`):
