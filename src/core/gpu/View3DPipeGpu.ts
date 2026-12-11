@@ -192,9 +192,9 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
 
     const env = view3d.environment;
 
-    if (env) gpuData.globalBindGroup.setResource(this.renderer.lighting3d.brdfLut.source, 'uBrdfLutTexture');
+    if (env) gpuData.globalBindGroup.setResource(this.renderer.lighting3d.getBrdfLut().source, 'uBrdfLutTexture');
 
-    const environmentSource = this.renderer.lighting3d.prefilteredEnvironment(env);
+    const environmentSource = this.renderer.lighting3d.getPrefilteredEnvironment(env);
     if (gpuData.globalBindGroup.getResource('uEnvironmentTexture') !== environmentSource) {
       gpuData.globalBindGroup.setResource(environmentSource, 'uEnvironmentTexture');
       view3d._invalidateBundleCaches();

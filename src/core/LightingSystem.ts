@@ -36,12 +36,12 @@ export class LightingSystem {
   }
 
   /** The BRDF lookup texture, made the first time a view draws with an environment */
-  public get brdfLut(): Texture {
+  public getBrdfLut(): Texture {
     return (this._brdfLutTexture ||= generateBrdfLut({ renderer: this._renderer }));
   }
 
   /** The prefiltered copy of a cube environment, made on its first use and kept until the cube is destroyed */
-  public prefilteredEnvironment(env: View3D['environment']): TextureSource {
+  public getPrefilteredEnvironment(env: View3D['environment']): TextureSource {
     if (!(env instanceof CubeTexture) || env.source.destroyed) return CUBETEXTURE_EMPTY.source;
 
     let cube = this._iblEnvironmentMap.get(env.source);
