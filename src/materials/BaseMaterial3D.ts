@@ -622,10 +622,12 @@ export class BaseMaterial3D<
   public readonly users = new UnstableList<MaterialUser>('_materialUserIndex');
 
   /**
-   * First texel of the material's place in its store, `-1` while it has none
-   * @internal
+   * The material's row in its {@link MaterialDataStoreBuffer}: the first texel of its data in the store's texture, or
+   * `-1` while it's in no store. The store sets it, so read it and don't write it
+   * @readonly
+   * @advanced
    */
-  public _materialIndex = -1;
+  public materialIndex = -1;
 
   /** @internal */
   public _lastTextureDirtyId = -1;

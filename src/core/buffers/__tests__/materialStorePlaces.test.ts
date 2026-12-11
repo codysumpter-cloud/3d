@@ -47,18 +47,18 @@ for (const alignment of [256, 32]) {
       store.register(pbr);
 
       for (const material of [flat, pbr]) {
-        expect(material._materialIndex % texelsPerUnit, 'a place starts on a unit').toBe(0);
+        expect(material.materialIndex % texelsPerUnit, 'a place starts on a unit').toBe(0);
 
         const resource = store.uniformResource(material);
         expect(store.uniformResource(material), 'one resource per material').toBe(resource);
-        expect(resource.offset).toBe(material._materialIndex * BYTES_PER_TEXEL);
+        expect(resource.offset).toBe(material.materialIndex * BYTES_PER_TEXEL);
         expect(resource.size).toBe(units(material, alignment) * alignment);
         expect(resource.size).toBeGreaterThanOrEqual(material.data._f32.byteLength);
         expect(resource.buffer.data, 'the buffer views the store array').toBe(store.data);
       }
 
-      const flatEnd = flat._materialIndex + units(flat, alignment) * texelsPerUnit;
-      expect(pbr._materialIndex, 'the second place starts past the first').toBeGreaterThanOrEqual(flatEnd);
+      const flatEnd = flat.materialIndex + units(flat, alignment) * texelsPerUnit;
+      expect(pbr.materialIndex, 'the second place starts past the first').toBeGreaterThanOrEqual(flatEnd);
       expect(store.uniformResource(flat).buffer).toBe(store.uniformResource(pbr).buffer);
 
       store.destroy();
@@ -72,27 +72,27 @@ for (const alignment of [256, 32]) {
       const b = new FlatMaterial();
       store.register(a);
       store.register(b);
-      const index = a._materialIndex;
+      const index = a.materialIndex;
       const resource = store.uniformResource(a);
 
       store.remove(a);
-      expect(a._materialIndex).toBe(-1);
+      expect(a.materialIndex).toBe(-1);
       expect(a._uniformResource, 'the store keeps no list; the stale resource stays on the material').toBe(resource);
       expect(resource.destroyed).toBe(false);
 
       const c = new Material3D();
       store.register(c);
-      expect(c._materialIndex).toBe(index);
+      expect(c.materialIndex).toBe(index);
       const fresh = store.uniformResource(c);
       expect(fresh).not.toBe(resource);
       expect(fresh.offset).toBe(index * BYTES_PER_TEXEL);
 
       store.register(a);
-      expect(a._materialIndex).not.toBe(index);
+      expect(a.materialIndex).not.toBe(index);
       const again = store.uniformResource(a);
       expect(again, 'a stale resource is replaced on the next call').not.toBe(resource);
       expect(resource.destroyed, 'and the stale one is destroyed so a holder re-keys').toBe(true);
-      expect(again.offset).toBe(a._materialIndex * BYTES_PER_TEXEL);
+      expect(again.offset).toBe(a.materialIndex * BYTES_PER_TEXEL);
       expect(store.uniformResource(a), 'and then kept').toBe(again);
 
       store.destroy();

@@ -543,7 +543,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         }
 
         let pixels = await renderFrame(app);
-        const texelOf = (field: Float32Array): number => crossing._materialIndex + field.byteOffset / 16;
+        const texelOf = (field: Float32Array): number => crossing.materialIndex + field.byteOffset / 16;
         expect(texelOf(crossing.data.baseColor!), 'baseColor before the row ends').toBeLessThan(DATA_TEXTURE_WIDTH);
         expect(texelOf(crossing.data.tint as Float32Array), 'tint after it').toBeGreaterThanOrEqual(DATA_TEXTURE_WIDTH);
         expect(rgbAt(pixels, SIZE, 21, 32)).toEqual([255, 255, 0]);

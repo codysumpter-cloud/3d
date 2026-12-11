@@ -41,9 +41,9 @@ export interface MaterialDataStoreBufferOptions {
  *
  * The renderer keeps one as `renderer.material3d.materialStoreBuffer`, and each view uploads it and binds its texture
  * as `uMaterialStorage` in the global group before it draws. A pipe that draws many materials at once registers each
- * one in its `update`, before that upload, and gives its shader the row {@link MaterialDataStoreBuffer#register |
- * register} returns. Rows start on the device's uniform offset alignment rather than the next texel, so a draw of one
- * material can bind its row as a uniform range.
+ * one in its `update`, before that upload, and gives its shader each material's
+ * {@link BaseMaterial3D#materialIndex | materialIndex}. Rows start on the device's uniform offset alignment rather
+ * than the next texel, so a draw of one material can bind its row as a uniform range.
  * @category rendering
  * @advanced
  */
@@ -104,23 +104,20 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
   }
 
   /**
-   * Gives the material a row and queues its data for the next `update`, or returns the row it has. Places it at once,
-   * since callers write its row into mesh rows in the same walk; another store's place is handed back, as in
-   * `GeometryDataStoreBuffer.set`
+   * Gives the material a row, which it keeps as {@link BaseMaterial3D#materialIndex | materialIndex}, and queues its
+   * data for the next `update`; does nothing for a material that has one here. Places it at once, since callers write
+   * its row into mesh rows in the same walk; another store's place is handed back, as in `GeometryDataStoreBuffer.set`
    * @param material - The material to hold.
-   * @returns The material's row: its first texel in `texture`.
    */
-  public register(material: BaseMaterial3D): number {
+  public register(material: BaseMaterial3D): void {
     const old = material._uploadQueue;
-    if (old === this && material._materialIndex !== -1) return material._materialIndex;
+    if (old === this && material.materialIndex !== -1) return;
 
     if (old && old !== this) old.remove(material);
     material._uploadQueue = this;
     material._storeQueued = false;
     this._allocate(material);
     this.enqueueDirty(material);
-
-    return material._materialIndex;
   }
 
   /**
@@ -129,10 +126,10 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
    * @param material - The material to let go.
    */
   public remove(material: BaseMaterial3D): void {
-    const index = material._materialIndex;
+    const index = material.materialIndex;
     if (index < 0) return;
 
-    material._materialIndex = -1;
+    material.materialIndex = -1;
 
     if (!this.data) return;
 
@@ -154,7 +151,7 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
       usage: BufferUsage.UNIFORM | BufferUsage.COPY_DST,
       label: 'MaterialStore',
     }));
-    const offset = material._materialIndex * BYTES_PER_TEXEL;
+    const offset = material.materialIndex * BYTES_PER_TEXEL;
 
     let resource = material._uniformResource;
     if (resource && resource.buffer === buffer && resource.offset === offset) return resource;
@@ -194,7 +191,7 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
       material._storeQueued = false;
 
       const f32 = material.data._f32;
-      const start = material._materialIndex * WORDS_PER_TEXEL;
+      const start = material.materialIndex * WORDS_PER_TEXEL;
       const end = start + f32.length;
       data.set(f32, start);
 
@@ -267,7 +264,7 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
   }
 
   private _allocate(material: BaseMaterial3D): void {
-    if (material._materialIndex >= 0) return;
+    if (material.materialIndex >= 0) return;
 
     const units = this._units(material);
     let index = this._freePlaces.get(units)?.pop();
@@ -280,7 +277,7 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
       this._end += units;
     }
 
-    material._materialIndex = index;
+    material.materialIndex = index;
   }
 
   /**

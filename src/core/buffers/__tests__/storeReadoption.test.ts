@@ -123,7 +123,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         const pipeB = appB.renderer.renderPipes.view3d;
         expect(material._uploadQueue).toBe(pipeB.renderer.material3d.materialStoreBuffer);
-        expect(material._materialIndex).toBeGreaterThanOrEqual(0);
+        expect(material.materialIndex).toBeGreaterThanOrEqual(0);
         expect(geometry._geometryDataStore).toBe(pipeB.renderer.mesh3d.geometryDataStoreBuffer);
         expect(geometry._geometryDataIndex).toBeGreaterThanOrEqual(0);
         expect(

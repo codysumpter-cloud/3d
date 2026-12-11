@@ -529,7 +529,7 @@ export class MeshPipe implements DrawPipe {
         geomStore.set(item.geometry);
 
         batch.storeBuffer.u32Data[item._storeIndex * MESH3D_STORE_STRIDE + MESH3D_LANE_MATERIAL] =
-          material._materialIndex;
+          material.materialIndex;
         batch.storeBuffer.u32Data[item._storeIndex * MESH3D_STORE_STRIDE + MESH3D_LANE_GEOMETRY] =
           item.geometry._geometryDataIndex;
         batch.storeBuffer.markDirty(item._storeIndex);

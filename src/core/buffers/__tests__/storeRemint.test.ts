@@ -40,7 +40,7 @@ describe('store re-mint hands the old row back', () => {
     expect(material._uploadQueue).toBe(storeB);
     expect(liveUnits(storeA)).toBe(0);
     expect(liveUnits(storeB)).toBe(units(material));
-    expect(material._materialIndex).toBeGreaterThanOrEqual(0);
+    expect(material.materialIndex).toBeGreaterThanOrEqual(0);
 
     storeA.destroy();
     storeB.destroy();

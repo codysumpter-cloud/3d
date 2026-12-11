@@ -60,7 +60,7 @@ const copyMeshData = (
     u32Buffer[offset + MESH3D_LANE_BONES] = renderable.skeleton._bonePitIndex;
   }
 
-  u32Buffer[offset + MESH3D_LANE_MATERIAL] = renderable.material._materialIndex;
+  u32Buffer[offset + MESH3D_LANE_MATERIAL] = renderable.material.materialIndex;
   u32Buffer[offset + MESH3D_LANE_GEOMETRY] = renderable.geometry._geometryDataIndex;
 
   u32Buffer[offset + MESH3D_LANE_MORPH_WEIGHT] = renderable._morph ? renderable._morph._weightIndex : 0;

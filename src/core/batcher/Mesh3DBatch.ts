@@ -213,9 +213,9 @@ export class Mesh3DBatch {
       this._dirtyIndices![this._dirtyCount++] = index;
     }
 
-    if (material._materialIndex !== -1) {
+    if (material.materialIndex !== -1) {
       const storeIndex = this._baseIndex + index;
-      this.storeBuffer.u32Data[storeIndex * MESH3D_STORE_STRIDE + MESH3D_LANE_MATERIAL] = material._materialIndex;
+      this.storeBuffer.u32Data[storeIndex * MESH3D_STORE_STRIDE + MESH3D_LANE_MATERIAL] = material.materialIndex;
       this.storeBuffer.markDirty(storeIndex);
     }
   }
