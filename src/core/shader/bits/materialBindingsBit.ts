@@ -9,9 +9,8 @@ import type { BindingGroup, ShaderBit, StructDefinition } from '../ShaderBit';
  *
  * `'direct'` reads the material's own row as a uniform, so a draw draws one material.
  * `'merged'` reads each material's row from the material store's texture, so one draw can draw many materials
- * that share textures; see {@link MaterialDataStoreBuffer}. Your fetch gives each vertex its material's
- * {@link BaseMaterial3D#materialIndex | materialIndex}: in WGSL as `let vMaterialIndex`, also written to
- * `output.vMaterialIndex`, and in GLSL as the `vMaterialIndex` output.
+ * that share textures; see {@link MaterialDataStoreBuffer}. Your fetch sets `vMaterialIndex` to each vertex's
+ * material's {@link BaseMaterial3D#materialIndex | materialIndex}, as `vMaterialIndex = row;` in WGSL and GLSL alike.
  * {@link MaterialSystemGpu#bindMaterial | bindMaterial} binds the direct form only.
  * @category rendering
  * @advanced

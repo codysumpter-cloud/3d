@@ -21,6 +21,7 @@ fn mainVertex(input: VertexInput,
 ) -> VertexOutput {
   var output: VertexOutput;
 
+  var vMaterialIndex: u32 = 0u;
   var position: vec4<f32>;
   var normal = vec3<f32>(0.0, 0.0, 1.0);
   var tangent = vec3<f32>(0.0);
@@ -28,7 +29,7 @@ fn mainVertex(input: VertexInput,
 
   let inst = uRenderableInstanceStorage[ii];
   let renderable = uRenderableStorage[inst.id];
-  let vMaterialIndex = renderable.materialIndex;
+  vMaterialIndex = renderable.materialIndex;
   {{vertexStoreAccess}}
 
   let batchWorldMatrix = uRenderableStorage[0].transform;
@@ -59,7 +60,7 @@ fn mainVertex(input: VertexInput,
   output.vPosition      = worldPosition.xyz;
   output.vNormal        = worldNormal;
   output.vUV            = uv;
-  output.vMaterialIndex = renderable.materialIndex;
+  output.vMaterialIndex = vMaterialIndex;
 
   return output;
 }

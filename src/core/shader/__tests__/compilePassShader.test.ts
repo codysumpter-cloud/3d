@@ -1,12 +1,13 @@
 import { getApp, renderFrame } from '@test-utils';
 import { BindGroup, BufferImageSource, Geometry, Texture, UniformGroup } from 'pixi.js';
-import type { Renderer, Shader } from 'pixi.js';
+import type { Renderer, Shader, WebGLRenderer, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
 import { DrawModeBit } from '~/core/DrawPipe';
 import type { DrawPipe, PipeDrawOptions } from '~/core/DrawPipe';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { RenderSession } from '~/core/render-passes/RenderSession';
+import type { MaterialShaderForm } from '~/core/shader/bits/materialBindingsBit';
 import type { MaterialShaderInputs } from '~/core/shader/MaterialShaderInputs';
 import type { ShaderBit } from '~/core/shader/ShaderBit';
 import { Geometry3D } from '~/geometry/Geometry3D';
@@ -30,12 +31,13 @@ const TILT = 0.5;
 const quadBit: ShaderBit = {
   name: 'compilePassShaderTestQuad',
   attributes: { aPosition: 'float32x3' },
-  bindings: { pipe: { uQuadMatrix: 'mat4x4<f32>' } },
+  bindings: { pipe: { uQuadMatrix: 'mat4x4<f32>', uRow: 'f32' } },
   gpu: {
     vertex: {
       fetch: /* wgsl */ `
         position = vec4<f32>(input.aPosition, 1.0);
         modelMatrix = pipe.uQuadMatrix;
+        vMaterialIndex = u32(pipe.uRow);
       `,
     },
   },
@@ -44,6 +46,7 @@ const quadBit: ShaderBit = {
       fetch: /* glsl */ `
         position = vec4(aPosition, 1.0);
         modelMatrix = uQuadMatrix;
+        vMaterialIndex = uint(uRow);
       `,
     },
   },
@@ -55,6 +58,7 @@ const quadInputs: MaterialShaderInputs = { normal: true, uv: 'float32x2' };
 class MaterialQuadPipe implements DrawPipe {
   public readonly modes = DrawModeBit.SHADED;
   public enabled = true;
+  public form: MaterialShaderForm = 'direct';
 
   private readonly _geometry = new Geometry({
     attributes: {
@@ -65,18 +69,19 @@ class MaterialQuadPipe implements DrawPipe {
     indexBuffer: INDICES,
   });
 
-  private readonly _bindGroup = new BindGroup({
-    pipe: new UniformGroup({
-      uQuadMatrix: { value: new Float32Array(new Matrix4().makeRotationY(TILT).elements), type: 'mat4x4<f32>' },
-    }),
+  private readonly _uniforms = new UniformGroup({
+    uQuadMatrix: { value: new Float32Array(new Matrix4().makeRotationY(TILT).elements), type: 'mat4x4<f32>' },
+    uRow: { value: 0, type: 'f32' },
   });
 
-  private _shader: Shader | null = null;
+  private readonly _bindGroup = new BindGroup({ pipe: this._uniforms });
+
+  private _shaders: Partial<Record<MaterialShaderForm, Shader>> = {};
 
   constructor(private readonly _material: BaseMaterial3D) {}
 
   public onShaderSettingsChanged(): void {
-    this._shader = null;
+    this._shaders = {};
   }
 
   public hasDraws(passBit: number): boolean {
@@ -89,15 +94,16 @@ class MaterialQuadPipe implements DrawPipe {
     const material = this._material;
     const material3d = session.renderer.material3d;
     const view3d = session.view3d;
-    const shader = (this._shader ??= material3d.compilePassShader(
+    const shader = (this._shaders[this.form] ??= material3d.compilePassShader(
       material,
       view3d.passByBit[options.passBit],
       view3d,
       quadBits,
-      { inputs: quadInputs },
+      { inputs: quadInputs, form: this.form },
     ).shader);
 
-    material3d.bindMaterial(shader, material);
+    if (this.form === 'direct') material3d.bindMaterial(shader, material);
+    this._uniforms.uniforms.uRow = material.materialIndex;
     shader.groups[0] = session.globalBindGroup;
     shader.groups[1] = options.cameraData.bindGroup;
     shader.groups[2] = this._bindGroup;
@@ -195,6 +201,42 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         view3d.destroy({ children: true, geometry: true, material: true });
         pipeMaterial.destroy();
+        texture.destroy(true);
+      } finally {
+        app.destroy();
+      }
+    });
+
+    it('draws the merged form from the row its fetch sets in vMaterialIndex, as the direct form draws', async () => {
+      const app = await getApp<Renderer>({
+        id: `compile-material-shader-merged-${preference}`,
+        appOptions: { preference, width: SIZE, height: SIZE },
+      });
+
+      try {
+        const filler = new Material3D({ baseColor: 0x00ff00 });
+        (app.renderer as WebGLRenderer | WebGPURenderer).material3d.materialStoreBuffer.register(filler);
+
+        const texture = checkerTexture();
+        const material = new Material3D({ baseColor: 0xc08040, baseColorTexture: texture, roughness: 0.4 });
+        const pipe = new MaterialQuadPipe(material);
+        const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [pipe] });
+        view3d.root.addChild(new AmbientLight({ intensity: 0.5 }), new DirectionalLight({ intensity: 3 }));
+        view3d.camera.position.set(0, 0, 4);
+        app.stage.addChild(view3d);
+
+        const direct = (await renderFrame(app)).slice();
+        pipe.form = 'merged';
+        const merged = (await renderFrame(app)).slice();
+        const lit = direct.reduce((count, value, i) => count + (i % 4 === 3 && value > 0 ? 1 : 0), 0);
+
+        expect(material.materialIndex, "a row past the filler's, so an unset vMaterialIndex shows").toBeGreaterThan(0);
+        expect(lit, 'the quad covers part of the view').toBeGreaterThan(SIZE * 4);
+        expect(worstDifference(merged, direct), 'the merged form reads the same row').toBeLessThanOrEqual(1);
+
+        view3d.destroy({ children: true });
+        material.destroy();
+        filler.destroy();
         texture.destroy(true);
       } finally {
         app.destroy();

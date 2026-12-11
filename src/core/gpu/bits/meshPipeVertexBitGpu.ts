@@ -1,7 +1,8 @@
 import type { ShaderBit } from '../../shader/ShaderBit';
 
 /**
- * The mesh pipe's fetch; the skinning, morph and store access code read its `inst`, `renderable` and `vMaterialIndex`
+ * The mesh pipe's fetch; the skinning, morph and store access code read its `inst` and `renderable`, and the
+ * `vMaterialIndex` it sets
  * @internal
  */
 export const meshPipeVertexBitGpu: ShaderBit = {
@@ -10,8 +11,7 @@ export const meshPipeVertexBitGpu: ShaderBit = {
     vertex: {
       fetch: /*wgsl*/ `let inst = uRenderableInstanceStorage[instanceIndex];
   let renderable = uRenderableStorage[inst.id];
-  let vMaterialIndex = renderable.materialIndex;
-  output.vMaterialIndex = vMaterialIndex;
+  vMaterialIndex = renderable.materialIndex;
   modelMatrix = uRenderableStorage[0].transform * renderable.transform;`,
     },
   },

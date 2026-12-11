@@ -75,6 +75,7 @@ fn mainVertex(
 ) -> VertexOutput {
   var output: VertexOutput;
 
+  var vMaterialIndex: u32 = 0u;
   var position = vec4<f32>(0.0, 0.0, 0.0, 1.0);
   var normal = vec3<f32>(0.0, 0.0, 1.0);
   var tangent = vec3<f32>(0.0);
@@ -114,6 +115,7 @@ fn mainVertex(
   output.vPosition = worldPosition.xyz;
   output.vNormal = worldNormal;
   output.vUV = uv;
+  output.vMaterialIndex = vMaterialIndex;
 
   return output;
 }
@@ -375,9 +377,10 @@ export class MaterialSystemGpu {
    * whether a draw draws one material or many; see {@link MaterialShaderForm}.
    *
    * The fetch sets `position`, `normal`, `tangent`, `uv` and `modelMatrix`, which start at the
-   * origin, +Z, zero, zero and identity. It reads the instance and vertex number as
-   * `instanceIndex` and `vertexIndex` in WGSL, `gl_InstanceID` and `gl_VertexID` in GLSL. Later
-   * slots see its locals, and the `afterTransform` slot may overwrite `worldNormal`.
+   * origin, +Z, zero, zero and identity, and for the merged form `vMaterialIndex`, which starts
+   * at 0. It reads the instance and vertex number as `instanceIndex` and `vertexIndex` in WGSL,
+   * `gl_InstanceID` and `gl_VertexID` in GLSL. Later slots see its locals, and the
+   * `afterTransform` slot may overwrite `worldNormal`.
    * @example
    * ```ts
    * const groundBit: ShaderBit = {
