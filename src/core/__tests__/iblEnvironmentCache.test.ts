@@ -13,8 +13,11 @@ import { View3D } from '~/scene/View3D';
 const SIZE = 64;
 
 function prefilteredCubes(app: Application<Renderer>): Map<TextureSource, CubeTexture> {
-  const renderer = app.renderer as unknown as Record<string, { _iblEnvironmentMap: Map<TextureSource, CubeTexture> }>;
-  return renderer.lighting3d._iblEnvironmentMap;
+  const renderer = app.renderer as unknown as Record<
+    string,
+    { _prefilteredEnvironments: Map<TextureSource, CubeTexture> }
+  >;
+  return renderer.lighting3d._prefilteredEnvironments;
 }
 
 function gpuCopies(source: TextureSource): number {

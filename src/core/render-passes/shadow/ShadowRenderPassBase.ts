@@ -171,7 +171,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
    * light re-renders
    */
   public unload(): void {
-    this._releaseShadows();
+    this._releaseAllShadows();
     this._releaseTarget();
   }
 
@@ -183,8 +183,11 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     light._gpuShadowData = null;
   }
 
-  /** Asks each light for a redraw too, since its new data starts current and a slow cadence would skip it */
-  private _releaseShadows(): void {
+  /**
+   * Calls `releaseShadow` and then `refreshShadows()` on each of the view's lights, since a light's new data starts
+   * current and a slow update rate would otherwise skip its redraw
+   */
+  private _releaseAllShadows(): void {
     const lights = this._view3d?.lights;
     if (!lights) return;
 
@@ -505,7 +508,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     if (this._destroyed) return;
     this._destroyed = true;
 
-    this._releaseShadows();
+    this._releaseAllShadows();
     this._view3d = null;
     this._releaseTarget();
 

@@ -17,7 +17,7 @@ import type { PixiStage } from './stage.ts';
 
 /** The private members of the `lighting3d` system that hold the baked cubes. */
 interface LightingWithCubes {
-  _iblEnvironmentMap: Map<TextureSource, CubeTexture>;
+  _prefilteredEnvironments: Map<TextureSource, CubeTexture>;
   _onEnvironmentDestroy: (source: TextureSource) => void;
 }
 
@@ -73,8 +73,8 @@ frame('ibl-bake', {
     return {
       update() {
         previous?.destroy(true);
-        previous = lighting._iblEnvironmentMap.get(environment.source);
-        lighting._iblEnvironmentMap.delete(environment.source);
+        previous = lighting._prefilteredEnvironments.get(environment.source);
+        lighting._prefilteredEnvironments.delete(environment.source);
         environment.source.off('destroy', lighting._onEnvironmentDestroy);
       },
       destroy() {

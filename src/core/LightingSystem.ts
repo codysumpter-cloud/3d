@@ -20,15 +20,15 @@ export class LightingSystem {
 
   private readonly _renderer: WebGLRenderer | WebGPURenderer;
   private _brdfLutTexture?: Texture;
-  private readonly _iblEnvironmentMap = new Map<TextureSource, CubeTexture>();
+  private readonly _prefilteredEnvironments = new Map<TextureSource, CubeTexture>();
 
   /**
    * Unloads rather than destroys the cube, since a view's bind group may hold it until its next frame,
    * and pixi warns when a resource dies under a bind group
    */
   private readonly _onEnvironmentDestroy = (source: TextureSource): void => {
-    this._iblEnvironmentMap.get(source)?.source.unload();
-    this._iblEnvironmentMap.delete(source);
+    this._prefilteredEnvironments.get(source)?.source.unload();
+    this._prefilteredEnvironments.delete(source);
   };
 
   constructor(renderer: WebGLRenderer | WebGPURenderer) {
@@ -44,10 +44,10 @@ export class LightingSystem {
   public getPrefilteredEnvironment(env: View3D['environment']): TextureSource {
     if (!(env instanceof CubeTexture) || env.source.destroyed) return CUBETEXTURE_EMPTY.source;
 
-    let cube = this._iblEnvironmentMap.get(env.source);
+    let cube = this._prefilteredEnvironments.get(env.source);
     if (!cube) {
       cube = generateIblSpecialCubemap({ renderer: this._renderer, sourceTexture: env });
-      this._iblEnvironmentMap.set(env.source, cube);
+      this._prefilteredEnvironments.set(env.source, cube);
       env.source.once('destroy', this._onEnvironmentDestroy);
     }
     return cube.source;
@@ -58,11 +58,11 @@ export class LightingSystem {
     this._brdfLutTexture?.destroy(true);
     this._brdfLutTexture = undefined;
 
-    for (const [source, cube] of this._iblEnvironmentMap) {
+    for (const [source, cube] of this._prefilteredEnvironments) {
       source.off('destroy', this._onEnvironmentDestroy);
       cube.destroy(true);
     }
-    (this._iblEnvironmentMap as Map<TextureSource, CubeTexture> | null) = null;
+    (this._prefilteredEnvironments as Map<TextureSource, CubeTexture> | null) = null;
   }
 }
 
