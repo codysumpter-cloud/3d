@@ -433,14 +433,32 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 const BASE_OWNED_FIELDS = new Set(['baseColor', 'displayBaseColor', 'alphaCutoff', 'uvTransformRow0', 'uvOffset']);
 
 /**
- * What draws a material and hears when it changes: a mesh, or a pipe such as `GrassPipe`
- * @internal
+ * Something that draws a material and hears when it changes, such as a pipe of your own
+ *
+ * Join with {@link BaseMaterial3D#addUser | addUser} when you start drawing the material, such as in your pipe's
+ * `init`, and leave with {@link BaseMaterial3D#removeUser | removeUser} when you stop, such as in its `unload`.
+ * {@link GrassPipe} is one: it drops its shaders when the material's shader changes, and picks its own passes.
+ * @category materials
+ * @advanced
  */
 export interface MaterialUser {
-  /** Its place in the material's `_users`; -1 while it's in none */
-  _materialUserIndex: number;
-  /** `'descriptor'`: what the material's shader is made of changed; `'passes'`: the material left a pass */
-  _onMaterialChanged(change: 'descriptor' | 'passes'): void;
+  /**
+   * Its place in the material's `_users`; -1 or unset while it's in none, so one user hears one material at a time
+   * @internal
+   */
+  _materialUserIndex?: number;
+  /**
+   * Called when what the material's shader is made of changes, such as its `alphaMode`, a texture it gains or loses,
+   * or {@link BaseMaterial3D#enablePass}. Drop the shaders you compiled for the material, and compile them again on
+   * your next draw.
+   */
+  onMaterialShaderChanged(): void;
+  /**
+   * Called when {@link BaseMaterial3D#disablePass} takes the material out of a pass, so stop drawing it there. A pipe
+   * that picks its own passes, as {@link GrassPipe} does from its `castShadow`, leaves the body empty: the material's
+   * `enablePass` and `disablePass` don't change where that pipe draws.
+   */
+  onMaterialPassesChanged(): void;
 }
 
 /**
@@ -1141,13 +1159,41 @@ export class BaseMaterial3D<
     if (bit === undefined || (this._passBit & bit) === 0) return;
     this._passBit &= ~bit;
     const users = this._users.items;
-    for (let i = 0; i < users.length; i++) users[i]._onMaterialChanged('passes');
+    for (let i = 0; i < users.length; i++) users[i].onMaterialPassesChanged();
+  }
+
+  /**
+   * Tells `user` when the material changes, until {@link BaseMaterial3D#removeUser}; see {@link MaterialUser}
+   *
+   * A user hears one material at a time, and adding one twice lists it twice.
+   * @param user - What draws the material, such as a pipe of your own.
+   * @example
+   * ```ts
+   * material.addUser(myPipe);
+   * ```
+   * @advanced
+   */
+  public addUser(user: MaterialUser): void {
+    this._users.add(user);
+  }
+
+  /**
+   * Stops telling `user` when the material changes
+   * @param user - A user {@link BaseMaterial3D#addUser} added.
+   * @example
+   * ```ts
+   * material.removeUser(myPipe);
+   * ```
+   * @advanced
+   */
+  public removeUser(user: MaterialUser): void {
+    this._users.remove(user);
   }
 
   private _markDescriptorDirty(): void {
     this._descriptorDirtyId++;
     const users = this._users.items;
-    for (let i = 0; i < users.length; i++) users[i]._onMaterialChanged('descriptor');
+    for (let i = 0; i < users.length; i++) users[i].onMaterialShaderChanged();
   }
 
   /**

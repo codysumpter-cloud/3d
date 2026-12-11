@@ -6,7 +6,7 @@ import type { DrawPipe, PipeDrawOptions } from '../../core/DrawPipe';
 import { RenderPassBit } from '../../core/render-passes/RenderPass';
 import type { RenderSession } from '../../core/render-passes/RenderSession';
 import { stateFor3D } from '../../materials/BaseMaterial3D';
-import type { BaseMaterial3D } from '../../materials/BaseMaterial3D';
+import type { BaseMaterial3D, MaterialUser } from '../../materials/BaseMaterial3D';
 import { Box } from '../../math/shapes/Box';
 import { GRASS_COVERAGE, GRASS_GUST, GRASS_LEAN, grassInputs } from './grassBits';
 import { GrassDrawGl } from './GrassDrawGl';
@@ -173,7 +173,7 @@ export interface GrassPipeOptions {
  * @category extras:grass
  * @standard
  */
-export class GrassPipe implements DrawPipe {
+export class GrassPipe implements DrawPipe, MaterialUser {
   /**
    * Defaults for every new `GrassPipe`; an option passed as `undefined` keeps its default
    * @example
@@ -341,7 +341,7 @@ export class GrassPipe implements DrawPipe {
   public init(renderer: WebGLRenderer | WebGPURenderer): void {
     const blades = this._blades!;
 
-    this.material._users.add(this);
+    this.material.addUser(this);
 
     if (renderer.type === RendererType.WEBGPU) {
       this._gpu = new GrassDrawGpu(
@@ -417,13 +417,16 @@ export class GrassPipe implements DrawPipe {
     return this._drawCallCount;
   }
 
-  /**
-   * Drops the shaders when what the material is made of changes
-   * @internal
-   */
-  public _onMaterialChanged(change: 'descriptor' | 'passes'): void {
-    if (change === 'descriptor') this.onShaderSettingsChanged();
+  /** @ignore */
+  public onMaterialShaderChanged(): void {
+    this.onShaderSettingsChanged();
   }
+
+  /**
+   * Empty: grass picks its passes itself, in `hasDraws`
+   * @ignore
+   */
+  public onMaterialPassesChanged(): void {}
 
   /** @ignore */
   public onShaderSettingsChanged(): void {
@@ -446,7 +449,7 @@ export class GrassPipe implements DrawPipe {
    * @ignore
    */
   public unload(): void {
-    this.material._users.remove(this);
+    this.material.removeUser(this);
     this._shaders = {};
     this._gpu?.destroy();
     this._gl?.destroy();

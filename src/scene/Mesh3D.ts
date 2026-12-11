@@ -484,13 +484,14 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     this._queueRenderableUpdate();
   }
 
-  /** @internal */
-  public _onMaterialChanged(change: 'descriptor' | 'passes'): void {
-    if (change === 'descriptor') {
-      this._markBatchDirty();
-    } else {
-      this._queueRenderableUpdate();
-    }
+  /** @ignore */
+  public onMaterialShaderChanged(): void {
+    this._markBatchDirty();
+  }
+
+  /** @ignore */
+  public onMaterialPassesChanged(): void {
+    this._queueRenderableUpdate();
   }
 
   /** @internal */

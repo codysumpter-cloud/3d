@@ -71,7 +71,7 @@ function drawGrid(options: PipeDrawOptions, session: RenderSession): void {
 
 ### Material shader
 
-Your bit's `vertex.fetch` code sets where each vertex is, and {@link MaterialShaderInputs} names the attributes your geometry carries; the engine's vertex stage does the rest. The call compiles every time, so keep the shader per pass. Drop it in your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged}, which the view calls when its fog, lights or shadows change, and after you change what the material is made of, such as its `alphaMode`. Materials of one kind share a shader, so `bindMaterial` binds yours before each draw.
+Your bit's `vertex.fetch` code sets where each vertex is, and {@link MaterialShaderInputs} names the attributes your geometry carries; the engine's vertex stage does the rest. The call compiles every time, so keep the shader per pass. Drop it in your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged}, which the view calls when its fog, lights or shadows change, and when the material's shader changes, which the material tells you as a {@link MaterialUser}. Materials of one kind share a shader, so `bindMaterial` binds yours before each draw.
 
 ```ts
 import type { Shader } from 'pixi.js';
@@ -94,6 +94,20 @@ function drawGround(options: PipeDrawOptions, session: RenderSession): void {
   groundShader.groups[2] = groundBindGroup;
   session.renderer.encoder.draw({ geometry: groundGeometry, shader: groundShader, state: groundMaterial.state });
 }
+```
+
+The material tells each {@link MaterialUser} when it changes. Add your pipe with {@link BaseMaterial3D#addUser | addUser} when it starts drawing the material and remove it with {@link BaseMaterial3D#removeUser | removeUser} when it stops, as {@link GrassPipe} does in its `init` and `unload`:
+
+- {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop your shaders, as above.
+- {@link MaterialUser#onMaterialPassesChanged | onMaterialPassesChanged} runs when {@link BaseMaterial3D#disablePass | disablePass} takes the material out of a pass. A pipe that picks its own passes, as grass does, leaves it empty, and the material's `enablePass` and `disablePass` don't change where that pipe draws.
+
+```ts
+const groundUser: MaterialUser = {
+  onMaterialShaderChanged: () => onShaderSettingsChanged(),
+  onMaterialPassesChanged: () => {},
+};
+
+groundMaterial.addUser(groundUser);
 ```
 
 ## Every pipe picks its passes

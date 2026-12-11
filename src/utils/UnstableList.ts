@@ -1,4 +1,4 @@
-type IndexKey<T> = { [K in keyof T]-?: T[K] extends number ? K : never }[keyof T];
+type IndexKey<T> = { [K in keyof T]-?: Exclude<T[K], undefined> extends number ? K : never }[keyof T];
 
 type Indexed<T> = Record<IndexKey<T>, number>;
 
@@ -11,7 +11,7 @@ export class UnstableList<T> {
   private readonly _indexKey: IndexKey<T>;
 
   /**
-   * @param indexKey - Item property holding its index, `-1` while unlisted; items start at `-1` and need one per list
+   * @param indexKey - Item property holding its index, `-1` or unset while unlisted; one per list
    */
   constructor(indexKey: IndexKey<T>) {
     this._indexKey = indexKey;
