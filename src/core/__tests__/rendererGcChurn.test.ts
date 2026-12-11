@@ -213,8 +213,8 @@ interface AtlasProbe {
 }
 
 interface PipeProbe {
-  materialStoreBuffer: MaterialStoreProbe;
   renderer: {
+    material3d: { materialStoreBuffer: MaterialStoreProbe };
     mesh3d: {
       geometryDataStoreBuffer: StoreProbe;
       morphStoreBuffer: MorphStoreProbe;
@@ -284,7 +284,7 @@ function sample(app: Application<Renderer>, resident: View3D): Sample {
   info['gc.tombstones'] = tombstones;
   flat['pipe.managedViews'] = liveEntries(pipe._managedViews._managedViews.items);
 
-  const material = pipe.materialStoreBuffer;
+  const material = pipe.renderer.material3d.materialStoreBuffer;
   const freedTexels = sumOver(material._freePlaces.entries(), ([length, places]) => length * places.length);
   flat['store.material.live'] = material._end - freedTexels;
   flat['store.material.highWater'] = material._end;

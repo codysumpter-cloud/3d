@@ -472,7 +472,7 @@ export class MeshPipe implements DrawPipe {
         renderable._batchDirty = false;
         rebuildsLists ||= unpacked && geometry._atlasVacated;
 
-        viewPipe.materialStoreBuffer.register(material);
+        viewPipe.renderer.material3d.materialStoreBuffer.register(material);
 
         if (!geometry.dynamic) {
           geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(geometry);
@@ -531,7 +531,7 @@ export class MeshPipe implements DrawPipe {
           item._lastDescriptorDirtyId = material._descriptorDirtyId;
         }
 
-        viewPipe.materialStoreBuffer.register(material);
+        viewPipe.renderer.material3d.materialStoreBuffer.register(material);
 
         if (!item.geometry.dynamic) {
           item.geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(item.geometry);

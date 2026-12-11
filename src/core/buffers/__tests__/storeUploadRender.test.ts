@@ -84,7 +84,7 @@ function skinnedQuad(jointCount: number, color: number): Mesh3D {
 }
 
 function materialStore(app: Application<Renderer>): MaterialDataStoreBuffer {
-  return (app.renderer as WebGLRenderer | WebGPURenderer).renderPipes.view3d.materialStoreBuffer;
+  return (app.renderer as WebGLRenderer | WebGPURenderer).material3d.materialStoreBuffer;
 }
 
 function boundRow(material: BaseMaterial3D): BufferResource {
@@ -688,7 +688,7 @@ describe('store uploads are partial (webgl)', () => {
       app.render();
 
       const sizes = sub.mock.calls.filter((call) => call[6] === gl.RGBA_INTEGER).map((call) => [call[4], call[5]]);
-      const wholeTexels = app.renderer.renderPipes.view3d.materialStoreBuffer.data.length / 4;
+      const wholeTexels = app.renderer.material3d.materialStoreBuffer.data.length / 4;
       const materialTexels = right.data._f32.length / 4;
 
       expect(sizes.some(([width, height]) => width === materialTexels && height === 1)).toBe(true);

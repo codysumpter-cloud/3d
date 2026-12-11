@@ -100,7 +100,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       const before = pixels(appA, viewA);
 
       const pipeA = appA.renderer.renderPipes.view3d;
-      expect(material._uploadQueue).toBe(pipeA.materialStoreBuffer);
+      expect(material._uploadQueue).toBe(pipeA.renderer.material3d.materialStoreBuffer);
       expect(geometry._geometryDataStore).toBe(pipeA.renderer.mesh3d.geometryDataStoreBuffer);
       expect(morphed._morphStore).toBe(pipeA.renderer.mesh3d.morphStoreBuffer);
       expect(morphedMesh._morph!._store).toBe(pipeA.renderer.mesh3d.morphStoreBuffer);
@@ -122,7 +122,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         await expectCleanRender(appB);
 
         const pipeB = appB.renderer.renderPipes.view3d;
-        expect(material._uploadQueue).toBe(pipeB.materialStoreBuffer);
+        expect(material._uploadQueue).toBe(pipeB.renderer.material3d.materialStoreBuffer);
         expect(material._materialIndex).toBeGreaterThanOrEqual(0);
         expect(geometry._geometryDataStore).toBe(pipeB.renderer.mesh3d.geometryDataStoreBuffer);
         expect(geometry._geometryDataIndex).toBeGreaterThanOrEqual(0);

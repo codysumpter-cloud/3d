@@ -4,7 +4,6 @@ import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGLRend
 import { writeLinearRgb } from '../../materials/BaseMaterial3D';
 import { updateView3DScene } from '../../scene/utils/updateView3DScene';
 import type { ToneMapping, View3D } from '../../scene/View3D';
-import { MaterialDataStoreBuffer } from '../buffers/MaterialDataStoreBuffer';
 import { generateBrdfLut } from '../ibl/generateBrdfLut';
 import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
 import type { MeshPipe } from '../MeshPipe';
@@ -51,9 +50,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
 
   private readonly _viewport = new Rectangle();
 
-  /** Made in `contextChange`, once the limits system has read `minUniformBufferOffsetAlignment` */
-  public materialStoreBuffer!: MaterialDataStoreBuffer;
-
   private readonly _managedViews: View3DGCRegistry;
 
   private _destroyed = false;
@@ -62,15 +58,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   constructor(renderer: WebGLRenderer) {
     this.renderer = renderer;
     this._managedViews = new View3DGCRegistry(renderer);
-    renderer.runners.contextChange.add(this);
-  }
-
-  /** Keeps an existing store across a context restore, since materials hold places in it */
-  public contextChange(): void {
-    this.materialStoreBuffer ??= new MaterialDataStoreBuffer({
-      alignment: this.renderer.limits.minUniformBufferOffsetAlignment,
-      rendererType: this.renderer.type,
-    });
   }
 
   public createShadowPass(options: { shadowMapHandle: DepthHandle }): ShadowRenderPassGl {
@@ -223,7 +210,7 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     const pipes = view3d._pipes;
     for (let i = 0; i < pipes.length; i++) pipes[i].update?.(renderSession);
 
-    const materialStore = this.materialStoreBuffer;
+    const materialStore = this.renderer.material3d.materialStoreBuffer;
     materialStore.update();
 
     if (glData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
@@ -254,10 +241,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
       cube.destroy(true);
     }
     (this._iblEnvironmentMap as Map<TextureSource, CubeTexture> | null) = null;
-
-    this.renderer.runners.contextChange.remove(this);
-    this.materialStoreBuffer.destroy();
-    (this.materialStoreBuffer as MaterialDataStoreBuffer | null) = null;
 
     this._depthClearState = null;
   }

@@ -4,7 +4,6 @@ import type { InstructionPipe, InstructionSet, Texture, TextureSource, WebGPURen
 import { writeLinearRgb } from '../../materials/BaseMaterial3D';
 import { updateView3DScene } from '../../scene/utils/updateView3DScene';
 import type { ToneMapping, View3D } from '../../scene/View3D';
-import { MaterialDataStoreBuffer } from '../buffers/MaterialDataStoreBuffer';
 import { fullscreenTriangleGeometry } from '../fullscreenTriangleGeometry';
 import { generateBrdfLut } from '../ibl/generateBrdfLut';
 import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
@@ -53,30 +52,14 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   /** `RenderSession.viewport` for every view, since views render one at a time */
   private readonly _viewport = new Rectangle();
 
-  /** Made in `contextChange`, since its alignment comes from device limits that don't exist yet here */
-  public materialStoreBuffer!: MaterialDataStoreBuffer;
-
   private readonly _managedViews: View3DGCRegistry;
 
   private _destroyed = false;
   private _colorOutputDraw: ColorOutputDraw | null = null;
 
-  /** Joins the `contextChange` runner itself, since pixi joins only systems to it */
   constructor(renderer: WebGPURenderer) {
     this.renderer = renderer;
     this._managedViews = new View3DGCRegistry(renderer);
-    renderer.runners.contextChange.add(this);
-  }
-
-  /**
-   * Runs after the limits system, which joined the runner first, and keeps the store across a device
-   * restore, since materials hold places in it
-   */
-  public contextChange(): void {
-    this.materialStoreBuffer ??= new MaterialDataStoreBuffer({
-      alignment: this.renderer.limits.minUniformBufferOffsetAlignment,
-      rendererType: this.renderer.type,
-    });
   }
 
   public createShadowPass(options: { shadowMapHandle: DepthHandle }): ShadowRenderPassGpu {
@@ -260,7 +243,7 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     const pipes = view3d._pipes;
     for (let i = 0; i < pipes.length; i++) pipes[i].update?.(renderSession);
 
-    const materialStore = this.materialStoreBuffer;
+    const materialStore = this.renderer.material3d.materialStoreBuffer;
     materialStore.update();
 
     if (gpuData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
@@ -291,10 +274,6 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
       cube.destroy(true);
     }
     (this._iblEnvironmentMap as Map<TextureSource, CubeTexture> | null) = null;
-
-    this.renderer.runners.contextChange.remove(this);
-    this.materialStoreBuffer.destroy();
-    (this.materialStoreBuffer as MaterialDataStoreBuffer | null) = null;
 
     this._depthClearShader?.destroy();
     this._depthClearShader = null;

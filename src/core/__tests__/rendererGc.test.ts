@@ -159,7 +159,7 @@ function engineResources(app: Application<Renderer>, view3d: View3D): GcResource
   ];
 
   const resources: GcResource[] = [];
-  const material = pipe.materialStoreBuffer.texture.source as unknown as GcResource;
+  const material = pipe.renderer.material3d.materialStoreBuffer.texture.source as unknown as GcResource;
   if (gpuCopies(material) > 0) resources.push(material);
 
   for (const store of stores) {

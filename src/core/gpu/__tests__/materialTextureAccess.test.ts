@@ -61,7 +61,7 @@ describe('material data from the data texture in both stages, never a storage bu
       const pipe = app.renderer.renderPipes.view3d;
       const bound = view3d._gpuData[app.renderer.uid].globalBindGroup.getResource('uMaterialStorage');
       expect(bound, 'the global group binds the store texture, not its buffer').toBe(
-        pipe.materialStoreBuffer.texture.source,
+        pipe.renderer.material3d.materialStoreBuffer.texture.source,
       );
 
       mesh.material.textures.baseColor = Texture.EMPTY;

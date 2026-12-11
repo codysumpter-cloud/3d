@@ -11,6 +11,7 @@ import {
 import type { View3D } from '../../../scene/View3D';
 import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
+import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
 import type { RenderSession } from '../../render-passes/RenderSession';
@@ -262,10 +263,23 @@ export class MaterialSystemGpu {
   private readonly _renderer: WebGPURenderer;
   /** @internal */
   public _shaderCache = new Map<string, { shader: Shader; bindsMaterial: boolean }>();
+  private _materialStoreBuffer: MaterialDataStoreBuffer | null = null;
 
   /** @internal */
   constructor(renderer: WebGPURenderer) {
     this._renderer = renderer;
+  }
+
+  /**
+   * Every material's data, which each view pipe uploads in its `execute`. Made on first read, once the
+   * device limits it aligns to exist, and kept across a device restore, since materials hold places in it
+   * @internal
+   */
+  public get materialStoreBuffer(): MaterialDataStoreBuffer {
+    return (this._materialStoreBuffer ??= new MaterialDataStoreBuffer({
+      alignment: this._renderer.limits.minUniformBufferOffsetAlignment,
+      rendererType: this._renderer.type,
+    }));
   }
 
   /**
@@ -419,7 +433,7 @@ export class MaterialSystemGpu {
       : this._passShaderDescriptor(material, pass, view3d, ownDescriptor, inputs);
     assertNoInstanceReads(bits);
     assertNoInstanceReads(descriptor.bitsGpu);
-    const store = this._renderer.renderPipes.view3d.materialStoreBuffer;
+    const store = this.materialStoreBuffer;
 
     store.register(material);
     store.update();
@@ -669,6 +683,8 @@ export class MaterialSystemGpu {
 
     for (const { shader } of this._shaderCache.values()) shader.destroy();
     (this._shaderCache as Map<string, { shader: Shader; bindsMaterial: boolean }> | null) = null;
+    this._materialStoreBuffer?.destroy();
+    this._materialStoreBuffer = null;
   }
 }
 
