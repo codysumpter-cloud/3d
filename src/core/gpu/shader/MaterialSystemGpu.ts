@@ -273,9 +273,10 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Every material's data, which each view pipe uploads in its `execute`. Made on first read, once the
-   * device limits it aligns to exist, and kept across a device restore, since materials hold places in it
-   * @internal
+   * Every material's data, which each view uploads and binds as `uMaterialStorage` in its global group before it draws;
+   * see {@link MaterialDataStoreBuffer}. Made on a view's first frame, once the limits it aligns to exist, and kept
+   * across a device restore, since materials hold rows in it
+   * @advanced
    */
   public get materialStoreBuffer(): MaterialDataStoreBuffer {
     return (this._materialStoreBuffer ??= new MaterialDataStoreBuffer({
