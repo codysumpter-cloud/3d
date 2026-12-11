@@ -291,9 +291,9 @@ for (const preference of ['webgpu', 'webgl'] as const) {
           let drawnTarget: RenderTarget | null = null;
           let copiedTarget: RenderTarget | null = null;
           const renderTargetSystem = app.renderer.renderTarget;
-          const recordDraw = (draw: PipeDrawOptions): void => {
-            if (draw.cameraData === getCameraData(feedCamera)) events.push('feed draw');
-            else if (draw.passBit === RenderPassBit.OPAQUE) {
+          const recordDraw = (options: PipeDrawOptions): void => {
+            if (options.cameraData === getCameraData(feedCamera)) events.push('feed draw');
+            else if (options.passBit === RenderPassBit.OPAQUE) {
               events.push('opaque draw');
               drawnTarget = renderTargetSystem.renderTarget;
             }
@@ -350,8 +350,8 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         try {
           let drawnTarget: RenderTarget | null = null;
           let copiedTarget: RenderTarget | null = null;
-          const recordDraw = (draw: PipeDrawOptions): void => {
-            if (draw.cameraData !== getCameraData(feedCamera) && draw.passBit === RenderPassBit.OPAQUE) {
+          const recordDraw = (options: PipeDrawOptions): void => {
+            if (options.cameraData !== getCameraData(feedCamera) && options.passBit === RenderPassBit.OPAQUE) {
               drawnTarget = app.renderer.renderTarget.renderTarget;
             }
           };

@@ -55,8 +55,8 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         const shadedPasses: DrawPipe = {
           modes: DrawModeBit.SHADED,
           hasDraws: () => false,
-          draw: (draw) => {
-            if (draw.cameraData === getCameraData(portal.camera)) portalDraws++;
+          draw: (options) => {
+            if (options.cameraData === getCameraData(portal.camera)) portalDraws++;
           },
         };
         const { view3d, portal, entry } = buildPortal([shadedPasses]);

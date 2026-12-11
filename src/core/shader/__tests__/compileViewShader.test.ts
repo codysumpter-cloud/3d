@@ -90,13 +90,13 @@ class CompiledTrianglePipe implements DrawPipe {
     return passBit === RenderPassBit.OPAQUE;
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (draw.passBit !== RenderPassBit.OPAQUE) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (options.passBit !== RenderPassBit.OPAQUE) return;
 
     const shader = (this._shader ??= session.renderer.material3d.compileViewShader([triangleBit], triangleTemplate));
 
     shader.groups[0] = session.globalBindGroup;
-    shader.groups[1] = draw.cameraData.bindGroup;
+    shader.groups[1] = options.cameraData.bindGroup;
     shader.groups[2] = this._bindGroup;
     session.renderer.encoder.draw({ geometry: this._geometry, shader, state: this._state });
   }

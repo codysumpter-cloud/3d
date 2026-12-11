@@ -21,9 +21,9 @@ interface RecordingPipe extends DrawPipe {
 function recordingPipe(modes: number): RecordingPipe {
   const drawnModes = new Set<number>();
   const passesThatCalled = new Set<number>();
-  const recordDraw = (draw: PipeDrawOptions): void => {
-    drawnModes.add(draw.mode);
-    passesThatCalled.add(draw.passBit);
+  const recordDraw = (options: PipeDrawOptions): void => {
+    drawnModes.add(options.mode);
+    passesThatCalled.add(options.passBit);
   };
 
   return {
@@ -106,8 +106,8 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         const pipe: DrawPipe = {
           modes: DrawModeBit.DEPTH,
           hasDraws: () => false,
-          prepare: (draw) => prepared.push(draw.passUid),
-          draw: (draw) => drawn.push(draw.passUid),
+          prepare: (options) => prepared.push(options.passUid),
+          draw: (options) => drawn.push(options.passUid),
         };
         const view3d = new View3D({ width: SIZE, height: SIZE, shadowQuality: 'low', pipes: [pipe] });
         const sun = new DirectionalLight({ castShadow: true, shadow: { cascades: 2 } });

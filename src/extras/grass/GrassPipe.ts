@@ -378,33 +378,33 @@ export class GrassPipe implements DrawPipe {
   }
 
   /** @ignore */
-  public prepare(draw: PipeDrawOptions, session: RenderSession): void {
-    if (!this._gpu || !this._drawsIn(draw.passBit)) return;
+  public prepare(options: PipeDrawOptions, session: RenderSession): void {
+    if (!this._gpu || !this._drawsIn(options.passBit)) return;
 
-    this._gpu.prepare(draw, this._fillCull(draw, session));
+    this._gpu.prepare(options, this._fillCull(options, session));
   }
 
   /** @ignore */
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (!this._drawsIn(draw.passBit)) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (!this._drawsIn(options.passBit)) return;
 
     const material3d = session.renderer.material3d;
-    const shader = (this._shaders[draw.passBit] ??= material3d.compileMaterialShader(
+    const shader = (this._shaders[options.passBit] ??= material3d.compileMaterialShader(
       this.material,
-      draw.passBit,
+      options.passBit,
       session,
       this._gpu ? this._gpu.bits : this._gl!.bits,
       grassInputs,
     ));
-    const state = draw.passBit === RenderPassBit.SHADOW ? this._shadowState : this.material.state;
+    const state = options.passBit === RenderPassBit.SHADOW ? this._shadowState : this.material.state;
 
     material3d.bindMaterial(shader, this.material);
     this._drawCallCount++;
     shader.groups[0] = session.globalBindGroup;
-    shader.groups[1] = draw.cameraData.bindGroup;
+    shader.groups[1] = options.cameraData.bindGroup;
 
-    if (this._gpu) this._gpu.draw(draw, shader, state);
-    else this._gl!.draw(draw, this._fillCull(draw, session), shader, state);
+    if (this._gpu) this._gpu.draw(options, shader, state);
+    else this._gl!.draw(options, this._fillCull(options, session), shader, state);
   }
 
   /** @ignore */
@@ -488,18 +488,18 @@ export class GrassPipe implements DrawPipe {
    * shadow. The radius grows with the wind, which moves a blade's tip up to its strongest gust, and with how much the
    * furthest blades widen
    */
-  private _fillCull(draw: PipeDrawOptions, session: RenderSession): GrassCullInput {
+  private _fillCull(options: PipeDrawOptions, session: RenderSession): GrassCullInput {
     const cull = this._cull;
     const field = this._field;
 
-    if (draw.mode === DrawModeBit.DEPTH) {
+    if (options.mode === DrawModeBit.DEPTH) {
       const eye = session.view3d.camera.worldTransform.elements;
 
       cull.eyeX = eye[12];
       cull.eyeY = eye[13];
       cull.eyeZ = eye[14];
     } else {
-      const eye = draw.cameraData.position;
+      const eye = options.cameraData.position;
 
       cull.eyeX = eye.x;
       cull.eyeY = eye.y;

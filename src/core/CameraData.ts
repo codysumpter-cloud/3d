@@ -98,7 +98,7 @@ export class CameraData {
    *   @group(0) @binding(0) var<uniform> camera: Camera;
    * `;
    *
-   * myShader.groups[0] = draw.cameraData.bindGroup;
+   * myShader.groups[0] = options.cameraData.bindGroup;
    * ```
    */
   public readonly bindGroup: BindGroup;

@@ -45,8 +45,8 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
    */
   public override prepare(session: RenderSession): void {
     const { view3d, lights } = session;
-    const pipes = view3d._pipesByMode[this._draw.mode];
-    const draw = this._draw;
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
+    const options = this._drawOptions;
 
     this._bindShadowSource(view3d, this.renderTarget.depthStencilTexture!);
 
@@ -61,11 +61,11 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
         const slot = cascades?.[c];
         if (!slot || !slot.needsRender) continue;
 
-        draw.passUid = slot.uid;
-        draw.cameraData = slot.cameraData;
-        draw.cullFrustum = slot.cameraData.frustum;
+        options.passUid = slot.uid;
+        options.cameraData = slot.cameraData;
+        options.cullFrustum = slot.cameraData.frustum;
 
-        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(draw, session);
+        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(options, session);
       }
     }
   }
@@ -81,8 +81,8 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
 
     const renderer = this.pipe.renderer;
     const pipeline = renderer.pipeline;
-    const pipes = view3d._pipesByMode[this._draw.mode];
-    const draw = this._draw;
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
+    const options = this._drawOptions;
     const { group, slot } = view3d._graph.globalTextureBindings.shadowMap;
     const shadowMapIndex = group.layout![slot];
 
@@ -104,11 +104,11 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
         renderer.ubo.updateUniformGroup(cascade.cameraData.uniformGroup);
         cascade.cameraData.uniformGroup.buffer!.autoGarbageCollect = false;
 
-        draw.passUid = cascade.uid;
-        draw.cameraData = cascade.cameraData;
-        draw.cullFrustum = cascade.cameraData.frustum;
+        options.passUid = cascade.uid;
+        options.cameraData = cascade.cameraData;
+        options.cullFrustum = cascade.cameraData.frustum;
 
-        for (let p = 0; p < pipes.length; p++) pipes[p].draw(draw, session);
+        for (let p = 0; p < pipes.length; p++) pipes[p].draw(options, session);
       }
 
       this._completeShadowUpdate(light);

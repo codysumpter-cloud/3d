@@ -164,14 +164,14 @@ export class MeshPipeGpu implements MeshPipeBackend {
    * each list before the cull, so the other passes on the bit reuse it rather than rebuild it. Only `'off'` may
    * skip a frame; the frustum producers can't, as the camera has no change signal.
    */
-  public prepare(draw: PipeDrawOptions, session: RenderSession): void {
-    if (!draw.cache) return;
+  public prepare(options: PipeDrawOptions, session: RenderSession): void {
+    if (!options.cache) return;
 
     const view3d = this._view3d;
     const renderer = this._renderer;
     const batcher = this._renderer.mesh3d.batcher;
-    const passBit = draw.passBit;
-    const cullResults = (this._culls[draw.passUid] ??= new CullResults());
+    const passBit = options.passBit;
+    const cullResults = (this._culls[options.passUid] ??= new CullResults());
 
     for (const batch of this._meshPipe.batches) {
       if (!batch.renderData._worldVisible) continue;
@@ -199,9 +199,9 @@ export class MeshPipeGpu implements MeshPipeBackend {
       gpuData.instanceBuffer.upload(renderables.count);
     }
 
-    const cpuSubmission = cpuSubmissionLimit(draw.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
+    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
     const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
-    const planes = draw.cullFrustum.planesData;
+    const planes = options.cullFrustum.planesData;
 
     for (const batch of this._meshPipe.batches) {
       if (!batch.renderData._worldVisible) continue;
@@ -243,18 +243,18 @@ export class MeshPipeGpu implements MeshPipeBackend {
    * Replays the valid bundles in one `executeBundle` after the walk, since WebGPU resets the pass state after each
    * call. An uncached pass binds each batch's storage every frame, rebuilt or not.
    */
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
     const view3d = this._view3d;
     const renderer = this._renderer;
     const encoder = renderer.encoder;
     const batcher = this._renderer.mesh3d.batcher;
     const gcNow = renderer.gc.now;
-    const { passBit, cameraData, cache } = draw;
-    const cullResults = (this._culls[draw.passUid] ??= new CullResults());
-    const sortByDistance = draw.sort === 'distance';
-    const planes = draw.cullFrustum.planesData;
+    const { passBit, cameraData, cache } = options;
+    const cullResults = (this._culls[options.passUid] ??= new CullResults());
+    const sortByDistance = options.sort === 'distance';
+    const planes = options.cullFrustum.planesData;
     const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
-    const cpuSubmission = cpuSubmissionLimit(draw.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
+    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
     const pipeBindGroup = this.bindGroup;
 
     let bundleIndex = 0;
@@ -285,7 +285,7 @@ export class MeshPipeGpu implements MeshPipeBackend {
         if (!recorded || result.isBundleStale(list, cameraData.bindGroup) || !encoder.isBundleValid(recorded)) {
           bindBatchStorage(pipeBindGroup, batch, result);
           encoder.beginBundle(
-            draw.mode === DrawModeBit.DEPTH
+            options.mode === DrawModeBit.DEPTH
               ? `shadow cascade batch ${batch.uid}`
               : `view3d pass ${passBit} batch ${batch.uid}`,
           );

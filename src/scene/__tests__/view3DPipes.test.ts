@@ -96,10 +96,10 @@ class MagentaTrianglePipe implements DrawPipe {
     return passBit === this._passBit();
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (draw.passBit !== this._passBit()) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (options.passBit !== this._passBit()) return;
 
-    this._shader.groups[0] = draw.cameraData.bindGroup;
+    this._shader.groups[0] = options.cameraData.bindGroup;
     session.renderer.encoder.draw({ geometry: this._geometry, shader: this._shader, state: this._state });
   }
 

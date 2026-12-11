@@ -88,10 +88,10 @@ export interface PipeDrawOptions {
  *     return passBit === RenderPassBit.OPAQUE;
  *   }
  *
- *   public draw(draw: PipeDrawOptions, session: RenderSession): void {
- *     if (draw.passBit !== RenderPassBit.OPAQUE) return;
+ *   public draw(options: PipeDrawOptions, session: RenderSession): void {
+ *     if (options.passBit !== RenderPassBit.OPAQUE) return;
  *
- *     myShader.groups[0] = draw.cameraData.bindGroup;
+ *     myShader.groups[0] = options.cameraData.bindGroup;
  *     session.renderer.encoder.draw({ geometry: myGeometry, shader: myShader, state: myState });
  *   }
  * }
@@ -166,20 +166,20 @@ export interface DrawPipe {
   /**
    * Called before the pass's target is bound, for work that can't run inside a render pass, such
    * as a compute pass
-   * @param {PipeDrawOptions} draw - What the pass is about to draw.
+   * @param {PipeDrawOptions} options - What the pass is about to draw.
    * @param {RenderSession} session - The frame being drawn.
    */
-  prepare?(draw: PipeDrawOptions, session: RenderSession): void;
+  prepare?(options: PipeDrawOptions, session: RenderSession): void;
 
   /**
    * Draws into the target the pass has bound
    *
    * Every pass of a mode the pipe has calls it, whatever {@link DrawPipe#hasDraws | hasDraws}
-   * answered, so check `draw.passBit`. It must not bind another target or end the GPU pass.
-   * @param {PipeDrawOptions} draw - The pass, its camera and how to draw.
+   * answered, so check `options.passBit`. It must not bind another target or end the GPU pass.
+   * @param {PipeDrawOptions} options - The pass, its camera and how to draw.
    * @param {RenderSession} session - The frame being drawn.
    */
-  draw(draw: PipeDrawOptions, session: RenderSession): void;
+  draw(options: PipeDrawOptions, session: RenderSession): void;
 
   /**
    * How many things the pipe draws in a pass, among what is visible

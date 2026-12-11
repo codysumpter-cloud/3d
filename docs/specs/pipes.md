@@ -124,10 +124,10 @@ interface DrawPipe {
   hasDraws(passBit: number): boolean;
 
   /** Work that must finish before a target is bound, such as a cull compute; may do nothing */
-  prepare(draw: PipeDrawOptions, session: RenderSession): void;
+  prepare(options: PipeDrawOptions, session: RenderSession): void;
 
   /** Draws into the bound target; must not bind a target or end the GPU pass */
-  draw(draw: PipeDrawOptions, session: RenderSession): void;
+  draw(options: PipeDrawOptions, session: RenderSession): void;
 
   /**
    * How many renderables the pipe draws in the pass, among what is visible

@@ -177,7 +177,7 @@ describe('RenderGraphDebugger', () => {
 
   it('excludes non-scene pass state from workload totals', () => {
     const fixture = makeFixture();
-    delete (fixture.pass as unknown as { _draw?: unknown })._draw;
+    delete (fixture.pass as unknown as { _drawOptions?: unknown })._drawOptions;
 
     const snapshot = new RenderGraphDebugger({ view: fixture.view }).capture()!;
 
@@ -345,7 +345,7 @@ describe('RenderGraphDebugger', () => {
 
   it('classifies a key-sorted pass that never caches as dynamic', () => {
     const fixture = makeFixture();
-    (fixture.pass as unknown as { _draw: Partial<PipeDrawOptions> })._draw = {
+    (fixture.pass as unknown as { _drawOptions: Partial<PipeDrawOptions> })._drawOptions = {
       passBit: PASS_BIT,
       mode: DrawModeBit.SHADED,
       sort: 'key',
@@ -371,7 +371,7 @@ describe('RenderGraphDebugger', () => {
 
   it('reports a distance-sorted pass as reused while its order holds, and rebuilt when the order moves', () => {
     const fixture = makeFixture();
-    (fixture.pass as unknown as { _draw: Partial<PipeDrawOptions> })._draw = {
+    (fixture.pass as unknown as { _drawOptions: Partial<PipeDrawOptions> })._drawOptions = {
       passBit: PASS_BIT,
       mode: DrawModeBit.SHADED,
       sort: 'distance',
@@ -457,7 +457,7 @@ function makeFixture(): Fixture {
     name: 'opaque',
     description: 'Draws the fixture scene workload.',
     bit: PASS_BIT,
-    _draw: { passBit: PASS_BIT, mode: DrawModeBit.SHADED, sort: 'key', cache: true },
+    _drawOptions: { passBit: PASS_BIT, mode: DrawModeBit.SHADED, sort: 'key', cache: true },
     pipe: { renderer: { type: RendererType.WEBGPU } },
     setup() {},
     render() {},

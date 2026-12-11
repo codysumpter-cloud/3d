@@ -123,12 +123,12 @@ export class MeshPipeGl implements MeshPipeBackend {
   }
 
   /** Binds each batch's store textures from `.texture.source` every frame, which picks up a texture that growth replaced */
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
     const view3d = this._view3d;
     const renderer = this._renderer;
     const batcher = this._renderer.mesh3d.batcher;
-    const { passBit, cameraData, cullFrustum } = draw;
-    const sortByDistance = draw.sort === 'distance';
+    const { passBit, cameraData, cullFrustum } = options;
+    const sortByDistance = options.sort === 'distance';
     const pipeBindGroup = this.bindGroup;
 
     for (const batch of this._meshPipe.batches) {
@@ -152,7 +152,7 @@ export class MeshPipeGl implements MeshPipeBackend {
         }
         build = list.isDrawStale() || list.isOrderStale();
       } else {
-        build = list.nextBuild(view3d._updateTick, !draw.cache);
+        build = list.nextBuild(view3d._updateTick, !options.cache);
       }
 
       if (build) {

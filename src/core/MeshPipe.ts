@@ -91,9 +91,9 @@ export interface MeshPipeBackend {
    */
   update(): void;
 
-  prepare?(draw: PipeDrawOptions, session: RenderSession): void;
+  prepare?(options: PipeDrawOptions, session: RenderSession): void;
 
-  draw(draw: PipeDrawOptions, session: RenderSession): void;
+  draw(options: PipeDrawOptions, session: RenderSession): void;
 
   releasePass?(passUid: number): void;
 
@@ -281,12 +281,12 @@ export class MeshPipe implements DrawPipe {
     backend.update();
   }
 
-  public prepare(draw: PipeDrawOptions, session: RenderSession): void {
-    this.backend?.prepare?.(draw, session);
+  public prepare(options: PipeDrawOptions, session: RenderSession): void {
+    this.backend?.prepare?.(options, session);
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    this.backend?.draw(draw, session);
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    this.backend?.draw(options, session);
   }
 
   public releasePass(passUid: number): void {

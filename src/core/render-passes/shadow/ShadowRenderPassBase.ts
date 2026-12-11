@@ -100,7 +100,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   private _view3d: View3D | null = null;
 
   /** Refilled per cascade, so a frame allocates none */
-  protected readonly _draw: PipeDrawOptions = {
+  protected readonly _drawOptions: PipeDrawOptions = {
     passBit: this.bit,
     mode: DrawModeBit.DEPTH,
     cameraData: null!,
@@ -217,7 +217,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     if (this._hasCastersFrame === this._frameCount) return this._hasCastersValue;
     this._hasCastersFrame = this._frameCount;
 
-    const pipes = view3d._pipesByMode[this._draw.mode];
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
     let hasCasters = false;
 
     for (let i = 0; i < pipes.length && !hasCasters; i++) {
@@ -392,7 +392,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   }
 
   private _countSceneCasters(view3d: View3D): number {
-    const pipes = view3d._pipesByMode[this._draw.mode];
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
     let count = 0;
 
     for (let i = 0; i < pipes.length; i++) {
@@ -408,7 +408,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     this._sceneBoundsFrame = this._frameCount;
 
     const box = this._sceneCasterBounds.makeEmpty();
-    const pipes = view3d._pipesByMode[this._draw.mode];
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
 
     for (let i = 0; i < pipes.length; i++) {
       pipes[i].renderableBounds?.(this.bit, box);

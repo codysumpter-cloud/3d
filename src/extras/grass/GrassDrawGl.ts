@@ -80,8 +80,8 @@ export class GrassDrawGl {
   }
 
   /** Culls for this draw's camera and draws the survivors, or nothing when none survive */
-  public draw(draw: PipeDrawOptions, cull: GrassCullInput, shader: Shader, state: State): void {
-    const visibleCount = this._cull(draw.cullFrustum.planesData, cull);
+  public draw(options: PipeDrawOptions, cull: GrassCullInput, shader: Shader, state: State): void {
+    const visibleCount = this._cull(options.cullFrustum.planesData, cull);
     if (visibleCount === 0) return;
 
     const eye = this._eye.uniforms.uGrassEye as Float32Array;

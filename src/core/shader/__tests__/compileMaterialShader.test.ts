@@ -83,14 +83,14 @@ class MaterialQuadPipe implements DrawPipe {
     return this.enabled && passBit === RenderPassBit.OPAQUE;
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (!this.enabled || draw.passBit !== RenderPassBit.OPAQUE) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (!this.enabled || options.passBit !== RenderPassBit.OPAQUE) return;
 
     const material = this._material;
     const material3d = session.renderer.material3d;
     const shader = (this._shader ??= material3d.compileMaterialShader(
       material,
-      draw.passBit,
+      options.passBit,
       session,
       quadBits,
       quadInputs,
@@ -98,7 +98,7 @@ class MaterialQuadPipe implements DrawPipe {
 
     material3d.bindMaterial(shader, material);
     shader.groups[0] = session.globalBindGroup;
-    shader.groups[1] = draw.cameraData.bindGroup;
+    shader.groups[1] = options.cameraData.bindGroup;
     shader.groups[2] = this._bindGroup;
     session.renderer.encoder.draw({ geometry: this._geometry, shader, state: material.state });
   }

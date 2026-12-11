@@ -633,7 +633,7 @@ export function captureGraphDebugSnapshot(graph: RenderGraph): GraphDebugGraphSn
 }
 
 function sceneWorkloadKind(pass: GraphRenderPass): GraphDebugScenePassKind | null {
-  if (shadedDraw(pass)) return 'shaded';
+  if (shadedDrawOptions(pass)) return 'shaded';
   if (pass.bit === RenderPassBit.SHADOW) return 'shadow';
   return null;
 }
@@ -780,7 +780,7 @@ function captureBatchPass(
 
   const webGpu = pass.pipe.renderer.type === RendererType.WEBGPU;
   const culls = webGpu ? (view._meshPipe.backend as MeshPipeGpu | null) : null;
-  const shaded = shadedDraw(pass);
+  const shaded = shadedDrawOptions(pass);
   const result =
     (shaded && culls?.cullResultFor(shaded.passUid, batch)) ??
     (culls && bit === RenderPassBit.SHADOW ? lastCulledShadowResult(culls, view.lights, batch) : undefined);
@@ -1260,9 +1260,9 @@ function compareBundleState(
 }
 
 /** A shaded pass's draw options; a shadow pass keeps some too, with the `DEPTH` mode */
-function shadedDraw(pass: GraphRenderPass): PipeDrawOptions | undefined {
-  const draw = (pass as unknown as { _draw?: PipeDrawOptions })._draw;
-  return draw?.mode === DrawModeBit.SHADED ? draw : undefined;
+function shadedDrawOptions(pass: GraphRenderPass): PipeDrawOptions | undefined {
+  const options = (pass as unknown as { _drawOptions?: PipeDrawOptions })._drawOptions;
+  return options?.mode === DrawModeBit.SHADED ? options : undefined;
 }
 
 /**

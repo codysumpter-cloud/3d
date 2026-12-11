@@ -319,7 +319,7 @@ export class MaterialSystemGpu {
    * const shader = session.renderer.material3d.compileViewShader([myBit], myTemplate);
    *
    * shader.groups[0] = session.globalBindGroup;
-   * shader.groups[1] = draw.cameraData.bindGroup;
+   * shader.groups[1] = options.cameraData.bindGroup;
    * shader.groups[2] = myBindGroup;
    * session.renderer.encoder.draw({ geometry: myGeometry, shader, state: myState });
    * ```
@@ -389,11 +389,11 @@ export class MaterialSystemGpu {
    * const groundInputs: MaterialShaderInputs = { uv: 'float32x2' };
    * const material3d = session.renderer.material3d;
    *
-   * groundShader ??= material3d.compileMaterialShader(material, draw.passBit, session, [groundBit], groundInputs);
+   * groundShader ??= material3d.compileMaterialShader(material, options.passBit, session, [groundBit], groundInputs);
    * material3d.bindMaterial(groundShader, material);
    *
    * groundShader.groups[0] = session.globalBindGroup;
-   * groundShader.groups[1] = draw.cameraData.bindGroup;
+   * groundShader.groups[1] = options.cameraData.bindGroup;
    * groundShader.groups[2] = groundBindGroup;
    * session.renderer.encoder.draw({ geometry: groundGeometry, shader: groundShader, state: material.state });
    * ```

@@ -127,9 +127,9 @@ export class GrassDrawGpu {
   }
 
   /** Culls the field for the pass, into buffers of the pass's own */
-  public prepare(draw: PipeDrawOptions, cull: GrassCullInput): void {
+  public prepare(options: PipeDrawOptions, cull: GrassCullInput): void {
     const field = this._field;
-    const state = (this._states[draw.passUid] ??= new GrassCullStateGpu(
+    const state = (this._states[options.passUid] ??= new GrassCullStateGpu(
       this._uniforms,
       this._blades,
       field.patchCount * field.chunksPerPatch,
@@ -140,7 +140,7 @@ export class GrassDrawGpu {
     const device = renderer.gpu.device;
     const data = this._cullData;
 
-    data.set(draw.cullFrustum.planesData);
+    data.set(options.cullFrustum.planesData);
     data[24] = cull.eyeX;
     data[25] = cull.eyeY;
     data[26] = cull.eyeZ;
@@ -172,8 +172,8 @@ export class GrassDrawGpu {
   }
 
   /** Draws what the pass's last cull kept; a pass that was never prepared draws nothing */
-  public draw(draw: PipeDrawOptions, shader: Shader, state: State): void {
-    const cullState = this._states[draw.passUid];
+  public draw(options: PipeDrawOptions, shader: Shader, state: State): void {
+    const cullState = this._states[options.passUid];
     if (!cullState) return;
 
     const renderer = this._renderer;

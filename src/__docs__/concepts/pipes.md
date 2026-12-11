@@ -42,10 +42,10 @@ class MyPipe implements DrawPipe {
     return passBit === RenderPassBit.OPAQUE;
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (draw.passBit !== RenderPassBit.OPAQUE) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (options.passBit !== RenderPassBit.OPAQUE) return;
 
-    myShader.groups[0] = draw.cameraData.bindGroup;
+    myShader.groups[0] = options.cameraData.bindGroup;
     session.renderer.encoder.draw({ geometry: myGeometry, shader: myShader, state: myState });
   }
 }
@@ -60,10 +60,10 @@ import type { Shader } from 'pixi.js';
 
 let gridShader: Shader | null = null;
 
-function drawGrid(draw: PipeDrawOptions, session: RenderSession): void {
+function drawGrid(options: PipeDrawOptions, session: RenderSession): void {
   gridShader ??= session.renderer.material3d.compileViewShader([gridBit], gridTemplate);
   gridShader.groups[0] = session.globalBindGroup;
-  gridShader.groups[1] = draw.cameraData.bindGroup;
+  gridShader.groups[1] = options.cameraData.bindGroup;
   gridShader.groups[2] = gridBindGroup;
   session.renderer.encoder.draw({ geometry: gridGeometry, shader: gridShader, state: gridState });
 }
@@ -83,14 +83,14 @@ function onShaderSettingsChanged(): void {
   groundShader = null;
 }
 
-function drawGround(draw: PipeDrawOptions, session: RenderSession): void {
+function drawGround(options: PipeDrawOptions, session: RenderSession): void {
   const material3d = session.renderer.material3d;
 
-  groundShader ??= material3d.compileMaterialShader(groundMaterial, draw.passBit, session, groundBits, groundInputs);
+  groundShader ??= material3d.compileMaterialShader(groundMaterial, options.passBit, session, groundBits, groundInputs);
   material3d.bindMaterial(groundShader, groundMaterial);
 
   groundShader.groups[0] = session.globalBindGroup;
-  groundShader.groups[1] = draw.cameraData.bindGroup;
+  groundShader.groups[1] = options.cameraData.bindGroup;
   groundShader.groups[2] = groundBindGroup;
   session.renderer.encoder.draw({ geometry: groundGeometry, shader: groundShader, state: groundMaterial.state });
 }
@@ -135,8 +135,8 @@ class LightPipe implements DrawPipe {
     return passBit === this.lightsBit;
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
-    if (draw.passBit !== this.lightsBit) return;
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
+    if (options.passBit !== this.lightsBit) return;
     // draw the lights
   }
 }
@@ -168,7 +168,7 @@ class MarkerPipe implements DrawPipe {
     return passBit === RenderPassBit.OPAQUE && this._markers.length > 0;
   }
 
-  public draw(draw: PipeDrawOptions, session: RenderSession): void {
+  public draw(options: PipeDrawOptions, session: RenderSession): void {
     // one instanced draw of every marker, at its worldTransform
   }
 }

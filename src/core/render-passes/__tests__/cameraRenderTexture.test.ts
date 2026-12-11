@@ -265,8 +265,8 @@ for (const preference of ['webgpu', 'webgl'] as const) {
           const shadedPasses: DrawPipe = {
             modes: DrawModeBit.SHADED,
             hasDraws: () => false,
-            draw: (draw) => {
-              if (draw.cameraData === getCameraData(feedCamera)) feedDraws++;
+            draw: (options) => {
+              if (options.cameraData === getCameraData(feedCamera)) feedDraws++;
             },
           };
           const { view3d, feedCamera, insetCamera } = buildScene(display, [shadedPasses]);
