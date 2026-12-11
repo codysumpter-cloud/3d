@@ -472,7 +472,7 @@ export class MeshPipe implements DrawPipe {
           bits ^= bit;
           if (!pass) continue;
           this._ensurePassShader(renderable, sceneBatch, pass, meshDraw);
-          this._rekeyInPass(pass, renderable, sceneBatch, rebuildsLists, meshDraw);
+          this._updateInDrawList(pass, renderable, sceneBatch, rebuildsLists, meshDraw);
         }
       }
 
@@ -537,7 +537,7 @@ export class MeshPipe implements DrawPipe {
           bits ^= bit;
           if (!pass) continue;
           this._ensurePassShader(item, batch, pass, meshDraw);
-          this._rekeyInPass(pass, item, batch, rebuildsLists, meshDraw);
+          this._updateInDrawList(pass, item, batch, rebuildsLists, meshDraw);
         }
       }
       batch._dirtyCount = 0;
@@ -610,10 +610,10 @@ export class MeshPipe implements DrawPipe {
   }
 
   /**
-   * Re-keys a mesh in a pass whose shader, material or geometry changed; `_ensurePassShader` must have written its pass
-   * entry first, and a mesh with no entry gets no key
+   * Updates a mesh in the pass's draw list, and its keys, after its shader, material or geometry changed;
+   * `_ensurePassShader` must have written its pass entry first, and a mesh with no entry gets no key
    */
-  private _rekeyInPass(
+  private _updateInDrawList(
     pass: RenderPass,
     item: Mesh3DData,
     batch: Mesh3DBatch,
