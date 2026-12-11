@@ -952,7 +952,9 @@ export class BaseMaterial3D<
       const queue = this._uploadQueue;
       if (!queue) {
         throw new Error(
-          '[BaseMaterial3D] _getBindGroup on a material no store has registered; a mesh drawing it registers it first',
+          `[BaseMaterial3D] ${this.constructor.name} is in no material store, so it has no row to bind. A mesh ` +
+            'registers its material, and so does `renderer.material3d.compilePassShader` unless `bind` is false; ' +
+            'otherwise call `renderer.material3d.materialStoreBuffer.register(material)` before binding it.',
         );
       }
       const binding = textures.length * 2;

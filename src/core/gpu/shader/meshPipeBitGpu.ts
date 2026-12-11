@@ -45,9 +45,9 @@ const meshPipeBitGpu: ShaderBit = {
 };
 
 /**
- * What the mesh pipe gives `MaterialSystemGpu.compileShader` to list first, for one mesh: its stores, its fetch, then
- * the mesh's position, morph and skinning bits. Morph and skinning fill the template's `deform` slot, which runs after
- * every bit's `input` and before `beforeTransform`, so a material's vertex code sees the morphed, skinned vertex
+ * The bits the mesh pipe passes to `material3d.compilePassShader`, listed first, for one mesh: its stores, its fetch,
+ * then the mesh's position, morph and skinning bits. Morph and skinning fill the template's `deform` slot, which runs
+ * after every bit's `input` and before `beforeTransform`, so a material's vertex code sees the morphed, skinned vertex
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
@@ -63,7 +63,7 @@ export function meshPipeBitsGpu(mesh: Mesh3DData): readonly ShaderBit[] {
 }
 
 /**
- * What the mesh pipe gives `MaterialSystemGpu.compileShader` to run before the default plugins: the instance reader,
+ * The plugins the mesh pipe passes to `material3d.compilePassShader`, run before the defaults: the instance reader,
  * which only a `BatchedMesh3D` slot's instance data feeds
  * @internal
  */

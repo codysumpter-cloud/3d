@@ -25,6 +25,9 @@ export interface CompilePassShaderOptions {
   plugins?: readonly ShaderCompilerPlugin[];
   /** @internal */
   instanceLayout?: InstanceDataLayout;
-  /** WebGL only @internal */
-  materialRowBit?: ShaderBit;
+  /**
+   * WebGL: the mesh pipe's fetch, which a pass's own template brings itself, so it isn't one of the pipe's bits
+   * @internal
+   */
+  meshFetchBitGl?: ShaderBit;
 }

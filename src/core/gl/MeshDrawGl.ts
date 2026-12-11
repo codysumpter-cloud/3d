@@ -5,7 +5,7 @@ import type { Mesh3DBatch } from '../batcher/Mesh3DBatch';
 import type { Mesh3DData } from '../batcher/Mesh3DData';
 import type { PipeDrawOptions } from '../DrawPipe';
 import { meshShaderInputs } from '../MeshPipe';
-import type { MeshPipe, MeshPipeBackend } from '../MeshPipe';
+import type { MeshDraw, MeshPipe } from '../MeshPipe';
 import type { DrawList } from '../render-passes/DrawList';
 import type { RenderPass } from '../render-passes/RenderPass';
 import type { RenderSession } from '../render-passes/RenderSession';
@@ -22,7 +22,7 @@ import { packGlBatchKey } from './shader/packGlBatchKey';
  * The WebGL half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshDrawGl implements MeshPipeBackend {
+export class MeshDrawGl implements MeshDraw {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;
@@ -57,7 +57,7 @@ export class MeshDrawGl implements MeshPipeBackend {
       bind: false,
       plugins: meshPipePluginsGl,
       instanceLayout: batch.instanceStoreBuffer?.layout,
-      materialRowBit: instanceFetchMaterialBitGl,
+      meshFetchBitGl: instanceFetchMaterialBitGl,
     });
   }
 

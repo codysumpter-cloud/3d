@@ -133,7 +133,7 @@ export class Mesh3DBatcherGl {
               bind: false,
               plugins: meshPipePluginsGl,
               instanceLayout: batch.instanceStoreBuffer?.layout,
-              materialRowBit: instanceFetchMaterialBitGl,
+              meshFetchBitGl: instanceFetchMaterialBitGl,
             },
           ).shader;
           currentMaterial = m;

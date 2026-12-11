@@ -43,7 +43,6 @@ import { ShaderDescriptor } from '../../shader/ShaderDescriptor';
 import { NORMAL_MAP } from '../../textures/DefaultTextures';
 import { shadowBitsGl } from '../bits/shadowBitGl';
 import { compileGlslSource } from '../codegen/compileGlslSource';
-import type { CompileGlslSourceOptions } from '../codegen/compileGlslSource';
 import { materialTextureAccessPluginGl } from '../codegen/materialTextureAccessPluginGl';
 import { materialUniformAccessPluginGl } from '../codegen/materialUniformAccessPluginGl';
 import { globalBitGl } from './globalBitGl';
@@ -231,8 +230,8 @@ export class MaterialSystemGl {
     /** Whether the shader reads the material, so a draw binds one */
     bindsMaterial: boolean;
   } {
-    const { inputs, form = 'direct', bind = true, plugins, instanceLayout, materialRowBit } = options;
-    const descriptor = this._buildPassDescriptor(material, pass, view3d, materialRowBit, inputs);
+    const { inputs, form = 'direct', bind = true, plugins, instanceLayout, meshFetchBitGl } = options;
+    const descriptor = this._buildPassDescriptor(material, pass, view3d, meshFetchBitGl, inputs);
 
     if (!plugins) {
       assertNoInstanceReads(pipeBits);
@@ -291,7 +290,6 @@ export class MaterialSystemGl {
     pipePlugins: readonly ShaderCompilerPlugin[] = [],
     instanceLayout?: InstanceDataLayout,
     form: MaterialShaderForm = 'direct',
-    glslOptions: CompileGlslSourceOptions = { useLocations: false },
   ): { shader: Shader; bindsMaterial: boolean } {
     const finalBits: ShaderBit[] = [...pipeBits];
     let key = '';
@@ -335,7 +333,7 @@ export class MaterialSystemGl {
         template: descriptor.template!,
         extraPlugins: [...(readsMaterial ? MATERIAL_PLUGINS[form] : []), ...pipePlugins],
         inputs: { instanceLayout, textureUvSets },
-        ...glslOptions,
+        useLocations: false,
         overrides: descriptor.overrides,
         outputLocations: descriptor.outputLocations,
       });
@@ -363,24 +361,32 @@ export class MaterialSystemGl {
 
   /**
    * The material's descriptor for the pass, as `MaterialSystemGpu._buildPassDescriptor` describes. Bits writing one
-   * slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the
-   * geometry's bits, the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's
-   * `level` then drops the bits above it, apart from the template's own. The pass's shader bits and the entry's
-   * `extraBits` go after, and are never dropped. `materialRowBit` is how a mesh's shader learns its material's row,
-   * which a merged run reads; a pipe's shader binds its material's own row and leaves it out. `inputs` picks the bits
-   * that read the pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own fetch sets that local.
+   * slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the geometry's bits,
+   * the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's `level` then drops
+   * the bits above it, apart from the template's own. The pass's shader bits and the entry's `extraBits` go after, and
+   * are never dropped. `meshFetchBitGl` is the mesh pipe's fetch, `instanceFetchMaterialBitGl`: the model matrix, the
+   * bone and morph indices and the material row. It goes here rather than in the pipe's bits, since a pass's own
+   * template lists `instanceFetchBitGl` itself; another pipe fetches in its own bits and leaves it out. `inputs` picks
+   * the bits that read the pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own fetch sets
+   * that local. Throws for an own shader with no template at no `level`, as the WebGPU twin does
    * @returns The own shader, or `scratchDescriptor`, which the next call overwrites
-   * @internal
    */
-  public _buildPassDescriptor(
+  private _buildPassDescriptor(
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
-    materialRowBit: ShaderBit | undefined,
+    meshFetchBitGl: ShaderBit | undefined,
     inputs?: MaterialShaderInputs,
   ): ShaderDescriptor {
     const ownDescriptor = material._passes[pass.bit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
     if (ownDescriptor?.template) return ownDescriptor;
+    if (ownDescriptor && !pass.level) {
+      throw new Error(
+        `[MaterialSystemGl] The '${pass.name}' pass draws ${material.constructor.name} with a shader that has no ` +
+          "template. Give the pass a `level`, such as 'shape', to draw it with the material's own bits, or " +
+          'give the shader a template of its own.',
+      );
+    }
 
     const fogBit = material.fog ? view3d._fogBit : null;
     const toneBit = view3d._toneMappingBit;
@@ -388,8 +394,8 @@ export class MaterialSystemGl {
     const colorSpaceBit = selectColorSpaceBit(material, toneBit, !!fogBit || vertexColored);
     const materialDescriptor = material.getPrimaryDescriptor(view3d);
 
-    const bitsGl: ShaderBit[] = materialRowBit
-      ? [globalBitGl, layoutBit, materialRowBit, colorSpaceBit]
+    const bitsGl: ShaderBit[] = meshFetchBitGl
+      ? [globalBitGl, layoutBit, meshFetchBitGl, colorSpaceBit]
       : [globalBitGl, layoutBit, colorSpaceBit];
     const templateBitCount = bitsGl.length;
 

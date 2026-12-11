@@ -73,7 +73,7 @@ describe.skipIf(isCI)('WebGPU cascade shadow bundles, which bake the bone pit th
       expect(all, 'two cascade bundles and at least one forward bundle').toBeGreaterThanOrEqual(3);
       expect(await bundlesRecorded(app, () => app.render()), 'a steady frame replays what it recorded').toBe(0);
 
-      const pipeBindGroup = view3d._meshPipe.backend!.bindGroup;
+      const pipeBindGroup = view3d._meshPipe.meshDraw!.bindGroup;
       const staleResource = view3d._meshPipe.bonePit.bufferResource;
       expect(pipeBindGroup.getResource('uBonePitStorage')).toBe(staleResource);
 

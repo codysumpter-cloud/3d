@@ -20,8 +20,7 @@ import { glslOverridesPlugin } from './glslOverridesPlugin';
 import { glslPrecisionPlugin } from './glslPrecisionPlugin';
 import { glslStageSlotsPlugin } from './glslStageSlotsPlugin';
 
-/** @internal */
-export interface CompileGlslSourceOptions {
+interface CompileGlslSourceOptions {
   /**
    * `true` fails to compile once the shader has a varying: GLSL ES 3.00 takes locations only on vertex inputs and
    * fragment outputs

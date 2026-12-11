@@ -99,6 +99,8 @@ function drawGround(options: PipeDrawOptions, session: RenderSession): void {
 }
 ```
 
+The shader reads the material's own row, so each draw draws one material. To draw many materials that share textures in one draw, compile with `{ form: 'merged' }`, register each material with `renderer.material3d.materialStoreBuffer.register` in your `update`, and set `vMaterialIndex = row;` in your fetch from each one's {@link BaseMaterial3D#materialIndex | materialIndex}; see {@link MaterialShaderForm}.
+
 The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.remove(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`:
 
 - {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop your shaders, as above.

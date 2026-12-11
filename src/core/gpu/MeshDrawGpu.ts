@@ -9,7 +9,7 @@ import { cpuSubmissionLimit, resolveCullProducer, transformFrustumToBatch } from
 import { DrawModeBit } from '../DrawPipe';
 import type { PipeDrawOptions } from '../DrawPipe';
 import { meshShaderInputs } from '../MeshPipe';
-import type { MeshPipe, MeshPipeBackend } from '../MeshPipe';
+import type { MeshDraw, MeshPipe } from '../MeshPipe';
 import type { CullResult } from '../render-passes/CullResult';
 import { CullResults } from '../render-passes/CullResults';
 import type { RenderPass } from '../render-passes/RenderPass';
@@ -25,7 +25,7 @@ const NO_OVERRIDES = new ShaderOverrides({});
  * The WebGPU half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshDrawGpu implements MeshPipeBackend {
+export class MeshDrawGpu implements MeshDraw {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;

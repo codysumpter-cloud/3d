@@ -260,7 +260,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         expect(r, 'the red sky draws').toBeGreaterThan(100);
         expect(Math.max(g, b)).toBeLessThan(50);
-        expect(view3d._meshPipe.backend, 'and the mesh pipe still makes nothing').toBeNull();
+        expect(view3d._meshPipe.meshDraw, 'and the mesh pipe still makes nothing').toBeNull();
 
         view3d.destroy({ children: true });
       } finally {
@@ -372,7 +372,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         const mesh3d = (app.renderer as WebGLRenderer | WebGPURenderer).mesh3d as unknown as Record<string, unknown>;
 
-        expect(view3d._meshPipe.backend).toBeNull();
+        expect(view3d._meshPipe.meshDraw).toBeNull();
         expect(
           [mesh3d._morphStoreBuffer, mesh3d._geometryDataStoreBuffer, mesh3d._batcher],
           "and the renderer's mesh stores aren't made",
@@ -381,12 +381,12 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         view3d.root.addChild(greenBall()).destroy();
         await renderFrame(app);
 
-        expect(view3d._meshPipe.backend, 'a mesh that came and went before a frame makes nothing').toBeNull();
+        expect(view3d._meshPipe.meshDraw, 'a mesh that came and went before a frame makes nothing').toBeNull();
 
         view3d.root.addChild(greenBall());
         const pixels = await renderFrame(app);
 
-        expect(view3d._meshPipe.backend).not.toBeNull();
+        expect(view3d._meshPipe.meshDraw).not.toBeNull();
         expect(mesh3d._batcher, "the first mesh makes the renderer's mesh stores").not.toBeNull();
         expect([...pixels.subarray(CENTER, CENTER + 4)]).toEqual(GREEN);
 

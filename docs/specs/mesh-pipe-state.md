@@ -53,15 +53,12 @@ Drawing already lives in pipes. Mesh state does not: the view, the two view pipe
 
 ```ts
 // Container3D
-public get renderPipeId(): string | null; // null: the node draws nothing itself
-public set renderPipeId(value: string | null);
-/** @internal The pipe the view attached the node to */
-public _pipe: DrawPipe | null = null;
+public readonly renderPipeId: string | null = null; // null: the node draws nothing itself
 ```
 
 `Mesh3D` defaults to `'mesh'` and takes `Mesh3DOptions.renderPipeId`. `BatchedMesh3D` is `'mesh'` and takes no option. A plain `Container3D`, a light and a camera are `null`.
 
-Later, on 11 December, `renderPipeId` became a plain `readonly` field. `Container3DOptions.renderPipeId` sets it, `Mesh3D` passes its own option or `'mesh'`, and `BatchedMesh3D` passes `'mesh'`. The setter, the _renderPipeId field behind it and View3D._switchPipe went, with the tests that moved a mesh between pipes.
+The block shows the field as it is now. The plan had a getter and setter, and a _pipe field the view set on attach. On 11 December `renderPipeId` became a plain `readonly` field. `Container3DOptions.renderPipeId` sets it, `Mesh3D` passes its own option or `'mesh'`, and `BatchedMesh3D` passes `'mesh'`. The setter, the _renderPipeId field behind it and View3D._switchPipe went, with the tests that moved a mesh between pipes.
 
 ### `DrawPipe`
 

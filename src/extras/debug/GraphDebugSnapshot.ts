@@ -779,7 +779,7 @@ function captureBatchPass(
   const tailMeshIds = drawn.slice(tailStart).flatMap((mesh) => (mesh ? [mesh.uid] : []));
 
   const webGpu = pass.pipe.renderer.type === RendererType.WEBGPU;
-  const meshDraw = webGpu ? (view._meshPipe.backend as MeshDrawGpu | null) : null;
+  const meshDraw = webGpu ? (view._meshPipe.meshDraw as MeshDrawGpu | null) : null;
   const shaded = shadedDrawOptions(pass);
   const result =
     (shaded && meshDraw?.cullResultFor(shaded.passUid, batch)) ??

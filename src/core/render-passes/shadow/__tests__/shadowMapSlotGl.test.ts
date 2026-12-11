@@ -50,7 +50,7 @@ describe('GL global bind group shadow slot, which only the shadow pass binds, so
 
       app.render();
       expect(group.getResource(shadowMap), 'no light claims a slot, so the pass never runs').toBe(DEPTH_EMPTY.source);
-      expect(view3d._meshPipe.backend!.bindGroup.getResource('uBonePitTexture')).toBe(
+      expect(view3d._meshPipe.meshDraw!.bindGroup.getResource('uBonePitTexture')).toBe(
         view3d._meshPipe.bonePit.texture.source,
       );
 

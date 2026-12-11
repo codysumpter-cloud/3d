@@ -252,7 +252,7 @@ export function cullResultFor(view3d: View3D, pass: object | undefined, batch: M
   const passUid = (pass as ShadedRenderPass | CascadeSlot | undefined)?.uid;
   return passUid === undefined
     ? undefined
-    : (view3d._meshPipe.backend as MeshDrawGpu | null)?.cullResultFor?.(passUid, batch);
+    : (view3d._meshPipe.meshDraw as MeshDrawGpu | null)?.cullResultFor?.(passUid, batch);
 }
 
 /**

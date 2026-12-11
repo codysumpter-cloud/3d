@@ -361,7 +361,9 @@ export class MaterialSystemGpu {
    * pass's outputs. The same bit declares its attributes, and its own values in a bind group
    * named `pipe`.
    *
-   * A material whose bits read instance data throws here, since only the mesh pipe reads it.
+   * A material whose bits read instance data throws here, since only the mesh pipe reads it. So
+   * does a pass that draws the material with a shader of its own that has no template, unless the
+   * pass has a `level`.
    *
    * It compiles on every call, so call it on a pass's first draw and keep the shader. Compile
    * again after your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged},
@@ -488,11 +490,10 @@ export class MaterialSystemGpu {
   /**
    * Lists the pipe's bits first, which bring its stores, its fetch and, for a mesh, its position, morph and skinning,
    * then the descriptor's. Every bit added here joins the key. A shader whose bits read the material gets its layout
-   * bit. The bit's name and the form join the key, so the
-   * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
-   * defaults, and don't join the key: the mesh pipe's instance reader, the only one, changes nothing for bits that read
-   * no instance data, and a shader whose bits do keys on the layout. Names the program by the key, so the browser's
-   * warning about the failed pipeline lists the bits
+   * bit. The bit's name and the form join the key, so the material is checked only when the shader compiles. The pipe's
+   * plugins run after the material's and before the defaults, and don't join the key: the mesh pipe's instance reader,
+   * the only one, changes nothing for bits that read no instance data, and a shader whose bits do keys on the layout.
+   * Names the program by the key, so the browser's warning about the failed pipeline lists the bits
    * @internal
    */
   public compileShader(
@@ -580,11 +581,10 @@ export class MaterialSystemGpu {
    * output bits. A pass's `level` then drops the bits above it, apart from the template's own. The pass's shader
    * bits and the entry's `extraBits` go after, and are never dropped. `inputs` picks the bits that read
    * the drawing pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own vertex
-   * stage sets that local
+   * stage sets that local. Throws for an own shader with no template at no `level`, the one case it can't build
    * @returns The own shader, or `scratchDescriptor`, which the next call overwrites
-   * @internal
    */
-  public _buildPassDescriptor(
+  private _buildPassDescriptor(
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
@@ -592,6 +592,13 @@ export class MaterialSystemGpu {
   ): ShaderDescriptor {
     const ownDescriptor = material._passes[pass.bit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
     if (ownDescriptor?.template) return ownDescriptor;
+    if (ownDescriptor && !pass.level) {
+      throw new Error(
+        `[MaterialSystemGpu] The '${pass.name}' pass draws ${material.constructor.name} with a shader that has no ` +
+          "template. Give the pass a `level`, such as 'shape', to draw it with the material's own bits, or " +
+          'give the shader a template of its own.',
+      );
+    }
 
     const fogBit = material.fog ? view3d._fogBit : null;
     const toneBit = view3d._toneMappingBit;

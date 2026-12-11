@@ -34,9 +34,9 @@ const meshPipeBitGl: ShaderBit = {
 };
 
 /**
- * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first, for one mesh: its stores, then the mesh's
- * position, morph and skinning bits, as `meshPipeBitsGpu` says. The fetch comes from `instanceFetchMaterialBitGl`,
- * which `_buildPassDescriptor` lists
+ * The bits the mesh pipe passes to `material3d.compilePassShader`, listed first, for one mesh: its stores, then the
+ * mesh's position, morph and skinning bits, as `meshPipeBitsGpu` says. The fetch is `instanceFetchMaterialBitGl`,
+ * which the mesh pipe passes as `meshFetchBitGl`
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
@@ -52,7 +52,7 @@ export function meshPipeBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
 }
 
 /**
- * What the mesh pipe gives `MaterialSystemGl.compileShader` to run before the default plugins: the instance reader,
+ * The plugins the mesh pipe passes to `material3d.compilePassShader`, run before the defaults: the instance reader,
  * which only a `BatchedMesh3D` slot's instance data feeds
  * @internal
  */

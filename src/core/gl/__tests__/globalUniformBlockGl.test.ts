@@ -126,7 +126,7 @@ describe('WebGL global uniform block', () => {
       const renderer = app.renderer;
       const gl = renderer.gl;
       const { globalUniformGroup, globalBindGroup } = getGlobalGlData(view3d, renderer);
-      const pipeBindGroup = view3d._meshPipe.backend!.bindGroup;
+      const pipeBindGroup = view3d._meshPipe.meshDraw!.bindGroup;
       const { batchTransform } = renderer.mesh3d.batcher;
 
       expectSlots(globalBindGroup, GLOBAL_SLOTS, { global: globalUniformGroup });

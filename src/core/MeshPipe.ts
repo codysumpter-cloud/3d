@@ -64,7 +64,7 @@ export function meshShaderInputs(mesh: Mesh3DData): MaterialShaderInputs {
  * first `MeshPipe.update` with something to draw, and freed by `MeshPipe.unload`
  * @internal
  */
-export interface MeshPipeBackend {
+export interface MeshDraw {
   /** The mesh stores, bound at `PIPE_GROUP`; `bindBatchStorage` points three of its slots at each batch */
   readonly bindGroup: BindGroup;
 
@@ -72,7 +72,7 @@ export interface MeshPipeBackend {
   computeBatchKey(item: Mesh3DData, bit: number): number;
 
   /**
-   * Compiles the mesh's shader for a pass through `renderer.material3d.compilePassShader`, with this backend's mesh
+   * Compiles the mesh's shader for a pass through `renderer.material3d.compilePassShader`, with this mesh draw's mesh
    * bits. `MeshPipe` decides when, and writes the result into the mesh's entry for the pass
    */
   compilePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass): { shader: Shader; bindsMaterial: boolean };
@@ -99,7 +99,7 @@ let shaderVersionCount = 0;
  * A view's meshes, and the pipe that draws them
  *
  * This half is made with the view and needs no renderer: the batches, the mesh lists, the bone pit, what attaches to
- * them and the mesh half of the frame's update. Its backend, made by the first update with something to draw, draws.
+ * them and the mesh half of the frame's update. Its mesh draw, made by the first update with something to draw, draws.
  * @internal
  */
 export class MeshPipe implements DrawPipe {
@@ -144,7 +144,7 @@ export class MeshPipe implements DrawPipe {
   public batchesDirtyId = 0;
 
   /** The half that draws, from the first update with a mesh or a batch until `unload` */
-  public backend: MeshPipeBackend | null = null;
+  public meshDraw: MeshDraw | null = null;
 
   /**
    * Takes a new value when a view setting that picks a shader bit changes; unique across views, so a mesh's pass
@@ -155,7 +155,7 @@ export class MeshPipe implements DrawPipe {
   private _lastBonePitBufferVersion = 0;
 
   /**
-   * A watermark of its own, apart from the backend's: with one shared watermark, whichever check read it first would
+   * A watermark of its own, apart from the mesh draw's: with one shared watermark, whichever check read it first would
    * hide the change from the other
    */
   private _lastAtlasBufferVersion = 0;
@@ -237,14 +237,14 @@ export class MeshPipe implements DrawPipe {
   }
 
   /**
-   * The mesh half of the frame's update, then the backend's. Bones and morphs settle before the batch walks, since
+   * The mesh half of the frame's update, then the mesh draw's. Bones and morphs settle before the batch walks, since
    * store rows copy their offsets, and `Mesh3DBatch.applyEdits` runs last, once every joining item has its keys.
    *
-   * The first update with a mesh or a batch makes the backend, so a view with none makes neither it nor the renderer's
+   * The first update with a mesh or a batch makes the mesh draw, so a view with none makes neither it nor the renderer's
    * mesh stores. Until then the queue can hold only nodes that left, which it drops.
    */
   public update(session: RenderSession): void {
-    if (!this.backend) {
+    if (!this.meshDraw) {
       if (this._holdsNothing()) {
         const queue = this.renderablesToUpdate;
         clearList(queue.list, queue.index);
@@ -252,15 +252,15 @@ export class MeshPipe implements DrawPipe {
 
         return;
       }
-      this.backend = session.renderer.mesh3d.createMeshDraw(this);
+      this.meshDraw = session.renderer.mesh3d.createMeshDraw(this);
     }
-    const backend = this.backend;
+    const meshDraw = this.meshDraw;
 
     this._refillBonePit();
     session.renderer.mesh3d.morphStoreBuffer.sync(this.morphedMeshes.items);
 
-    this._updateSceneBatch(session.renderer, backend);
-    this._updateUserBatches(session.renderer, backend);
+    this._updateSceneBatch(session.renderer, meshDraw);
+    this._updateUserBatches(session.renderer, meshDraw);
 
     this._restampMorphedGeometry(session.renderer.mesh3d);
     this._invalidateGrownStores();
@@ -268,19 +268,19 @@ export class MeshPipe implements DrawPipe {
     const batches = this.batches;
     for (let b = 0; b < batches.length; b++) batches[b].applyEdits();
 
-    backend.update();
+    meshDraw.update();
   }
 
   public prepare(options: PipeDrawOptions, session: RenderSession): void {
-    this.backend?.prepare?.(options, session);
+    this.meshDraw?.prepare?.(options, session);
   }
 
   public draw(options: PipeDrawOptions, session: RenderSession): void {
-    this.backend?.draw(options, session);
+    this.meshDraw?.draw(options, session);
   }
 
   public releasePass(passUid: number): void {
-    this.backend?.releasePass?.(passUid);
+    this.meshDraw?.releasePass?.(passUid);
   }
 
   public hasDraws(passBit: number): boolean {
@@ -371,14 +371,14 @@ export class MeshPipe implements DrawPipe {
     }
   }
 
-  /** Frees the batches' GPU state, the backend and the bone pit's buffers, which the next render makes again */
+  /** Frees the batches' GPU state, the mesh draw and the bone pit's buffers, which the next render makes again */
   public unload(): void {
     const batches = this.batches;
 
     for (let b = 0; b < batches.length; b++) batches[b].unload();
 
-    this.backend?.destroy();
-    this.backend = null;
+    this.meshDraw?.destroy();
+    this.meshDraw = null;
     this.bonePit.unload();
   }
 
@@ -427,7 +427,7 @@ export class MeshPipe implements DrawPipe {
    * Drains the mesh update queue, keeping meshes queued during the drain for next frame. A geometry is packed before its
    * row is staged, since the row bakes the atlas `baseVertex`
    */
-  private _updateSceneBatch(renderer: WebGLRenderer | WebGPURenderer, backend: MeshPipeBackend): void {
+  private _updateSceneBatch(renderer: WebGLRenderer | WebGPURenderer, meshDraw: MeshDraw): void {
     const view3d = this.view3d;
     const sceneBatch = this.sceneBatch;
     const mesh3d = renderer.mesh3d;
@@ -475,8 +475,8 @@ export class MeshPipe implements DrawPipe {
           const pass = view3d.passByBit[bit];
           bits ^= bit;
           if (!pass) continue;
-          this._ensurePassShader(renderable, sceneBatch, pass, backend);
-          this._rekeyInPass(pass, renderable, sceneBatch, rebuildsLists, backend);
+          this._ensurePassShader(renderable, sceneBatch, pass, meshDraw);
+          this._rekeyInPass(pass, renderable, sceneBatch, rebuildsLists, meshDraw);
         }
       }
 
@@ -498,7 +498,7 @@ export class MeshPipe implements DrawPipe {
    * Skips a slot in no pass, which `Mesh3DBatch.setPassesAt` re-queues when it joins one; packs each geometry before
    * staging its row, as `_updateSceneBatch` does
    */
-  private _updateUserBatches(renderer: WebGLRenderer | WebGPURenderer, backend: MeshPipeBackend): void {
+  private _updateUserBatches(renderer: WebGLRenderer | WebGPURenderer, meshDraw: MeshDraw): void {
     const view3d = this.view3d;
     const mesh3d = renderer.mesh3d;
     const geomStore = mesh3d.geometryDataStoreBuffer;
@@ -540,8 +540,8 @@ export class MeshPipe implements DrawPipe {
           const pass = view3d.passByBit[bit];
           bits ^= bit;
           if (!pass) continue;
-          this._ensurePassShader(item, batch, pass, backend);
-          this._rekeyInPass(pass, item, batch, rebuildsLists, backend);
+          this._ensurePassShader(item, batch, pass, meshDraw);
+          this._rekeyInPass(pass, item, batch, rebuildsLists, meshDraw);
         }
       }
       batch._dirtyCount = 0;
@@ -566,17 +566,16 @@ export class MeshPipe implements DrawPipe {
 
   /**
    * Writes the mesh's shader, state and topology for `pass` into its pass entry, in place, since other code holds the
-   * entry. A fresh entry only takes the state and topology; a stale or missing one has the backend compile again,
+   * entry. A fresh entry only takes the state and topology; a stale or missing one has the mesh draw compile again,
    * which drops the merged shader
    */
-  private _ensurePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass, backend: MeshPipeBackend): void {
+  private _ensurePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass, meshDraw: MeshDraw): void {
     const bit = pass.bit;
     const material = mesh.material;
     const materialEntry = material._passes[bit];
     const ownDescriptor =
       (materialEntry && materialEntry.shaderDescriptor) || (pass.descriptor && pass.descriptor.shaderDescriptor);
-    const level = pass.level;
-    const drawsAsPass = !!level || !!ownDescriptor;
+    const drawsAsPass = !!pass.level || !!ownDescriptor;
 
     if (!drawsAsPass && bit !== (material._passBit & RenderPassBit.MATERIAL_PASS_MASK)) return;
 
@@ -597,15 +596,7 @@ export class MeshPipe implements DrawPipe {
       return;
     }
 
-    if (ownDescriptor && !level && !ownDescriptor.template) {
-      throw new Error(
-        `[MeshPipe] The '${pass.name}' pass draws ${material.constructor.name} with a shader that has no ` +
-          "template. Give the pass a `level`, such as 'shape', to draw it with the material's own bits, or " +
-          'give the shader a template of its own.',
-      );
-    }
-
-    const { shader, bindsMaterial } = backend.compilePassShader(mesh, batch, pass);
+    const { shader, bindsMaterial } = meshDraw.compilePassShader(mesh, batch, pass);
 
     if (cache) {
       cache.shader = shader;
@@ -631,7 +622,7 @@ export class MeshPipe implements DrawPipe {
     item: Mesh3DData,
     batch: Mesh3DBatch,
     rebuildsLists: boolean,
-    backend: MeshPipeBackend,
+    meshDraw: MeshDraw,
   ): void {
     const bit = pass.bit;
     const list = batch.drawLists[bit];
@@ -645,11 +636,11 @@ export class MeshPipe implements DrawPipe {
 
     const cache = item._passCache[bit];
     if (!cache) return;
-    updateMesh3DKeys(item, cache, backend.computeBatchKey(item, bit));
+    updateMesh3DKeys(item, cache, meshDraw.computeBatchKey(item, bit));
     if (pass._updatesViewKey) list.view.updateKey(item.uid, item._sortKey);
   }
 
-  /** Covers the pipe's own stores; the backend's `update` covers the renderer's, and the view pipe the material store */
+  /** Covers the pipe's own stores; the mesh draw's `update` covers the renderer's, and the view pipe the material store */
   private _invalidateGrownStores(): void {
     for (let b = 0; b < this.batches.length; b++) {
       const batch = this.batches[b];

@@ -192,7 +192,7 @@ const pipeGroupOf = new WeakMap<View3DGlobalData, BindGroup>();
 function globalData(view3d: View3D, uid: number): View3DGlobalData {
   const data: View3DGlobalData | null = view3d._gpuData[uid] ?? null;
   expect(data).not.toBeNull();
-  pipeGroupOf.set(data, view3d._meshPipe.backend!.bindGroup);
+  pipeGroupOf.set(data, view3d._meshPipe.meshDraw!.bindGroup);
   return data;
 }
 
@@ -266,7 +266,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       const opaque = view3d._meshPipe.sceneBatch.drawLists[RenderPassBit.OPAQUE];
       expect(opaque.commandList.count).toBe(0);
       expect(
-        view3d._meshPipe.backend,
+        view3d._meshPipe.meshDraw,
         'the mesh pipe let go of the half that draws, and with it every WebGPU cull result and bundle',
       ).toBeNull();
       expect(shadowPass(view3d)._renderTarget).toBeNull();
