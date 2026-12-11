@@ -415,6 +415,7 @@ Written on 7 December as `src/__docs__/concepts/pipes.md`, with grass as the wor
 
 - [ ] A guide in `src/__docs__/concepts` on pipes, bits and the render graph, with grass as the worked example
 - [ ] Point it at the benchy skill for the pixel check and the perf check
+- [ ] Point the agent skill, `skills/pixijs-3d`, at pipes. Today it names neither `GrassPipe` nor `DrawPipe`, and shows only a sway bit on a `Mesh3D`. Add a short reference: `GrassPipe` for a field of many blades, a sway bit for a few plants. For a pipe of your own, such as other grass, read and copy `dist/extras/grass/` and the pipes guide, `src/__docs__/concepts/pipes.md`
 
 ### 4e: a minimal compute hook
 
@@ -452,6 +453,7 @@ Once we're happy with the design, one optimisation pass goes over everything.
 - [ ] Temporal targets
 - [ ] An id mode bit, for picking and a visibility buffer
 - [ ] Loader support for `EXT_mesh_gpu_instancing`
+- [ ] World-scale grass. Not planned; it can be built on today's public API when someone needs it. `GrassPipe` stores every blade, 16 bytes each, so 1 km² at the default density of 30 is about 480 MB, on one flat square. Instead, make each blade on the GPU from a hash of its cell, in tiles that follow the camera, with no stored blade buffer. Add a heightmap and a density map, fewer bands far away, and cards at long range. Only the blade source changes: `grassField` and the start of the cull shader. `GrassPipe`, the two drawers and the cull state stay
 
 Follow-ups this spec adds:
 
