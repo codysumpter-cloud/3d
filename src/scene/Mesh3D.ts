@@ -465,7 +465,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
    * Puts the mesh in the mesh pipe's update queue for the next render, once
    * @internal
    */
-  public _queueRenderableUpdate(): void {
+  public _queueMeshUpdate(): void {
     const queue = this._updateQueue;
     if (this.didRenderableUpdate || !queue) return;
     this.didRenderableUpdate = true;
@@ -475,13 +475,13 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
   /** @internal */
   public _markBatchDirty(): void {
     this._batchDirty = true;
-    this._queueRenderableUpdate();
+    this._queueMeshUpdate();
   }
 
   /** @internal */
   public _markStoreDirty(): void {
     this._storeDirty = true;
-    this._queueRenderableUpdate();
+    this._queueMeshUpdate();
   }
 
   /** @ignore */
@@ -491,7 +491,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
 
   /** @ignore */
   public onMaterialPassesChanged(): void {
-    this._queueRenderableUpdate();
+    this._queueMeshUpdate();
   }
 
   /** @ignore */
@@ -568,7 +568,7 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     if (this._disabledPassBits & bit) return;
     this._enabledPassBits &= ~bit;
     this._disabledPassBits |= bit;
-    this._queueRenderableUpdate();
+    this._queueMeshUpdate();
   }
 
   /**
