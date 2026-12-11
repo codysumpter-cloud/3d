@@ -17,7 +17,6 @@ import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
 import { MeshPipeGpu } from './MeshPipeGpu';
-import { MeshPipeSharedGpu } from './MeshPipeSharedGpu';
 import { getGlobalGpuData } from './shader/globalBitGpu';
 import { ShadowRenderPassGpu } from './ShadowRenderPassGpu';
 
@@ -57,9 +56,6 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   /** Made in `contextChange`, since its alignment comes from device limits that don't exist yet here */
   public materialStoreBuffer!: MaterialDataStoreBuffer;
 
-  /** What every view's mesh pipe on this renderer shares; made with the first one */
-  public meshShared: MeshPipeSharedGpu | null = null;
-
   private readonly _managedViews: View3DGCRegistry;
 
   private _destroyed = false;
@@ -88,7 +84,7 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   }
 
   public createMeshPipe(meshPipe: MeshPipe): MeshPipeGpu {
-    return new MeshPipeGpu(meshPipe, this.renderer, (this.meshShared ??= new MeshPipeSharedGpu()));
+    return new MeshPipeGpu(meshPipe, this.renderer);
   }
 
   /** Casts, since pixi's encoder reads only the rect's four numbers */
@@ -298,8 +294,6 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     this.renderer.runners.contextChange.remove(this);
     this.materialStoreBuffer.destroy();
     (this.materialStoreBuffer as MaterialDataStoreBuffer | null) = null;
-    this.meshShared?.destroy();
-    this.meshShared = null;
 
     this._depthClearShader?.destroy();
     this._depthClearShader = null;

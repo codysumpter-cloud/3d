@@ -17,7 +17,6 @@ import { instanceFetchMaterialBitGl } from '../shader/bits/instanceFetchBitGl';
 import type { MaterialShaderForm } from '../shader/bits/materialBindingsBit';
 import type { ShaderDescriptor } from '../shader/ShaderDescriptor';
 import { UINT_EMPTY } from '../textures/DefaultTextures';
-import type { MeshPipeSharedGl } from './MeshPipeSharedGl';
 import {
   createMeshPipeBindGroupGl,
   meshPipeBitsGl,
@@ -33,8 +32,6 @@ import { packGlBatchKey } from './shader/packGlBatchKey';
 export class MeshPipeGl implements MeshPipeBackend {
   public readonly bindGroup: BindGroup;
 
-  public readonly shared: MeshPipeSharedGl;
-
   private readonly _meshPipe: MeshPipe;
   private readonly _view3d: View3D;
   private readonly _renderer: WebGLRenderer;
@@ -43,12 +40,11 @@ export class MeshPipeGl implements MeshPipeBackend {
   private _lastAtlasBufferVersion = -1;
   private _lastMorphStoreBufferVersion = -1;
 
-  constructor(meshPipe: MeshPipe, renderer: WebGLRenderer, shared: MeshPipeSharedGl) {
+  constructor(meshPipe: MeshPipe, renderer: WebGLRenderer) {
     this._meshPipe = meshPipe;
     this._view3d = meshPipe.view3d;
     this._renderer = renderer;
-    this.shared = shared;
-    this.bindGroup = createMeshPipeBindGroupGl(shared.batcher);
+    this.bindGroup = createMeshPipeBindGroupGl(renderer.mesh3d.batcher);
   }
 
   /** The shader, state and topology of the mesh's entry for the pass, packed: the batcher splits its runs on it */
@@ -107,7 +103,7 @@ export class MeshPipeGl implements MeshPipeBackend {
    * re-binds its texture every frame, as it does the bone pit's
    */
   public update(): void {
-    const { atlasPool, geometryDataStoreBuffer: geometryStore, morphStoreBuffer: morphStore } = this.shared;
+    const { atlasPool, geometryDataStoreBuffer: geometryStore, morphStoreBuffer: morphStore } = this._renderer.mesh3d;
     atlasPool.update();
     geometryStore.update();
 
@@ -130,7 +126,7 @@ export class MeshPipeGl implements MeshPipeBackend {
   public draw(draw: PipeDrawOptions, session: RenderSession): void {
     const view3d = this._view3d;
     const renderer = this._renderer;
-    const batcher = this.shared.batcher;
+    const batcher = this._renderer.mesh3d.batcher;
     const { passBit, cameraData, cullFrustum } = draw;
     const sortByDistance = draw.sort === 'distance';
     const pipeBindGroup = this.bindGroup;

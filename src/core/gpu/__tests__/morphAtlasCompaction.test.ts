@@ -63,7 +63,7 @@ describe('morph geometry rows across an atlas compaction, which moves baseVertex
       expect(alloc.atlas).toBe(filler._geometryAtlasAllocation!.atlas);
       expect(alloc.baseVertex).toBe(VERTS);
 
-      const geomStore = getPipe(app).meshShared!.geometryDataStoreBuffer;
+      const geomStore = getPipe(app).renderer.mesh3d.geometryDataStoreBuffer;
       const rowBase = geometry._geometryDataIndex * GEOMETRY_DATA_STRIDE;
       expect(geomStore.u32Data[rowBase + BASE_VERTEX_LANE]).toBe(VERTS);
 

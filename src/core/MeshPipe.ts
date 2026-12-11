@@ -1,7 +1,6 @@
 import { clearList } from 'pixi.js';
 import type { BindGroup, Shader } from 'pixi.js';
 
-import type { GeometryAtlasPool } from '../geometry/GeometryAtlasPool';
 import { Box } from '../math/shapes/Box';
 import { Sphere } from '../math/shapes/Sphere';
 import type { BatchedMesh3D } from '../scene/BatchedMesh3D';
@@ -14,12 +13,12 @@ import { MeshPassCache } from './batcher/Mesh3DData';
 import type { Mesh3DData } from './batcher/Mesh3DData';
 import { updateMesh3DKeys } from './batcher/updateMesh3DKeys';
 import { BonePit } from './buffers/BonePit';
-import type { GeometryDataStoreBuffer } from './buffers/GeometryDataStoreBuffer';
 import { MESH3D_LANE_GEOMETRY, MESH3D_LANE_MATERIAL, MESH3D_STORE_STRIDE } from './buffers/Mesh3DDataStoreBuffer';
-import type { MorphStoreBuffer } from './buffers/MorphStoreBuffer';
 import { DrawModeBit } from './DrawPipe';
 import type { DrawPipe, PipeDrawOptions } from './DrawPipe';
+import type { MeshSystemGl } from './gl/MeshSystemGl';
 import type { View3DPipeGl } from './gl/View3DPipeGl';
+import type { MeshSystemGpu } from './gpu/MeshSystemGpu';
 import type { View3DPipeGpu } from './gpu/View3DPipeGpu';
 import { RenderPassBit } from './render-passes/RenderPass';
 import type { RenderPass } from './render-passes/RenderPass';
@@ -64,17 +63,6 @@ export function meshShaderInputs(mesh: Mesh3DData): MaterialShaderInputs {
 }
 
 /**
- * The stores every view's mesh pipe on one renderer shares, which the mesh update writes: `MeshPipeSharedGpu` or
- * `MeshPipeSharedGl`
- * @internal
- */
-export interface MeshPipeShared {
-  readonly atlasPool: GeometryAtlasPool;
-  readonly geometryDataStoreBuffer: GeometryDataStoreBuffer;
-  readonly morphStoreBuffer: MorphStoreBuffer;
-}
-
-/**
  * The half of the mesh pipe that draws, `MeshPipeGpu` or `MeshPipeGl`: made by the renderer's view pipe at the first
  * `MeshPipe.update` with something to draw, and freed by `MeshPipe.unload`
  * @internal
@@ -82,9 +70,6 @@ export interface MeshPipeShared {
 export interface MeshPipeBackend {
   /** The mesh stores, bound at `PIPE_GROUP`; `bindBatchStorage` points three of its slots at each batch */
   readonly bindGroup: BindGroup;
-
-  /** The stores this renderer's mesh pipes share; `update` uploads them */
-  readonly shared: MeshPipeShared;
 
   /** The key the batcher splits its runs on, from the mesh's entry for the pass; the entry must exist */
   computeBatchKey(item: Mesh3DData, bit: number): number;
@@ -101,7 +86,7 @@ export interface MeshPipeBackend {
   ): { shader: Shader; bindsMaterial: boolean };
 
   /**
-   * Uploads the shared stores, rebuilds the pipe's draw data when one was reallocated, and re-binds the stores; runs
+   * Uploads the renderer's stores, rebuilds the pipe's draw data when one was reallocated, and re-binds the stores; runs
    * after the mesh update has written them
    */
   update(): void;
@@ -264,7 +249,7 @@ export class MeshPipe implements DrawPipe {
    * store rows copy their offsets, and `Mesh3DBatch.applyEdits` runs last, once every joining item has its keys.
    *
    * The first update with a mesh or a batch makes the backend, so a view with none makes neither it nor the renderer's
-   * shared mesh stores. Until then the queue can hold only nodes that left, which it drops.
+   * mesh stores. Until then the queue can hold only nodes that left, which it drops.
    */
   public update(session: RenderSession): void {
     const viewPipe = session.renderer.renderPipes.view3d;
@@ -282,12 +267,12 @@ export class MeshPipe implements DrawPipe {
     const backend = this.backend;
 
     this._refillBonePit();
-    backend.shared.morphStoreBuffer.sync(this.morphedMeshes.items);
+    session.renderer.mesh3d.morphStoreBuffer.sync(this.morphedMeshes.items);
 
     this._updateSceneBatch(viewPipe, backend);
     this._updateUserBatches(viewPipe, backend);
 
-    this._restampMorphedGeometry(backend.shared);
+    this._restampMorphedGeometry(session.renderer.mesh3d);
     this._invalidateGrownStores();
 
     const batches = this.batches;
@@ -455,8 +440,8 @@ export class MeshPipe implements DrawPipe {
   private _updateSceneBatch(pipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
     const sceneBatch = this.sceneBatch;
-    const shared = backend.shared;
-    const geomStore = shared.geometryDataStoreBuffer;
+    const mesh3d = pipe.renderer.mesh3d;
+    const geomStore = mesh3d.geometryDataStoreBuffer;
     const queue = this.renderablesToUpdate;
     const queued = queue.list;
     const queuedCount = queue.index;
@@ -490,7 +475,7 @@ export class MeshPipe implements DrawPipe {
         pipe.materialStoreBuffer.register(material);
 
         if (!geometry.dynamic) {
-          geometry._geometryAtlasAllocation = shared.atlasPool.allocate(geometry);
+          geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(geometry);
         }
         geomStore.set(geometry);
 
@@ -525,8 +510,8 @@ export class MeshPipe implements DrawPipe {
    */
   private _updateUserBatches(pipe: View3DPipeGpu | View3DPipeGl, backend: MeshPipeBackend): void {
     const view3d = this.view3d;
-    const shared = backend.shared;
-    const geomStore = shared.geometryDataStoreBuffer;
+    const mesh3d = pipe.renderer.mesh3d;
+    const geomStore = mesh3d.geometryDataStoreBuffer;
     for (let b = 1; b < this.batches.length; b++) {
       const batch = this.batches[b];
       const dirtyIndices = batch._dirtyIndices!;
@@ -549,7 +534,7 @@ export class MeshPipe implements DrawPipe {
         pipe.materialStoreBuffer.register(material);
 
         if (!item.geometry.dynamic) {
-          item.geometry._geometryAtlasAllocation = shared.atlasPool.allocate(item.geometry);
+          item.geometry._geometryAtlasAllocation = mesh3d.atlasPool.allocate(item.geometry);
         }
         geomStore.set(item.geometry);
 
@@ -579,9 +564,9 @@ export class MeshPipe implements DrawPipe {
    * Morphed geometry rows bake the atlas `baseVertex`, which growth and compaction move without dirtying a mesh; runs
    * after the batch walks, so this frame's allocations are in place
    */
-  private _restampMorphedGeometry(shared: MeshPipeShared): void {
-    const geomStore = shared.geometryDataStoreBuffer;
-    const atlasBufferVersion = shared.atlasPool.bufferVersion;
+  private _restampMorphedGeometry(mesh3d: MeshSystemGpu | MeshSystemGl): void {
+    const geomStore = mesh3d.geometryDataStoreBuffer;
+    const atlasBufferVersion = mesh3d.atlasPool.bufferVersion;
     if (this._lastAtlasBufferVersion !== atlasBufferVersion) {
       this._lastAtlasBufferVersion = atlasBufferVersion;
       const morphedMeshes = this.morphedMeshes.items;
@@ -674,7 +659,7 @@ export class MeshPipe implements DrawPipe {
     if (pass._updatesViewKey) list.view.updateKey(item.uid, item._sortKey);
   }
 
-  /** Covers the pipe's own stores; the backend's `update` covers the shared ones, and the view pipe the material store */
+  /** Covers the pipe's own stores; the backend's `update` covers the renderer's, and the view pipe the material store */
   private _invalidateGrownStores(): void {
     for (let b = 0; b < this.batches.length; b++) {
       const batch = this.batches[b];

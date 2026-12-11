@@ -45,7 +45,7 @@ Drawing already lives in pipes. Mesh state does not: the view, the two view pipe
 
 **`MeshPipe`** keeps the dense `meshes` list, moved as it is, beside `meshSlots`. It keeps the bone pit and both watermarks. Its backend keeps the cull results and the watermarks for the mesh stores, and uploads those stores.
 
-**One object per renderer** holds what every view's mesh pipe shares: the batcher, the atlas pool, the geometry store and the morph store. I call it MeshPipeSharedGpu and MeshPipeSharedGl. The view pipe makes it the first time `createMeshPipe` runs and destroys it after its views unload. The view pipe never reads inside it. The material store stays on the view pipe, and its growth still rebuilds every pipe.
+**One object per renderer** holds what every view's mesh pipe shares: the batcher, the atlas pool, the geometry store and the morph store. I call it MeshPipeSharedGpu and MeshPipeSharedGl. The view pipe makes it the first time `createMeshPipe` runs and destroys it after its views unload. The view pipe never reads inside it. The material store stays on the view pipe, and its growth still rebuilds every pipe. Later the object became a renderer system, `renderer.mesh3d` (`MeshSystemGpu` and `MeshSystemGl`), which makes each piece the first time a mesh pipe reads it and frees them with the renderer, so the view pipe holds none of it.
 
 **`MeshPipe` makes its backend late.** `init` keeps the renderer. The first `update` with something attached makes the backend. A view with only grass makes neither the backend nor the shared object.
 

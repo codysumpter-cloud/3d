@@ -57,7 +57,7 @@ describe('morph live weight updates (WebGL)', () => {
       app.render();
 
       const pipe = app.renderer.renderPipes.view3d;
-      const store = pipe.meshShared!.morphStoreBuffer;
+      const store = pipe.renderer.mesh3d.morphStoreBuffer;
       expect(store.data[mesh._morph!._weightIndex], 'the store took the new weight').toBe(1);
 
       const morphed = readCenter(app);

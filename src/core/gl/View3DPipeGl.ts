@@ -16,7 +16,6 @@ import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
 import { MeshPipeGl } from './MeshPipeGl';
-import { MeshPipeSharedGl } from './MeshPipeSharedGl';
 import { getGlobalGlData } from './shader/globalBitGl';
 import { ShadowRenderPassGl } from './ShadowRenderPassGl';
 
@@ -55,9 +54,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   /** Made in `contextChange`, once the limits system has read `minUniformBufferOffsetAlignment` */
   public materialStoreBuffer!: MaterialDataStoreBuffer;
 
-  /** What every view's mesh pipe on this renderer shares; made with the first one */
-  public meshShared: MeshPipeSharedGl | null = null;
-
   private readonly _managedViews: View3DGCRegistry;
 
   constructor(renderer: WebGLRenderer) {
@@ -79,7 +75,7 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   }
 
   public createMeshPipe(meshPipe: MeshPipe): MeshPipeGl {
-    return new MeshPipeGl(meshPipe, this.renderer, (this.meshShared ??= new MeshPipeSharedGl()));
+    return new MeshPipeGl(meshPipe, this.renderer);
   }
 
   /** Sets `gl.viewport` directly: pixi sets it only when a target binds, and rebinding would restart the pass */
@@ -256,8 +252,6 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     this.renderer.runners.contextChange.remove(this);
     this.materialStoreBuffer.destroy();
     (this.materialStoreBuffer as MaterialDataStoreBuffer | null) = null;
-    this.meshShared?.destroy();
-    this.meshShared = null;
 
     this._depthClearState = null;
   }
