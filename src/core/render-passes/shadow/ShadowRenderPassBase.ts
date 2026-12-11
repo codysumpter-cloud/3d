@@ -154,7 +154,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   }
 
   /**
-   * Start-of-frame bookkeeping; the lighting system calls it every frame, even when the pass is
+   * Start-of-frame bookkeeping; `prepareLights` calls it every frame, even when the pass is
    * skipped, and nothing is bound yet, so a new `shadowQuality` can free the map here
    */
   public beginFrame(view3d: View3D): void {
@@ -440,7 +440,7 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
 
   /**
    * Claims a light's shadow slots, fits it, and adds its slots to the view's shadow list; the
-   * lighting systems' one entry point, so they never track shadow state
+   * one entry point for `prepareLights`, so it never tracks shadow state
    */
   public prepareShadow(light: Light, view3d: View3D): void {
     const list = view3d._shadowDataList;

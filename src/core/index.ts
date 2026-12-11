@@ -43,6 +43,7 @@ export * from './lightLimits';
 export * from './LightTiles';
 export * from './MeshPipe';
 export * from './prepareCamera';
+export * from './prepareLights';
 export * from './render-graph/assertColorAttachmentLimits';
 export * from './render-graph/frameToPhysicalViewport';
 export * from './render-graph/GraphRenderPass';

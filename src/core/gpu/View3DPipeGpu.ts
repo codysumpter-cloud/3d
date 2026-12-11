@@ -7,6 +7,7 @@ import type { ToneMapping, View3D } from '../../scene/View3D';
 import { fullscreenTriangleGeometry } from '../fullscreenTriangleGeometry';
 import { generateBrdfLut } from '../ibl/generateBrdfLut';
 import { generateIblSpecialCubemap } from '../ibl/generateIblSpecialCubemap';
+import { prepareLights } from '../prepareLights';
 import type { DrawTarget } from '../render-graph/RenderGraph';
 import type { ColorHandle, DepthHandle } from '../render-graph/ResourceHandle';
 import { ColorOutputDraw } from '../render-passes/output/ColorOutputDraw';
@@ -289,7 +290,7 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   public prepareView(session: RenderSession): void {
     const { view3d, lights } = session;
 
-    this.renderer.lighting3d.update(view3d, lights);
+    prepareLights(view3d, lights, getGlobalGpuData(view3d, this.renderer));
     this._updateGlobalUniforms(view3d);
   }
 
