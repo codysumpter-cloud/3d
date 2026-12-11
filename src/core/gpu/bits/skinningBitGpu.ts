@@ -29,7 +29,7 @@ export const skinningBitGpu: ShaderBit = {
             return uBonePitStorage[(bonePitIndex) + idx].rows;
         }
       `,
-      input: `
+      deform: `
         var skinRows =
             getBoneRows(input.aJoints.x, renderable.bonePitIndex) * input.aWeights.x +
             getBoneRows(input.aJoints.y, renderable.bonePitIndex) * input.aWeights.y +

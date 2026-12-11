@@ -17,12 +17,7 @@ import { instanceFetchMaterialBitGl } from '../shader/bits/instanceFetchBitGl';
 import type { MaterialShaderForm } from '../shader/bits/materialBindingsBit';
 import type { ShaderDescriptor } from '../shader/ShaderDescriptor';
 import { UINT_EMPTY } from '../textures/DefaultTextures';
-import {
-  createMeshPipeBindGroupGl,
-  meshPipeBitsGl,
-  meshPipePluginsGl,
-  meshPipeBitsAfterMaterialGl,
-} from './shader/meshPipeBitGl';
+import { createMeshPipeBindGroupGl, meshPipeBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
 import { packGlBatchKey } from './shader/packGlBatchKey';
 
 /**
@@ -76,10 +71,9 @@ export class MeshDrawGl implements MeshPipeBackend {
           );
 
     return material3d.compileShader(
-      meshPipeBitsGl,
+      meshPipeBitsGl(mesh),
       descriptor,
       material,
-      meshPipeBitsAfterMaterialGl(mesh),
       meshPipePluginsGl,
       batch.instanceStoreBuffer?.layout,
       form,

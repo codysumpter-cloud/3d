@@ -17,7 +17,7 @@ import { morphTargetBitGpu, morphTargetNormalBitGpu } from '../bits/morphTargetB
 import { skinningBitGpu } from '../bits/skinningBitGpu';
 import { instanceAccessPlugin } from '../codegen/instanceAccessPlugin';
 
-const bitsAfterMaterial: ShaderBit[] = [];
+const meshBits: ShaderBit[] = [];
 
 /**
  * `meshPipeBitsGpu` lists it first, so these `'vertex'` tags are the ones `compileWgslSource` keeps, which fits
@@ -45,10 +45,22 @@ const meshPipeBitGpu: ShaderBit = {
 };
 
 /**
- * What the mesh pipe gives `MaterialSystemGpu.compileShader` to list first: its stores, then its vertex stage
+ * What the mesh pipe gives `MaterialSystemGpu.compileShader` to list first, for one mesh: its stores, its fetch, then
+ * the mesh's position, morph and skinning bits. Morph and skinning fill the template's `deform` slot, which runs after
+ * every bit's `input` and before `beforeTransform`, so a material's vertex code sees the morphed, skinned vertex
+ * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export const meshPipeBitsGpu: readonly ShaderBit[] = [meshPipeBitGpu, meshPipeVertexBitGpu];
+export function meshPipeBitsGpu(mesh: Mesh3DData): readonly ShaderBit[] {
+  const geometry = mesh.geometry;
+
+  meshBits.length = 0;
+  meshBits.push(meshPipeBitGpu, meshPipeVertexBitGpu, getPositionBit(geometry.attributes.aPosition.format!));
+  if (mesh._morph) meshBits.push(geometry.hasMorphNormals ? morphTargetNormalBitGpu : morphTargetBitGpu);
+  if (mesh.skeleton) meshBits.push(skinningBitGpu);
+
+  return meshBits;
+}
 
 /**
  * What the mesh pipe gives `MaterialSystemGpu.compileShader` to run before the default plugins: the instance reader,
@@ -56,24 +68,6 @@ export const meshPipeBitsGpu: readonly ShaderBit[] = [meshPipeBitGpu, meshPipeVe
  * @internal
  */
 export const meshPipePluginsGpu: readonly ShaderCompilerPlugin[] = [instanceAccessPlugin];
-
-/**
- * What the mesh pipe gives `MaterialSystemGpu.compileShader` to list last, for one mesh: its position, morph and
- * skinning bits. They go after the material's bits, so skinning moves a vertex the material and the morph have
- * already moved
- * @returns A scratch array, which the next call overwrites
- * @internal
- */
-export function meshPipeBitsAfterMaterialGpu(mesh: Mesh3DData): readonly ShaderBit[] {
-  const geometry = mesh.geometry;
-
-  bitsAfterMaterial.length = 0;
-  bitsAfterMaterial.push(getPositionBit(geometry.attributes.aPosition.format!));
-  if (mesh._morph) bitsAfterMaterial.push(geometry.hasMorphNormals ? morphTargetNormalBitGpu : morphTargetBitGpu);
-  if (mesh.skeleton) bitsAfterMaterial.push(skinningBitGpu);
-
-  return bitsAfterMaterial;
-}
 
 /**
  * `uInstanceStorage` is the slot `instanceAccessPlugin` declares, only in shaders that read it

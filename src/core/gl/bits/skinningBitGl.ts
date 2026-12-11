@@ -27,7 +27,7 @@ export const skinningBitGl: ShaderBit = {
           r2 = texelFetch(uBonePitTexture, ${glTexelAddress('baseTexel + 2')}, 0);
         }
       `,
-      input: `
+      deform: `
         vec4 skinRow0, skinRow1, skinRow2;
         vec4 b0, b1, b2;
 

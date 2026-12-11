@@ -7,9 +7,9 @@ import { PIPE_GROUP } from '~/core/batcher/batchConstants';
 import { createInstanceDataLayout } from '~/core/batcher/instanceDataLayout';
 import { EMPTY_BUFFER_RESOURCE } from '~/core/buffers/emptyBufferResource';
 import type { InstanceDataStoreBuffer } from '~/core/buffers/InstanceDataStoreBuffer';
-import { meshPipeBitsGl, meshPipePluginsGl, meshPipeBitsAfterMaterialGl } from '~/core/gl/shader/meshPipeBitGl';
+import { meshPipeBitsGl, meshPipePluginsGl } from '~/core/gl/shader/meshPipeBitGl';
 import { GPU_VISIBILITY_MIN } from '~/core/gpu/cull';
-import { meshPipeBitsGpu, meshPipePluginsGpu, meshPipeBitsAfterMaterialGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshPipeBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { RenderSession } from '~/core/render-passes/RenderSession';
 import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
@@ -829,7 +829,6 @@ for (const preference of ['webgl', 'webgpu'] as const) {
               pipeBits: readonly ShaderBit[],
               descriptor: ShaderDescriptor,
               material: unknown,
-              pipeBitsAfterMaterial: readonly ShaderBit[],
               pipePlugins: readonly unknown[],
               instanceLayout: unknown,
             ): { shader: Shader };
@@ -845,10 +844,9 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         const item = batched.batch.items[0];
         const compile = (slots: boolean): { shader: Shader } =>
           material3d.compileShader(
-            preference === 'webgpu' ? meshPipeBitsGpu : meshPipeBitsGl,
+            preference === 'webgpu' ? meshPipeBitsGpu(item) : meshPipeBitsGl(item),
             descriptor(slots),
             material,
-            preference === 'webgpu' ? meshPipeBitsAfterMaterialGpu(item) : meshPipeBitsAfterMaterialGl(item),
             preference === 'webgpu' ? meshPipePluginsGpu : meshPipePluginsGl,
             batched.batch.instanceStoreBuffer!.layout,
           );

@@ -23,7 +23,7 @@ function createMorphTargetBitGpu(hasNormals: boolean): ShaderBit {
     },
     gpu: {
       vertex: {
-        input: `
+        deform: `
         if (renderable.morphWeightIndex != 0u) {
           let geometryData = uGeometryStorage[renderable.geometryDataIndex];
           let vidLocal = vertexIndex - geometryData.baseVertex;

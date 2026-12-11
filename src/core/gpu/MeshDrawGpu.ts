@@ -17,12 +17,7 @@ import type { RenderSession } from '../render-passes/RenderSession';
 import { calculateTransparentDistances } from '../render-passes/transparent/transparentSortUtils';
 import type { ShaderDescriptor } from '../shader/ShaderDescriptor';
 import { produceCpuCompaction, produceVisibilityCompaction } from './cull';
-import {
-  createMeshPipeBindGroupGpu,
-  meshPipeBitsGpu,
-  meshPipePluginsGpu,
-  meshPipeBitsAfterMaterialGpu,
-} from './shader/meshPipeBitGpu';
+import { createMeshPipeBindGroupGpu, meshPipeBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
 
 /** Pixi's `getPipelineKey` reads `overrides.id`, so a shader without overrides would key as NaN */
 const NO_OVERRIDES = new ShaderOverrides({});
@@ -81,10 +76,9 @@ export class MeshDrawGpu implements MeshPipeBackend {
         : material3d._passShaderDescriptor(material, pass, this._view3d, ownDescriptor, meshShaderInputs(mesh));
 
     return material3d.compileShader(
-      meshPipeBitsGpu,
+      meshPipeBitsGpu(mesh),
       descriptor,
       material,
-      meshPipeBitsAfterMaterialGpu(mesh),
       meshPipePluginsGpu,
       batch.instanceStoreBuffer?.layout,
     );
@@ -107,10 +101,9 @@ export class MeshDrawGpu implements MeshPipeBackend {
         ? ownDescriptor
         : material3d._passShaderDescriptor(mesh.material, pass, view3d, ownDescriptor, meshShaderInputs(mesh));
     cache.mergedShader = material3d.compileShader(
-      meshPipeBitsGpu,
+      meshPipeBitsGpu(mesh),
       descriptor,
       mesh.material,
-      meshPipeBitsAfterMaterialGpu(mesh),
       meshPipePluginsGpu,
       batch.instanceStoreBuffer?.layout,
       'merged',

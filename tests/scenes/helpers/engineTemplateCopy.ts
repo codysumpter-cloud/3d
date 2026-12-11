@@ -36,6 +36,8 @@ fn mainVertex(input: VertexInput,
 
   {{vertexInput}}
 
+  {{vertexDeform}}
+
   {{vertexBeforeTransform}}
 
   var worldPosition = modelMatrix * position;
@@ -106,6 +108,8 @@ void main() {
   {{input}}
 
   {{storeAccess}}
+
+  {{deform}}
 
   {{beforeTransform}}
 
@@ -190,6 +194,8 @@ fn mainVertex(
 
   {{vertexInput}}
 
+  {{vertexDeform}}
+
   position.x += 3.0;
 
   let worldPosition = batchWorldMatrix * renderable.transform * position;
@@ -217,6 +223,8 @@ void main() {
   vec3 tangent = vec3(0.0);
 
   {{input}}
+
+  {{deform}}
 
   position.x += 3.0;
 

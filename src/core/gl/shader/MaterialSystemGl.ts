@@ -75,6 +75,8 @@ void main() {
 
   {{storeAccess}}
 
+  {{deform}}
+
   {{beforeTransform}}
 
   vec4 worldPosition = modelMatrix * position;
@@ -253,15 +255,7 @@ export class MaterialSystemGl {
     store.update();
     session.globalBindGroup.setResource(store.texture.source, 'uMaterialStorage');
 
-    const { shader, bindsMaterial } = this.compileShader(
-      bits,
-      descriptor,
-      material,
-      undefined,
-      undefined,
-      undefined,
-      'merged',
-    );
+    const { shader, bindsMaterial } = this.compileShader(bits, descriptor, material, undefined, undefined, 'merged');
 
     if (bindsMaterial) shader.groups[MATERIAL_GROUP] = material._getMergedBindGroup();
 
@@ -296,19 +290,17 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its fetch, and `pipeBitsAfterMaterial` last, after the
-   * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the cache
-   * key. A shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
-   * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
-   * defaults, and don't join the key, as `MaterialSystemGpu.compileShader` says. Names the program by the key, so
-   * pixi's compile error log lists the bits
+   * Lists the pipe's bits first, which bring its stores, its fetch and, for a mesh, its position, morph and skinning,
+   * then the descriptor's. Every bit added here joins the cache key. A shader whose bits read the material gets its
+   * layout bit. The bit's name and the form join the key, so the material is checked only when the shader compiles.
+   * The pipe's plugins run after the material's and before the defaults, and don't join the key, as
+   * `MaterialSystemGpu.compileShader` says. Names the program by the key, so pixi's compile error log lists the bits
    * @internal
    */
   public compileShader(
     pipeBits: readonly ShaderBit[],
     descriptor: ShaderDescriptor,
     material: BaseMaterial3D,
-    pipeBitsAfterMaterial?: readonly ShaderBit[],
     pipePlugins: readonly ShaderCompilerPlugin[] = [],
     instanceLayout?: InstanceDataLayout,
     form: MaterialShaderForm = 'direct',
@@ -340,14 +332,6 @@ export class MaterialSystemGl {
       readsUv1 ||= bits[i].interStage?.vUV1 !== undefined;
     }
     key += descriptor.keyGl;
-
-    if (pipeBitsAfterMaterial) {
-      for (let i = 0; i < pipeBitsAfterMaterial.length; i++) {
-        assertBitIdentity(pipeBitsAfterMaterial[i]);
-        finalBits.push(pipeBitsAfterMaterial[i]);
-        key += `|${pipeBitsAfterMaterial[i].name}`;
-      }
-    }
 
     if (instanceLayout && readsInstanceData(finalBits)) key += `|inst:${instanceLayout.key}`;
 

@@ -92,6 +92,8 @@ fn mainVertex(
 
   {{vertexStoreAccess}}
 
+  {{vertexDeform}}
+
   {{vertexBeforeTransform}}
 
   var worldPosition = modelMatrix * position;
@@ -465,9 +467,9 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Lists the pipe's bits first, which bring its stores and its fetch, and `pipeBitsAfterMaterial` last, after the
-   * descriptor's, as the mesh pipe's position, morph and skinning bits need. Every bit added here joins the key. A
-   * shader whose bits read the material gets its layout bit. The bit's name and the form join the key, so the
+   * Lists the pipe's bits first, which bring its stores, its fetch and, for a mesh, its position, morph and skinning,
+   * then the descriptor's. Every bit added here joins the key. A shader whose bits read the material gets its layout
+   * bit. The bit's name and the form join the key, so the
    * material is checked only when the shader compiles. The pipe's plugins run after the material's and before the
    * defaults, and don't join the key: the mesh pipe's instance reader, the only one, changes nothing for bits that read
    * no instance data, and a shader whose bits do keys on the layout. Names the program by the key, so the browser's
@@ -478,7 +480,6 @@ export class MaterialSystemGpu {
     pipeBits: readonly ShaderBit[],
     descriptor: ShaderDescriptor,
     material: BaseMaterial3D,
-    pipeBitsAfterMaterial?: readonly ShaderBit[],
     pipePlugins: readonly ShaderCompilerPlugin[] = [],
     instanceLayout?: InstanceDataLayout,
     form: MaterialShaderForm = 'direct',
@@ -509,14 +510,6 @@ export class MaterialSystemGpu {
       readsUv1 ||= bits[i].interStage?.vUV1 !== undefined;
     }
     key += descriptor.keyGpu;
-
-    if (pipeBitsAfterMaterial) {
-      for (let i = 0; i < pipeBitsAfterMaterial.length; i++) {
-        assertBitIdentity(pipeBitsAfterMaterial[i]);
-        finalBits.push(pipeBitsAfterMaterial[i]);
-        key += `|${pipeBitsAfterMaterial[i].name}`;
-      }
-    }
 
     if (instanceLayout && readsInstanceData(finalBits)) key += `|inst:${instanceLayout.key}`;
 

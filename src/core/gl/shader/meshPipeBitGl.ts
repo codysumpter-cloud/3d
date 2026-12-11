@@ -10,7 +10,7 @@ import { skinningBitGl } from '../bits/skinningBitGl';
 import { instanceAccessPluginGl } from '../codegen/instanceAccessPluginGl';
 import type { Mesh3DBatcherGl } from '../Mesh3DBatcherGl';
 
-const bitsAfterMaterial: ShaderBit[] = [];
+const meshBits: ShaderBit[] = [];
 
 /**
  * Declares every slot a mesh shader always has, in `createMeshPipeBindGroupGl`'s order, so each mesh
@@ -34,10 +34,22 @@ const meshPipeBitGl: ShaderBit = {
 };
 
 /**
- * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first: its stores
+ * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first, for one mesh: its stores, then the mesh's
+ * position, morph and skinning bits, as `meshPipeBitsGpu` says. The fetch comes from `instanceFetchMaterialBitGl`,
+ * which `_passShaderDescriptor` lists
+ * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export const meshPipeBitsGl: readonly ShaderBit[] = [meshPipeBitGl];
+export function meshPipeBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
+  const geometry = mesh.geometry;
+
+  meshBits.length = 0;
+  meshBits.push(meshPipeBitGl, getPositionBit(geometry.attributes.aPosition.format!));
+  if (mesh._morph) meshBits.push(geometry.hasMorphNormals ? morphTargetNormalBitGl : morphTargetBitGl);
+  if (mesh.skeleton) meshBits.push(skinningBitGl);
+
+  return meshBits;
+}
 
 /**
  * What the mesh pipe gives `MaterialSystemGl.compileShader` to run before the default plugins: the instance reader,
@@ -45,23 +57,6 @@ export const meshPipeBitsGl: readonly ShaderBit[] = [meshPipeBitGl];
  * @internal
  */
 export const meshPipePluginsGl: readonly ShaderCompilerPlugin[] = [instanceAccessPluginGl];
-
-/**
- * What the mesh pipe gives `MaterialSystemGl.compileShader` to list last, for one mesh: its position, morph and
- * skinning bits, in the order they deform the vertex, after the material's bits
- * @returns A scratch array, which the next call overwrites
- * @internal
- */
-export function meshPipeBitsAfterMaterialGl(mesh: Mesh3DData): readonly ShaderBit[] {
-  const geometry = mesh.geometry;
-
-  bitsAfterMaterial.length = 0;
-  bitsAfterMaterial.push(getPositionBit(geometry.attributes.aPosition.format!));
-  if (mesh._morph) bitsAfterMaterial.push(geometry.hasMorphNormals ? morphTargetNormalBitGl : morphTargetBitGl);
-  if (mesh.skeleton) bitsAfterMaterial.push(skinningBitGl);
-
-  return bitsAfterMaterial;
-}
 
 /**
  * Every group bound at `PIPE_GROUP` needs these slots in this order, since pixi works out a program's

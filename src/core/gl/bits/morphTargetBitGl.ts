@@ -32,7 +32,7 @@ function createMorphTargetBitGl(hasNormals: boolean): ShaderBit {
           return texelFetch(uGeometryTexture, ${glTexelAddress('texel')}, 0);
         }
       `,
-        input: `
+        deform: `
         if (morphData.x != 0.0) {
           uvec4 morphFacts = fetchGeometryMorphFacts(int(morphData.y));
           int morphTargetCount = int(morphFacts.y);
