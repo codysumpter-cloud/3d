@@ -36,7 +36,7 @@ const meshPipeBitGl: ShaderBit = {
 /**
  * What the mesh pipe gives `MaterialSystemGl.compileShader` to list first, for one mesh: its stores, then the mesh's
  * position, morph and skinning bits, as `meshPipeBitsGpu` says. The fetch comes from `instanceFetchMaterialBitGl`,
- * which `_passShaderDescriptor` lists
+ * which `_buildPassDescriptor` lists
  * @returns A scratch array, which the next call overwrites
  * @internal
  */

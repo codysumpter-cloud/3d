@@ -3,8 +3,8 @@ import type { Renderer } from 'pixi.js';
 import { Rectangle, RenderTexture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Mesh3DBatcher } from '~/core/batcher/Mesh3DBatcher';
 import { getCameraData } from '~/core/CameraData';
+import { Mesh3DBatcher } from '~/core/gpu/Mesh3DBatcher';
 import { prepareCamera, updateCameraProjectionForView } from '~/core/prepareCamera';
 import type { RenderGraph } from '~/core/render-graph/RenderGraph';
 import { BlendedRefractionPass } from '~/core/render-passes/blended-refraction/BlendedRefractionPass';

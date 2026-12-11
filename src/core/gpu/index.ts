@@ -17,6 +17,7 @@ export * from './codegen/wgslStageSlotsPlugin';
 export * from './codegen/wgslStructAccessor';
 export * from './ComputeSystemGpu';
 export * from './cull';
+export * from './Mesh3DBatcher';
 export * from './MeshDrawGpu';
 export * from './MeshSystemGpu';
 export * from './MipChainSystemGpu';

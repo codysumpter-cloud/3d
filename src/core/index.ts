@@ -7,7 +7,6 @@ export * from './batcher/DrawCommandCapture';
 export * from './batcher/DrawCommandList';
 export * from './batcher/instanceDataLayout';
 export * from './batcher/Mesh3DBatch';
-export * from './batcher/Mesh3DBatcher';
 export * from './batcher/Mesh3DData';
 export * from './batcher/Mesh3DSlot';
 export * from './batcher/SortedMesh3DView';

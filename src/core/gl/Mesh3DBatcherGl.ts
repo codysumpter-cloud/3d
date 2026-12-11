@@ -13,8 +13,11 @@ import { MESH3D_SPHERE_STRIDE } from '../buffers/Mesh3DDataStoreBuffer';
 import { RenderInstanceTexture } from '../buffers/RenderInstanceTexture';
 import type { CameraData } from '../CameraData';
 import { transformFrustumToBatch } from '../cull';
+import { meshShaderInputs } from '../MeshPipe';
 import type { DrawList } from '../render-passes/DrawList';
-import type { MeshDrawGl } from './MeshDrawGl';
+import { instanceFetchMaterialBitGl } from '../shader/bits/instanceFetchBitGl';
+import type { MaterialSystemGl } from './shader/MaterialSystemGl';
+import { meshPipeBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
 
 interface GlBatcherBuildOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -23,7 +26,6 @@ interface GlBatcherBuildOptions {
   passBit: number;
   batch: Mesh3DBatch;
   view3d: View3D;
-  backend: MeshDrawGl;
 }
 
 /**
@@ -53,12 +55,19 @@ export class Mesh3DBatcherGl {
     { isStatic: true, ubo: false },
   );
 
+  private readonly _material3d: MaterialSystemGl;
+
+  /** @param material3d - The renderer's material system, which builds a run's merged shader. */
+  constructor(material3d: MaterialSystemGl) {
+    this._material3d = material3d;
+  }
+
   /**
    * Parks `lastVisibilityDirtyId` at -1, which no dirty id matches, so the next draw compacts the new index
    * @returns The number of instances written
    */
   public build(options: GlBatcherBuildOptions): number {
-    const { renderables, list, globalBindGroup, passBit, batch, view3d, backend } = options;
+    const { renderables, list, globalBindGroup, passBit, batch, view3d } = options;
     const { commandList, drawData } = list;
     const len = renderables.count;
     if (len === 0) return 0;
@@ -112,7 +121,17 @@ export class Mesh3DBatcherGl {
           commandList.count = runCommandStart;
           batchStart = runStart;
           merged = true;
-          currentShader = backend.ensureMergedShader(items[indices[runStart]], batch, view3d.passByBit[passBit]);
+          const first = items[indices[runStart]];
+          currentShader = this._material3d.ensurePassMergedShader(
+            first,
+            batch,
+            view3d.passByBit[passBit],
+            view3d,
+            meshPipeBitsGl(first),
+            meshPipePluginsGl,
+            instanceFetchMaterialBitGl,
+            meshShaderInputs(first),
+          );
           currentMaterial = m;
           continue;
         }

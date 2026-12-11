@@ -2,10 +2,10 @@ import { ExtensionType } from 'pixi.js';
 import type { WebGPURenderer } from 'pixi.js';
 
 import { GeometryAtlasPool } from '../../geometry/GeometryAtlasPool';
-import { Mesh3DBatcher } from '../batcher/Mesh3DBatcher';
 import { GeometryDataStoreBuffer } from '../buffers/GeometryDataStoreBuffer';
 import { MorphStoreBuffer } from '../buffers/MorphStoreBuffer';
 import type { MeshPipe } from '../MeshPipe';
+import { Mesh3DBatcher } from './Mesh3DBatcher';
 import { MeshDrawGpu } from './MeshDrawGpu';
 
 /**
@@ -50,7 +50,7 @@ export class MeshSystemGpu {
 
   /** Turns each pass's sorted meshes into draw commands */
   public get batcher(): Mesh3DBatcher {
-    return (this._batcher ??= new Mesh3DBatcher());
+    return (this._batcher ??= new Mesh3DBatcher(this._renderer.material3d));
   }
 
   public destroy(): void {

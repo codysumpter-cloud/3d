@@ -10,6 +10,8 @@ import {
 import type { View3D } from '../../../scene/View3D';
 import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
+import type { Mesh3DBatch } from '../../batcher/Mesh3DBatch';
+import type { Mesh3DData } from '../../batcher/Mesh3DData';
 import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
@@ -100,7 +102,7 @@ void main() {
 
 /**
  * Mirrors the WGSL template in `MaterialSystemGpu`, premultiplying the output for pixi's `'normal'` blend. The
- * `inputExposure` it calls comes from the colour-space bit `_passShaderDescriptor` always adds.
+ * `inputExposure` it calls comes from the colour-space bit `_buildPassDescriptor` always adds.
  */
 const glFragmentTemplate = `#version 300 es
 
@@ -227,11 +229,7 @@ export class MaterialSystemGl {
     inputs?: MaterialShaderInputs,
   ): Shader {
     const view3d = session.view3d;
-    const pass = view3d.passByBit[passBit];
-    const ownDescriptor = material._passes[passBit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
-    const descriptor = ownDescriptor?.template
-      ? ownDescriptor
-      : this._passShaderDescriptor(material, pass, view3d, null, ownDescriptor, inputs);
+    const descriptor = this._buildPassDescriptor(material, view3d.passByBit[passBit], view3d, null, inputs);
     assertNoInstanceReads(bits);
     assertNoInstanceReads(descriptor.bitsGl);
     const store = this.materialStoreBuffer;
@@ -264,6 +262,57 @@ export class MaterialSystemGl {
   public compileIsolatedShader(bits: ShaderBit[], template: ShaderBitTemplate, groups: ShaderGroups): Shader {
     const gl = compileGlslSource({ bits, template, useLocations: false });
     return Shader.from({ gl, groups, groupMap: gl.groupMap });
+  }
+
+  /**
+   * Compiles a mesh's shader for a pass from the drawing pipe's bits, plugins, row bit and inputs, which the mesh pipe
+   * works out per mesh, as `MaterialSystemGpu.compilePassShader` does
+   * @internal
+   */
+  public compilePassShader(
+    mesh: Mesh3DData,
+    batch: Mesh3DBatch,
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    pipePlugins: readonly ShaderCompilerPlugin[],
+    materialRowBit: ShaderBit,
+    inputs: MaterialShaderInputs,
+    form: MaterialShaderForm = 'direct',
+  ): { shader: Shader; bindsMaterial: boolean } {
+    const material = mesh.material;
+    const descriptor = this._buildPassDescriptor(material, pass, view3d, materialRowBit, inputs);
+
+    return this.compileShader(pipeBits, descriptor, material, pipePlugins, batch.instanceStoreBuffer?.layout, form);
+  }
+
+  /**
+   * The mesh's merged shader for the pass, as `MaterialSystemGpu.ensurePassMergedShader` describes
+   * @internal
+   */
+  public ensurePassMergedShader(
+    mesh: Mesh3DData,
+    batch: Mesh3DBatch,
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    pipePlugins: readonly ShaderCompilerPlugin[],
+    materialRowBit: ShaderBit,
+    inputs: MaterialShaderInputs,
+  ): Shader {
+    const cache = mesh._passCache[pass.bit];
+
+    return (cache.mergedShader ??= this.compilePassShader(
+      mesh,
+      batch,
+      pass,
+      view3d,
+      pipeBits,
+      pipePlugins,
+      materialRowBit,
+      inputs,
+      'merged',
+    ).shader);
   }
 
   /**
@@ -352,23 +401,26 @@ export class MaterialSystemGl {
   }
 
   /**
-   * Bits writing one slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the
+   * The material's descriptor for the pass, as `MaterialSystemGpu._buildPassDescriptor` describes. Bits writing one
+   * slot run in list order: normal changes (flat shading, then the normal map), tint, billboard, the
    * geometry's bits, the material's bits, `alphaOpaqueBit`, fog, tone mapping, then the pass's output bits. A pass's
    * `level` then drops the bits above it, apart from the template's own. The pass's shader bits and the entry's
    * `extraBits` go after, and are never dropped. `materialRowBit` is how a mesh's shader learns its material's row,
    * which a merged run reads; a pipe's shader binds its material's own row and passes `null`. `inputs` picks the bits
    * that read the pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own fetch sets that local.
-   * @returns `scratchDescriptor`, which the next call overwrites
+   * @returns The own shader, or `scratchDescriptor`, which the next call overwrites
    * @internal
    */
-  public _passShaderDescriptor(
+  public _buildPassDescriptor(
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
     materialRowBit: ShaderBit | null,
-    ownDescriptor?: ShaderDescriptor,
     inputs?: MaterialShaderInputs,
   ): ShaderDescriptor {
+    const ownDescriptor = material._passes[pass.bit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
+    if (ownDescriptor?.template) return ownDescriptor;
+
     const fogBit = material.fog ? view3d._fogBit : null;
     const toneBit = view3d._toneMappingBit;
     const vertexColored = !!inputs?.color && material.vertexColors;

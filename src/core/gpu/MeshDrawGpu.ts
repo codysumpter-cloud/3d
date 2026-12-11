@@ -15,7 +15,6 @@ import { CullResults } from '../render-passes/CullResults';
 import type { RenderPass } from '../render-passes/RenderPass';
 import type { RenderSession } from '../render-passes/RenderSession';
 import { calculateTransparentDistances } from '../render-passes/transparent/transparentSortUtils';
-import type { ShaderDescriptor } from '../shader/ShaderDescriptor';
 import { produceCpuCompaction, produceVisibilityCompaction } from './cull';
 import { createMeshPipeBindGroupGpu, meshPipeBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
 
@@ -66,50 +65,16 @@ export class MeshDrawGpu implements MeshPipeBackend {
     mesh: Mesh3DData,
     batch: Mesh3DBatch,
     pass: RenderPass,
-    ownDescriptor: ShaderDescriptor | undefined,
   ): { shader: Shader; bindsMaterial: boolean } {
-    const material3d = this._renderer.material3d;
-    const material = mesh.material;
-    const descriptor =
-      ownDescriptor && ownDescriptor.template
-        ? ownDescriptor
-        : material3d._passShaderDescriptor(material, pass, this._view3d, ownDescriptor, meshShaderInputs(mesh));
-
-    return material3d.compileShader(
+    return this._renderer.material3d.compilePassShader(
+      mesh,
+      batch,
+      pass,
+      this._view3d,
       meshPipeBitsGpu(mesh),
-      descriptor,
-      material,
       meshPipePluginsGpu,
-      batch.instanceStoreBuffer?.layout,
+      meshShaderInputs(mesh),
     );
-  }
-
-  /** Call after the mesh pipe has built the mesh's entry for `pass` this frame */
-  public ensureMergedShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass): Shader {
-    const view3d = this._view3d;
-    const material3d = this._renderer.material3d;
-    const cache = mesh._passCache[pass.bit];
-    if (cache.mergedShader) return cache.mergedShader;
-
-    const materialEntry = mesh.material._passes[pass.bit];
-    const passDescriptor = pass.descriptor;
-    const ownDescriptor =
-      (materialEntry && materialEntry.shaderDescriptor) || (passDescriptor && passDescriptor.shaderDescriptor);
-
-    const descriptor =
-      ownDescriptor && ownDescriptor.template
-        ? ownDescriptor
-        : material3d._passShaderDescriptor(mesh.material, pass, view3d, ownDescriptor, meshShaderInputs(mesh));
-    cache.mergedShader = material3d.compileShader(
-      meshPipeBitsGpu(mesh),
-      descriptor,
-      mesh.material,
-      meshPipePluginsGpu,
-      batch.instanceStoreBuffer?.layout,
-      'merged',
-    ).shader;
-
-    return cache.mergedShader;
   }
 
   /**
@@ -186,7 +151,6 @@ export class MeshDrawGpu implements MeshPipeBackend {
         passBit,
         batch,
         view3d,
-        backend: this,
       });
 
       gpuData.instanceBuffer.upload(renderables.count);
@@ -319,7 +283,6 @@ export class MeshDrawGpu implements MeshPipeBackend {
             passBit,
             batch,
             view3d,
-            backend: this,
           });
 
           gpuData.instanceBuffer.upload(renderables.count);

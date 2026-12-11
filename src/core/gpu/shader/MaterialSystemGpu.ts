@@ -11,6 +11,8 @@ import {
 import type { View3D } from '../../../scene/View3D';
 import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
+import type { Mesh3DBatch } from '../../batcher/Mesh3DBatch';
+import type { Mesh3DData } from '../../batcher/Mesh3DData';
 import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
@@ -429,11 +431,7 @@ export class MaterialSystemGpu {
     inputs?: MaterialShaderInputs,
   ): Shader {
     const view3d = session.view3d;
-    const pass = view3d.passByBit[passBit];
-    const ownDescriptor = material._passes[passBit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
-    const descriptor = ownDescriptor?.template
-      ? ownDescriptor
-      : this._passShaderDescriptor(material, pass, view3d, ownDescriptor, inputs);
+    const descriptor = this._buildPassDescriptor(material, view3d.passByBit[passBit], view3d, inputs);
     assertNoInstanceReads(bits);
     assertNoInstanceReads(descriptor.bitsGpu);
     const store = this.materialStoreBuffer;
@@ -465,6 +463,55 @@ export class MaterialSystemGpu {
   /** @internal */
   public compileIsolatedShader(bits: ShaderBit[], template: ShaderBitTemplate, groups: ShaderGroups): Shader {
     return Shader.from({ gpu: compileWgslSource({ bits, template }), groups });
+  }
+
+  /**
+   * Compiles a mesh's shader for a pass from the drawing pipe's bits, plugins and inputs, which the mesh pipe works
+   * out per mesh. The mesh pipe decides when, and writes the result into the mesh's entry for the pass
+   * @internal
+   */
+  public compilePassShader(
+    mesh: Mesh3DData,
+    batch: Mesh3DBatch,
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    pipePlugins: readonly ShaderCompilerPlugin[],
+    inputs: MaterialShaderInputs,
+    form: MaterialShaderForm = 'direct',
+  ): { shader: Shader; bindsMaterial: boolean } {
+    const material = mesh.material;
+    const descriptor = this._buildPassDescriptor(material, pass, view3d, inputs);
+
+    return this.compileShader(pipeBits, descriptor, material, pipePlugins, batch.instanceStoreBuffer?.layout, form);
+  }
+
+  /**
+   * The mesh's merged shader for the pass, compiled once per pass entry; call it after the mesh pipe has built the
+   * entry this frame
+   * @internal
+   */
+  public ensurePassMergedShader(
+    mesh: Mesh3DData,
+    batch: Mesh3DBatch,
+    pass: RenderPass,
+    view3d: View3D,
+    pipeBits: readonly ShaderBit[],
+    pipePlugins: readonly ShaderCompilerPlugin[],
+    inputs: MaterialShaderInputs,
+  ): Shader {
+    const cache = mesh._passCache[pass.bit];
+
+    return (cache.mergedShader ??= this.compilePassShader(
+      mesh,
+      batch,
+      pass,
+      view3d,
+      pipeBits,
+      pipePlugins,
+      inputs,
+      'merged',
+    ).shader);
   }
 
   /**
@@ -556,22 +603,25 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Bits share slots and run in list order, so the order is load-bearing: normals, billboard, the geometry's
-   * bits, the material's bits, fog, tone mapping, then the pass's output bits.
-   * A pass's `level` then drops the bits above it, apart from the template's own. The pass's shader
+   * The material's descriptor for the pass: the material's or the pass's own shader as it is when it has a template,
+   * else the material's bits around that shader's. Bits share slots and run in list order, so the order is
+   * load-bearing: normals, billboard, the geometry's bits, the material's bits, fog, tone mapping, then the pass's
+   * output bits. A pass's `level` then drops the bits above it, apart from the template's own. The pass's shader
    * bits and the entry's `extraBits` go after, and are never dropped. `inputs` picks the bits that read
    * the drawing pipe's attributes; an attribute it leaves out gets no bit, since the pipe's own vertex
    * stage sets that local
-   * @returns `scratchDescriptor`, which the next call overwrites
+   * @returns The own shader, or `scratchDescriptor`, which the next call overwrites
    * @internal
    */
-  public _passShaderDescriptor(
+  public _buildPassDescriptor(
     material: BaseMaterial3D,
     pass: RenderPass,
     view3d: View3D,
-    ownDescriptor?: ShaderDescriptor,
     inputs?: MaterialShaderInputs,
   ): ShaderDescriptor {
+    const ownDescriptor = material._passes[pass.bit]?.shaderDescriptor || pass.descriptor?.shaderDescriptor;
+    if (ownDescriptor?.template) return ownDescriptor;
+
     const fogBit = material.fog ? view3d._fogBit : null;
     const toneBit = view3d._toneMappingBit;
     const vertexColored = !!inputs?.color && material.vertexColors;

@@ -23,7 +23,6 @@ import type { RenderPass } from './render-passes/RenderPass';
 import type { RenderSession } from './render-passes/RenderSession';
 import { getMeshBillboardBit } from './shader/bits/meshBillboardBits';
 import type { MaterialShaderInputs } from './shader/MaterialShaderInputs';
-import type { ShaderDescriptor } from './shader/ShaderDescriptor';
 
 const scratchSphere = new Sphere();
 const scratchBox = new Box();
@@ -73,15 +72,10 @@ export interface MeshPipeBackend {
   computeBatchKey(item: Mesh3DData, bit: number): number;
 
   /**
-   * Compiles the mesh's shader for a pass: `ownDescriptor` as it is when it has a template, else the material's bits
-   * at the pass's level. `MeshPipe` decides when, and writes the result into the mesh's entry for the pass
+   * Compiles the mesh's shader for a pass through `renderer.material3d.compilePassShader`, with this backend's mesh
+   * bits. `MeshPipe` decides when, and writes the result into the mesh's entry for the pass
    */
-  compilePassShader(
-    mesh: Mesh3DData,
-    batch: Mesh3DBatch,
-    pass: RenderPass,
-    ownDescriptor: ShaderDescriptor | undefined,
-  ): { shader: Shader; bindsMaterial: boolean };
+  compilePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass): { shader: Shader; bindsMaterial: boolean };
 
   /**
    * Uploads the renderer's stores, rebuilds the pipe's draw data when one was reallocated, and re-binds the stores; runs
@@ -611,7 +605,7 @@ export class MeshPipe implements DrawPipe {
       );
     }
 
-    const { shader, bindsMaterial } = backend.compilePassShader(mesh, batch, pass, ownDescriptor);
+    const { shader, bindsMaterial } = backend.compilePassShader(mesh, batch, pass);
 
     if (cache) {
       cache.shader = shader;

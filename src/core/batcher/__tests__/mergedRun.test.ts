@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MERGE_THRESHOLD } from '~/core/batcher/batchConstants';
 import type { DrawCommandList } from '~/core/batcher/DrawCommandList';
-import { MeshDrawGl } from '~/core/gl/MeshDrawGl';
-import { MeshDrawGpu } from '~/core/gpu/MeshDrawGpu';
+import { MaterialSystemGl } from '~/core/gl/shader/MaterialSystemGl';
+import { MaterialSystemGpu } from '~/core/gpu/shader/MaterialSystemGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { SphereGeometry } from '~/geometry/SphereGeometry';
@@ -111,7 +111,7 @@ function differingPixels(a: Uint8ClampedArray, b: Uint8ClampedArray, tolerance: 
 }
 
 for (const preference of ['webgl', 'webgpu'] as const) {
-  const meshPipeClass = preference === 'webgpu' ? MeshDrawGpu : MeshDrawGl;
+  const materialSystemClass = preference === 'webgpu' ? MaterialSystemGpu : MaterialSystemGl;
 
   describe(`merged runs (${preference})`, () => {
     it('draws a run of more materials than the threshold as one command, with the first material’s merged group and the merged shader', async () => {
@@ -167,7 +167,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         appOptions: { preference, width: SIZE, height: SIZE },
       });
 
-      const ensureMergedShader = vi.spyOn(meshPipeClass.prototype, 'ensureMergedShader');
+      const ensureMerged = vi.spyOn(materialSystemClass.prototype, 'ensurePassMergedShader');
 
       try {
         const view3d = new View3D({ toneMapping: 'none', width: SIZE, height: SIZE, cull: 'off' });
@@ -186,10 +186,10 @@ for (const preference of ['webgl', 'webgpu'] as const) {
           expect(meshes.some((mesh) => mesh.material._getBindGroup() === cmd.batchBindGroup)).toBe(true);
           expect(cmd.shader).toBe(meshes[0]._passCache[bit].shader);
         }
-        expect(ensureMergedShader).not.toHaveBeenCalled();
+        expect(ensureMerged).not.toHaveBeenCalled();
         expect(meshes[0]._passCache[bit].mergedShader).toBeNull();
       } finally {
-        ensureMergedShader.mockRestore();
+        ensureMerged.mockRestore();
         app.destroy();
       }
     });
@@ -503,7 +503,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         appOptions: { preference, width: SIZE, height: SIZE },
       });
 
-      const ensureMergedShader = vi.spyOn(meshPipeClass.prototype, 'ensureMergedShader');
+      const ensureMerged = vi.spyOn(materialSystemClass.prototype, 'ensurePassMergedShader');
 
       try {
         const view3d = new View3D({ toneMapping: 'none', width: SIZE, height: SIZE, cull: 'off' });
@@ -530,10 +530,10 @@ for (const preference of ['webgl', 'webgpu'] as const) {
 
         const opaque = view3d._meshPipe.sceneBatch.drawLists[RenderPassBit.OPAQUE];
         expect(opaque.commandList.count, 'the material pass merges the same run').toBe(1);
-        expect(ensureMergedShader, 'only one merged shader is asked for').toHaveBeenCalledTimes(1);
-        expect(ensureMergedShader.mock.calls[0][2], 'by the opaque pass').toBe(view3d.passByBit[RenderPassBit.OPAQUE]);
+        expect(ensureMerged, 'only one merged shader is asked for').toHaveBeenCalledTimes(1);
+        expect(ensureMerged.mock.calls[0][2], 'by the opaque pass').toBe(view3d.passByBit[RenderPassBit.OPAQUE]);
       } finally {
-        ensureMergedShader.mockRestore();
+        ensureMerged.mockRestore();
         app.destroy();
       }
     });

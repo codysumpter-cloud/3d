@@ -50,7 +50,7 @@ export class MeshSystemGl {
 
   /** Turns each pass's sorted meshes into draw commands */
   public get batcher(): Mesh3DBatcherGl {
-    return (this._batcher ??= new Mesh3DBatcherGl());
+    return (this._batcher ??= new Mesh3DBatcherGl(this._renderer.material3d));
   }
 
   public destroy(): void {

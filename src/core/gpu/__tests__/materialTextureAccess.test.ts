@@ -3,7 +3,8 @@ import { Texture } from 'pixi.js';
 import type { WebGPURenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import type { MeshDrawGpu } from '~/core/gpu/MeshDrawGpu';
+import { meshPipeBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshShaderInputs } from '~/core/MeshPipe';
 import { integerFieldsBit } from '~/core/shader/__tests__/integerFieldsBit';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
@@ -38,11 +39,18 @@ describe('material data from the data texture in both stages, never a storage bu
       ).toBe(false);
 
       const pass = view3d.passByBit[mesh.material._passBit];
-      const meshDraw = view3d._meshPipe.backend as MeshDrawGpu;
-      const merged = meshDraw.ensureMergedShader(mesh, view3d._meshPipe.sceneBatch, pass);
-      expect(meshDraw.ensureMergedShader(mesh, view3d._meshPipe.sceneBatch, pass), 'cached on the pass entry').toBe(
-        merged,
-      );
+      const ensureMerged = () =>
+        material3d.ensurePassMergedShader(
+          mesh,
+          view3d._meshPipe.sceneBatch,
+          pass,
+          view3d,
+          meshPipeBitsGpu(mesh),
+          meshPipePluginsGpu,
+          meshShaderInputs(mesh),
+        );
+      const merged = ensureMerged();
+      expect(ensureMerged(), 'cached on the pass entry').toBe(merged);
       expect(mesh._passCache[mesh.material._passBit].mergedShader).toBe(merged);
       expect(material3d._shaderCache.size).toBe(direct.length + 1);
 

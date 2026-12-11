@@ -1,14 +1,16 @@
 import type { BindGroup } from 'pixi.js';
 
 import type { View3D } from '../../scene/View3D';
+import { MERGE_THRESHOLD } from '../batcher/batchConstants';
+import type { DrawCommandList } from '../batcher/DrawCommandList';
+import type { Mesh3DBatch } from '../batcher/Mesh3DBatch';
+import type { Mesh3DData } from '../batcher/Mesh3DData';
+import type { SortedMesh3DView } from '../batcher/SortedMesh3DView';
+import { pipelineState } from '../batcher/updateMesh3DKeys';
 import type { DrawArgs } from '../buffers/DrawArgs';
-import type { MeshDrawGpu } from '../gpu/MeshDrawGpu';
-import { MERGE_THRESHOLD } from './batchConstants';
-import type { DrawCommandList } from './DrawCommandList';
-import type { Mesh3DBatch } from './Mesh3DBatch';
-import type { Mesh3DData } from './Mesh3DData';
-import type { SortedMesh3DView } from './SortedMesh3DView';
-import { pipelineState } from './updateMesh3DKeys';
+import { meshShaderInputs } from '../MeshPipe';
+import type { MaterialSystemGpu } from './shader/MaterialSystemGpu';
+import { meshPipeBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
 
 interface BatcherRenderOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -18,8 +20,6 @@ interface BatcherRenderOptions {
   passBit: number;
   batch: Mesh3DBatch;
   view3d: View3D;
-  /** The mesh pipe's drawing half, which builds a run's merged shader */
-  backend: MeshDrawGpu;
 }
 
 /**
@@ -42,6 +42,13 @@ const noAlloc = {
  * @internal
  */
 export class Mesh3DBatcher {
+  private readonly _material3d: MaterialSystemGpu;
+
+  /** @param material3d - The renderer's material system, which builds a run's merged shader. */
+  constructor(material3d: MaterialSystemGpu) {
+    this._material3d = material3d;
+  }
+
   /**
    * Rebuilds `commandList` from the sorted renderables
    *
@@ -49,7 +56,7 @@ export class Mesh3DBatcher {
    * start refreshes only the first material's. Each run takes `bindsMaterial` from its mesh's pass entry.
    */
   public render(options: BatcherRenderOptions): void {
-    const { renderables, globalBindGroup, commandList, drawData, passBit, batch, view3d, backend } = options;
+    const { renderables, globalBindGroup, commandList, drawData, passBit, batch, view3d } = options;
     const len = renderables.count;
     if (len === 0) return;
 
@@ -98,7 +105,16 @@ export class Mesh3DBatcher {
           commandList.count = runCommandStart;
           batchStart = runStart;
           merged = true;
-          currentShader = backend.ensureMergedShader(items[indices[runStart]], batch, view3d.passByBit[passBit]);
+          const first = items[indices[runStart]];
+          currentShader = this._material3d.ensurePassMergedShader(
+            first,
+            batch,
+            view3d.passByBit[passBit],
+            view3d,
+            meshPipeBitsGpu(first),
+            meshPipePluginsGpu,
+            meshShaderInputs(first),
+          );
           currentMaterial = m;
           continue;
         }
