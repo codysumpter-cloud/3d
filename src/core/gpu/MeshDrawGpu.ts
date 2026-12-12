@@ -38,6 +38,9 @@ export class MeshDrawGpu implements MeshDraw {
   private _lastMorphStoreBufferVersion = -1;
   private _lastGeometryStoreBufferVersion = -1;
 
+  /** Last-seen `MeshPipe.batchesDirtyId`, so a frame with the same batch list sweeps no cull results */
+  private _lastBatchesDirtyId = -1;
+
   /** Each pass's cull results by `passUid`, a shaded pass's or a shadow cascade's, until `releasePass` */
   private readonly _culls: Record<number, CullResults | undefined> = Object.create(null);
 
@@ -75,8 +78,8 @@ export class MeshDrawGpu implements MeshDraw {
   }
 
   /**
-   * A reallocated store rebuilds the draw data, since the cached draws bound the old buffer. Then each pass's cull
-   * results drop the batches that left
+   * A reallocated store rebuilds the draw data, since the cached draws bound the old buffer. Then, when the batch
+   * list changed, each pass's cull results drop the batches that left
    */
   public update(): void {
     const { atlasPool, geometryDataStoreBuffer: geometryStore, morphStoreBuffer: morphStore } = this._renderer.mesh3d;
@@ -99,8 +102,14 @@ export class MeshDrawGpu implements MeshDraw {
     pipeBindGroup.setResource(morphStore.bufferResource, 'uMorphStorage');
     pipeBindGroup.setResource(geometryStore.bufferResource, 'uGeometryStorage');
 
-    const culls = this._culls;
-    for (const passUid in culls) culls[passUid]!.removeDetached(this._meshPipe);
+    const batchesDirtyId = this._meshPipe.batchesDirtyId;
+    if (this._lastBatchesDirtyId !== batchesDirtyId) {
+      this._lastBatchesDirtyId = batchesDirtyId;
+
+      const batches = this._meshPipe.batches;
+      const culls = this._culls;
+      for (const passUid in culls) culls[passUid]!.removeDetached(batches);
+    }
   }
 
   /** The pass's cull result for `batch`, if it has one; it mints nothing */

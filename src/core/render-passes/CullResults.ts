@@ -1,7 +1,6 @@
 import { BigPool } from 'pixi.js';
 
 import type { Mesh3DBatch } from '../batcher/Mesh3DBatch';
-import type { MeshPipe } from '../MeshPipe';
 import { CullResult } from './CullResult';
 
 /**
@@ -12,7 +11,6 @@ import { CullResult } from './CullResult';
  */
 export class CullResults {
   private readonly _byBatch: Record<number, CullResult | undefined> = Object.create(null);
-  private _lastBatchesDirtyId = -1;
 
   public ensure(batch: Mesh3DBatch): CullResult {
     return (this._byBatch[batch.uid] ??= BigPool.get(CullResult));
@@ -23,13 +21,8 @@ export class CullResults {
     return this._byBatch[batch.uid];
   }
 
-  /** Sweeps only when the mesh pipe's `batchesDirtyId` has moved, so a steady frame costs one compare */
-  public removeDetached(meshPipe: MeshPipe): void {
-    const dirtyId = meshPipe.batchesDirtyId;
-    if (this._lastBatchesDirtyId === dirtyId) return;
-    this._lastBatchesDirtyId = dirtyId;
-
-    const batches = meshPipe.batches;
+  /** Walks every result, so `MeshDrawGpu.update` calls it only when the batch list changed */
+  public removeDetached(batches: readonly Mesh3DBatch[]): void {
     for (const key in this._byBatch) {
       const uid = +key;
       let present = false;
@@ -50,6 +43,5 @@ export class CullResults {
       BigPool.return(this._byBatch[key]!);
       delete this._byBatch[key];
     }
-    this._lastBatchesDirtyId = -1;
   }
 }

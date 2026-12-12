@@ -1,10 +1,16 @@
-import type { BindGroup } from 'pixi.js';
+import { cullResultFor, getApp } from '@test-utils';
+import type { BindGroup, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
 import type { Mesh3DBatch } from '~/core/batcher/Mesh3DBatch';
-import type { MeshPipe } from '~/core/MeshPipe';
 import { CullResults } from '~/core/render-passes/CullResults';
 import { DrawList } from '~/core/render-passes/DrawList';
+import { RenderPassBit } from '~/core/render-passes/RenderPass';
+import { CubeGeometry } from '~/geometry/CubeGeometry';
+import { Material3D } from '~/materials/pbr/Material3D';
+import { Matrix4 } from '~/math/matrix/Matrix4';
+import { BatchedMesh3D } from '~/scene/BatchedMesh3D';
+import { View3D } from '~/scene/View3D';
 
 const groupA = {} as BindGroup;
 const groupB = {} as BindGroup;
@@ -69,29 +75,62 @@ describe('CullResult', () => {
     results.release();
   });
 
-  it('removes results for detached batches, once per batch-list change', () => {
+  it('removes the results of the batches that left the list and keeps the rest', () => {
     const results = new CullResults();
     const kept = batch(1);
     const gone = batch(2);
-    const meshPipe = { batchesDirtyId: 1, batches: [kept, gone] };
-    const reconcile = () => results.removeDetached(meshPipe as unknown as MeshPipe);
     const r1 = results.ensure(kept);
     const r2 = results.ensure(gone);
 
-    reconcile();
+    results.removeDetached([kept, gone]);
     expect(results.get(kept)).toBe(r1);
     expect(results.get(gone)).toBe(r2);
 
-    meshPipe.batches = [kept];
-    reconcile();
-    expect(results.get(gone), 'same dirty id: the sweep is skipped although the batch list shrank').toBe(r2);
-
-    meshPipe.batchesDirtyId++;
-    reconcile();
+    results.removeDetached([kept]);
     expect(results.get(gone)).toBeUndefined();
     expect(results.get(kept)).toBe(r1);
 
     results.release();
     expect(results.get(kept)).toBeUndefined();
+  });
+});
+
+describe('cull results of a view (webgpu)', () => {
+  it('a pass frees its result for a batch that left the view, and keeps the results of the batches that stayed', async () => {
+    const app = await getApp<WebGPURenderer>({
+      id: 'cull-results-detached-batch',
+      appOptions: { preference: 'webgpu', width: 64, height: 64 },
+    });
+
+    try {
+      const view3d = new View3D({ width: 64, height: 64 });
+      const geometry = new CubeGeometry();
+      const material = new Material3D({ baseColor: 0xc06c4a });
+      const [stays, leaves] = [0, 1].map(() => {
+        const batched = new BatchedMesh3D({ size: 1 });
+        batched.setGeometryAt(0, geometry);
+        batched.setMaterialAt(0, material);
+        batched.setMatrixAt(0, new Matrix4());
+        batched.setPassesAt(0, RenderPassBit.OPAQUE);
+        return batched;
+      });
+
+      view3d.root.addChild(stays, leaves);
+      app.stage.addChild(view3d);
+      app.render();
+
+      const pass = view3d.passByBit[RenderPassBit.OPAQUE];
+      const staysResult = cullResultFor(view3d, pass, stays.batch);
+      expect(staysResult).toBeDefined();
+      expect(cullResultFor(view3d, pass, leaves.batch)).toBeDefined();
+
+      view3d.root.removeChild(leaves);
+      app.render();
+
+      expect(cullResultFor(view3d, pass, leaves.batch)).toBeUndefined();
+      expect(cullResultFor(view3d, pass, stays.batch)).toBe(staysResult);
+    } finally {
+      app.destroy();
+    }
   });
 });
