@@ -4,7 +4,6 @@ import { Rectangle, RenderTexture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getCameraData } from '~/core/CameraData';
-import { Mesh3DBatcher } from '~/core/gpu/Mesh3DBatcher';
 import { prepareCamera, updateCameraProjectionForView } from '~/core/prepareCamera';
 import type { RenderGraph } from '~/core/render-graph/RenderGraph';
 import { BlendedRefractionPass } from '~/core/render-passes/blended-refraction/BlendedRefractionPass';
@@ -21,6 +20,7 @@ import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { Mesh3DBatcher } from '~/pipes/mesh/gpu/Mesh3DBatcher';
 import { Pass3D } from '~/post-processing/Pass3D';
 import type { PassContext, SceneStage } from '~/post-processing/Pass3D';
 import { Camera3D } from '~/scene/cameras/Camera3D';

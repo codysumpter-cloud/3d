@@ -3,12 +3,12 @@ import { Texture } from 'pixi.js';
 import type { WebGPURenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import { meshShaderBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
-import { meshShaderInputs } from '~/core/MeshPipe';
 import { integerFieldsBit } from '~/core/shader/__tests__/integerFieldsBit';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { meshShaderBitsGpu, meshPipePluginsGpu } from '~/pipes/mesh/gpu/bits/meshPipeBitGpu';
+import { meshShaderInputs } from '~/pipes/mesh/MeshPipe';
 import { Mesh3D } from '~/scene/Mesh3D';
 import { View3D } from '~/scene/View3D';
 

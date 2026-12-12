@@ -1,7 +1,5 @@
 import { definedProps } from 'pixi.js';
 
-import type { Mesh3DBatch } from '../core/batcher/Mesh3DBatch';
-import type { Mesh3DData, MeshPassCache } from '../core/batcher/Mesh3DData';
 import { passBitRegistry } from '../core/render-passes/passBitRegistry';
 import { RenderPassBit } from '../core/render-passes/RenderPass';
 import type { HitVolume3D } from '../events/HitResult3D';
@@ -11,6 +9,8 @@ import type { GeometryUser } from '../geometry/Geometry3D';
 import { BaseMaterial3D } from '../materials/BaseMaterial3D';
 import type { MaterialUser } from '../materials/BaseMaterial3D';
 import { Sphere } from '../math/shapes/Sphere';
+import type { Mesh3DBatch } from '../pipes/mesh/batch/Mesh3DBatch';
+import type { Mesh3DData, MeshPassCache } from '../pipes/mesh/batch/Mesh3DData';
 import type { Destroy3DOptions } from '../utils/Destroy3DOptions';
 import { resolveDestroy3DFlag } from '../utils/Destroy3DOptions';
 import type { Container3DOptions } from './Container3D';

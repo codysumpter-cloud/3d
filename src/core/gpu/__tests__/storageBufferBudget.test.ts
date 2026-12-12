@@ -3,13 +3,13 @@ import { ShaderStage } from 'pixi.js';
 import type { Application, Shader, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { meshShaderBitsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { ShaderBit } from '~/core/shader/ShaderBit';
 import { ShaderDescriptor } from '~/core/shader/ShaderDescriptor';
 import { TintEffect } from '~/extras/post-processing/effects/TintEffect';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
+import { meshShaderBitsGpu } from '~/pipes/mesh/gpu/bits/meshPipeBitGpu';
 import { Mesh3D } from '~/scene/Mesh3D';
 import { View3D } from '~/scene/View3D';
 

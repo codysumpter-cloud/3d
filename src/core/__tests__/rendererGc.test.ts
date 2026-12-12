@@ -3,14 +3,14 @@ import { BufferImageSource, CanvasSource, CubeTexture, Sprite, Texture } from 'p
 import type { Application, ApplicationOptions, BindGroup, Renderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import type { DrawCommandList } from '~/core/batcher/DrawCommandList';
 import type { View3DPipeGl } from '~/core/gl/View3DPipeGl';
-import type { CullResult } from '~/core/render-passes/CullResult';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { TintEffect } from '~/extras/post-processing/effects/TintEffect';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { Material3D } from '~/materials/pbr/Material3D';
+import type { DrawCommandList } from '~/pipes/mesh/draw/DrawCommandList';
+import type { CullResult } from '~/pipes/mesh/gpu/CullResult';
 import { AmbientLight } from '~/scene/lights/AmbientLight';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { Mesh3D } from '~/scene/Mesh3D';

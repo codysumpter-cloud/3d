@@ -2,7 +2,6 @@ import { expectCleanRender, getApp, readCanvasPixels } from '@test-utils';
 import type { Application, Renderer } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { MESH3D_LANE_VISIBILITY, MESH3D_STORE_STRIDE } from '~/core/buffers/Mesh3DDataStoreBuffer';
 import { passBitRegistry } from '~/core/render-passes/passBitRegistry';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { OutlinePass } from '~/extras/post-processing/passes/OutlinePass';
@@ -10,6 +9,7 @@ import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { SphereGeometry } from '~/geometry/SphereGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { MESH3D_LANE_VISIBILITY, MESH3D_STORE_STRIDE } from '~/pipes/mesh/stores/Mesh3DDataStoreBuffer';
 import { Container3D } from '~/scene/Container3D';
 import { Mesh3D } from '~/scene/Mesh3D';
 import { View3D } from '~/scene/View3D';

@@ -1,12 +1,12 @@
 import { definedProps } from 'pixi.js';
 
-import type { BatchInstanceData } from '../core/batcher/BatchInstanceData';
-import type { BatchMatrices } from '../core/batcher/BatchMatrices';
 import type { InstanceDataOptions } from '../core/batcher/instanceDataLayout';
-import { Mesh3DBatch } from '../core/batcher/Mesh3DBatch';
 import type { Geometry3D } from '../geometry/Geometry3D';
 import type { BaseMaterial3D } from '../materials/BaseMaterial3D';
 import type { Matrix4 } from '../math/matrix/Matrix4';
+import type { BatchInstanceData } from '../pipes/mesh/batch/BatchInstanceData';
+import type { BatchMatrices } from '../pipes/mesh/batch/BatchMatrices';
+import { Mesh3DBatch } from '../pipes/mesh/batch/Mesh3DBatch';
 import type { Destroy3DOptions } from '../utils/Destroy3DOptions';
 import { resolveDestroy3DFlag } from '../utils/Destroy3DOptions';
 import { Container3D } from './Container3D';

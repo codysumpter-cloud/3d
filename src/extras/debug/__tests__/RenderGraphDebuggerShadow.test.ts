@@ -2,10 +2,10 @@ import { getApp } from '@test-utils';
 import type { Application, Renderer } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { cpuSubmission } from '~/core/cull';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { cpuSubmission } from '~/pipes/mesh/cull';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { SpotLight } from '~/scene/lights/SpotLight';
 import { Mesh3D } from '~/scene/Mesh3D';

@@ -3,7 +3,6 @@ import type { BindGroup, UniformGroup, WebGLRenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
 import { PIPE_GROUP } from '~/core/batcher/batchConstants';
-import type { Mesh3DData } from '~/core/batcher/Mesh3DData';
 import { getGlobalGlData } from '~/core/gl/shader/globalBitGl';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import type { ShaderBitTemplate } from '~/core/shader/ShaderBitTemplate';
@@ -15,6 +14,7 @@ import { SphereGeometry } from '~/geometry/SphereGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
 import { Matrix4 } from '~/math/matrix/Matrix4';
+import type { Mesh3DData } from '~/pipes/mesh/batch/Mesh3DData';
 import { BatchedMesh3D } from '~/scene/BatchedMesh3D';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { Mesh3D } from '~/scene/Mesh3D';

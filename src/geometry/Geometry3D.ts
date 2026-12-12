@@ -1,11 +1,11 @@
 import { Buffer, BufferUsage, Geometry, NOOP } from 'pixi.js';
 import type { Attribute, Topology, TypedArray } from 'pixi.js';
 
-import type { GeometryDataStoreBuffer } from '../core/buffers/GeometryDataStoreBuffer';
-import type { MorphStoreBuffer } from '../core/buffers/MorphStoreBuffer';
 import type { ShaderBit } from '../core/shader/ShaderBit';
 import { Box } from '../math/shapes/Box';
 import { Sphere } from '../math/shapes/Sphere';
+import type { GeometryDataStoreBuffer } from '../pipes/mesh/stores/GeometryDataStoreBuffer';
+import type { MorphStoreBuffer } from '../pipes/mesh/stores/MorphStoreBuffer';
 import { UnstableList } from '../utils/UnstableList';
 import type { GeometryAllocation } from './GeometryAtlas';
 import { TriangleBvh } from './TriangleBvh';

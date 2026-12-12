@@ -1,23 +1,23 @@
 import { RendererType } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 
-import type { Mesh3DBatch } from '../../core/batcher/Mesh3DBatch';
-import type { Mesh3DData, MeshPassCache } from '../../core/batcher/Mesh3DData';
-import { MESH3D_LANE_VISIBILITY } from '../../core/buffers/Mesh3DDataStoreBuffer';
-import { resolveCullProducer, transformFrustumToBatch } from '../../core/cull';
 import { DrawModeBit } from '../../core/DrawPipe';
 import type { PipeDrawOptions } from '../../core/DrawPipe';
-import type { MeshDrawGpu } from '../../core/gpu/MeshDrawGpu';
 import type { GraphRenderPass } from '../../core/render-graph/GraphRenderPass';
 import type { ResourceAccess } from '../../core/render-graph/PassBuilder';
 import type { RenderGraph } from '../../core/render-graph/RenderGraph';
 import type { ResourceHandle, ResourceKind } from '../../core/render-graph/ResourceHandle';
-import type { CullResult } from '../../core/render-passes/CullResult';
-import type { DrawList } from '../../core/render-passes/DrawList';
 import { RenderPassBit } from '../../core/render-passes/RenderPass';
 import type { RenderPass } from '../../core/render-passes/RenderPass';
 import { cascadeCountFor, castsShadowThisFrame, updateRateFor } from '../../core/render-passes/shadow/shadowPassUtils';
 import type { Geometry3D } from '../../geometry/Geometry3D';
+import type { Mesh3DBatch } from '../../pipes/mesh/batch/Mesh3DBatch';
+import type { Mesh3DData, MeshPassCache } from '../../pipes/mesh/batch/Mesh3DData';
+import { resolveCullProducer, transformFrustumToBatch } from '../../pipes/mesh/cull';
+import type { DrawList } from '../../pipes/mesh/draw/DrawList';
+import type { CullResult } from '../../pipes/mesh/gpu/CullResult';
+import type { MeshDrawGpu } from '../../pipes/mesh/gpu/MeshDrawGpu';
+import { MESH3D_LANE_VISIBILITY } from '../../pipes/mesh/stores/Mesh3DDataStoreBuffer';
 import type { Light } from '../../scene/lights/Light';
 import type { View3D } from '../../scene/View3D';
 
@@ -1001,7 +1001,7 @@ function captureDraws(
 }
 
 /**
- * Counts each command's survivors as `produceCpuCompaction` in `core/gpu/cull.ts` would; a WebGPU
+ * Counts each command's survivors as `produceCpuCompaction` in `pipes/mesh/gpu/cull.ts` would; a WebGPU
  * `'off'` list needs it too, since the args the snapshot reads may hold its uncompacted counts
  */
 function mirrorCullDrawCounts(

@@ -1,11 +1,11 @@
-import { glTexelAddress } from '../../buffers/dataTextureLayout';
 import {
   MESH3D_LANE_BONES,
   MESH3D_LANE_GEOMETRY,
   MESH3D_LANE_MATERIAL,
   MESH3D_LANE_MORPH_WEIGHT,
   MESH3D_STORE_STRIDE,
-} from '../../buffers/Mesh3DDataStoreBuffer';
+} from '../../../pipes/mesh/stores/Mesh3DDataStoreBuffer';
+import { glTexelAddress } from '../../buffers/dataTextureLayout';
 import type { ShaderBit } from '../ShaderBit';
 
 const TEXELS_PER_ROW = MESH3D_STORE_STRIDE / 4;

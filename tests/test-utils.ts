@@ -5,12 +5,12 @@ import { describe, expect, test, vi } from 'vitest';
 import type { TestContext } from 'vitest';
 import { page, server } from 'vitest/browser';
 
-import type { Mesh3DBatch } from '../src/core/batcher/Mesh3DBatch';
-import type { MeshDrawGpu } from '../src/core/gpu/MeshDrawGpu';
 import type { GlobalTextureBindings } from '../src/core/render-graph/TextureBinding';
-import type { CullResult } from '../src/core/render-passes/CullResult';
 import type { ShadedRenderPass } from '../src/core/render-passes/ShadedRenderPass';
 import type { CascadeSlot } from '../src/core/render-passes/shadow/shadowPassUtils';
+import type { Mesh3DBatch } from '../src/pipes/mesh/batch/Mesh3DBatch';
+import type { CullResult } from '../src/pipes/mesh/gpu/CullResult';
+import type { MeshDrawGpu } from '../src/pipes/mesh/gpu/MeshDrawGpu';
 import { PostEffect } from '../src/post-processing/effects/PostEffect';
 import type { EffectFragment } from '../src/post-processing/effects/PostEffect';
 import type { EffectStage } from '../src/post-processing/Pass3D';

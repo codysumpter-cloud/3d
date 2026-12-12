@@ -2,11 +2,11 @@ import { RendererType } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import type { Mesh3DData, MeshPassCache } from '~/core/batcher/Mesh3DData';
-import { MESH3D_LANE_VISIBILITY } from '~/core/buffers/Mesh3DDataStoreBuffer';
 import { DrawModeBit } from '~/core/DrawPipe';
 import type { PipeDrawOptions } from '~/core/DrawPipe';
 import type { GraphRenderPass } from '~/core/render-graph/GraphRenderPass';
+import type { Mesh3DData, MeshPassCache } from '~/pipes/mesh/batch/Mesh3DData';
+import { MESH3D_LANE_VISIBILITY } from '~/pipes/mesh/stores/Mesh3DDataStoreBuffer';
 import type { CullMode, View3D } from '~/scene/View3D';
 
 import { RenderGraphDebugger } from '../GraphDebugSnapshot';

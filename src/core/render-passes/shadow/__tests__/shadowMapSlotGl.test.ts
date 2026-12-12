@@ -3,14 +3,14 @@ import { Texture } from 'pixi.js';
 import type { WebGLRenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import { Mesh3DBatcherGl } from '~/core/gl/Mesh3DBatcherGl';
 import { getGlobalGlData } from '~/core/gl/shader/globalBitGl';
-import { createMeshPipeBindGroupGl } from '~/core/gl/shader/meshPipeBitGl';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { CUBETEXTURE_EMPTY, DEPTH_EMPTY } from '~/core/textures/DefaultTextures';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { createMeshPipeBindGroupGl } from '~/pipes/mesh/gl/bits/meshPipeBitGl';
+import { Mesh3DBatcherGl } from '~/pipes/mesh/gl/Mesh3DBatcherGl';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { Mesh3D } from '~/scene/Mesh3D';
 import { View3D } from '~/scene/View3D';
