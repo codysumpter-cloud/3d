@@ -8,7 +8,7 @@ const WORDS_PER_INSTANCE = 1;
 const NO_ROW = 0xffffffff;
 
 /**
- * WebGL2 has no `baseInstance`, so `instanceFetchBitGl` reads texel `uInstanceBase + gl_InstanceID`
+ * WebGL2 has no `baseInstance`, so `meshPipeVertexBitGl` reads texel `uInstanceBase + gl_InstanceID`
  * for the store row; an integer format, since a float one could rewrite the bits
  * @internal
  */

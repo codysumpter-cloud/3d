@@ -67,7 +67,7 @@ Changes:
 
 - `globalBitGpu.ts` drops the five bindings and the four structs they use. `getGlobalGpuData` drops six resources.
 - A new mesh pipe bit declares the five under `pipe`, tagged `'vertex'`. `instanceAccessPlugin` moves `uInstanceStorage` there. The skinning and morph bits declare theirs under `pipe` too.
-- `globalBitGl.ts`, `instanceFetchBitGl`, `instanceAccessPluginGl` and the WebGL skinning and morph bits move the twins the same way.
+- `globalBitGl.ts`, instanceFetchBitGl, `instanceAccessPluginGl` and the WebGL skinning and morph bits move the twins the same way.
 - The engine templates in `MaterialSystemGpu.ts` and `MaterialSystemGl.ts` list `global`, `camera`, `pipe`, `batch`.
 - `ENGINE_BIND_GROUPS` in `bitRegistry.ts` gains `pipe`, so `assertBindGroups` names the fix when a mesh template leaves it out.
 - One pipe `BindGroup` per view and renderer, on `View3DGlobalData` until step 2. `bindBatchStorage` on both backends and the store rebinds in both `execute` methods write to it.
@@ -252,7 +252,7 @@ The refactor lands first, up to 4c. #50 to #54 move onto it afterwards, once the
 | #51 | Skin and morph velocity     | A port on top of #50. It adds no buffer                                                                                               |
 | #52 | Camera history              | A rebase. It conflicts in `docs/architecture.md` only                                                                                 |
 | #53 | Reprojection velocity       | A rebase, in the same one file                                                                                                        |
-| #54 | A mesh index in vertex code | A rebase. One line in the WGSL template, one in `instanceFetchBitGl`, and the custom materials guide                                  |
+| #54 | A mesh index in vertex code | A rebase. One line in the WGSL template, one in instanceFetchBitGl, and the custom materials guide                                    |
 
 Order:
 

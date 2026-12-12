@@ -4,7 +4,7 @@ import type { Mesh3D } from '../../../scene/Mesh3D';
 
 /**
  * 32-bit lanes per mesh store row, 24 as WGSL pads `RenderableStruct` to its `mat4x4` alignment. Its
- * fields must stay in lane order, and lanes 16 to 18 in one texel, which `instanceFetchBitGl` fetches once
+ * fields must stay in lane order, and lanes 16 to 18 in one texel, which `meshPipeVertexBitGl` fetches once
  * @internal
  */
 export const MESH3D_STORE_STRIDE = 24;

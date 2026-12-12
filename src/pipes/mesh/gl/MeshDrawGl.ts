@@ -3,7 +3,6 @@ import type { BindGroup, Shader, WebGLRenderer } from 'pixi.js';
 import type { PipeDrawOptions } from '../../../core/DrawPipe';
 import type { RenderPass } from '../../../core/render-passes/RenderPass';
 import type { RenderSession } from '../../../core/render-passes/RenderSession';
-import { instanceFetchMaterialBitGl } from '../../../core/shader/bits/instanceFetchBitGl';
 import { UINT_EMPTY } from '../../../core/textures/DefaultTextures';
 import type { View3D } from '../../../scene/View3D';
 import type { Mesh3DBatch } from '../batch/Mesh3DBatch';
@@ -13,6 +12,7 @@ import { calculateDistancesFromStore, calculateDistancesFromWorldMatrix } from '
 import { meshShaderInputs } from '../MeshPipe';
 import type { MeshDraw, MeshPipe } from '../MeshPipe';
 import { createMeshPipeBindGroupGl, meshShaderBitsGl, meshPipePluginsGl } from './bits/meshPipeBitGl';
+import { materialRowBitGl } from './bits/meshPipeVertexBitGl';
 import { packGlBatchKey } from './packGlBatchKey';
 
 /**
@@ -54,7 +54,7 @@ export class MeshDrawGl implements MeshDraw {
       bind: false,
       plugins: meshPipePluginsGl,
       instanceLayout: batch.instanceStoreBuffer?.layout,
-      meshFetchBitGl: instanceFetchMaterialBitGl,
+      materialRowBitGl,
     });
   }
 

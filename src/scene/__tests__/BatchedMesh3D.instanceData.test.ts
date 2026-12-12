@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createInstanceDataLayout } from '~/core/batcher/instanceDataLayout';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { PIPE_GROUP } from '~/core/shader/bitRegistry';
-import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
 import { resolveInstanceAccess } from '~/core/shader/codegen/instanceAccess';
 import type { ShaderBit } from '~/core/shader/ShaderBit';
 import type { ShaderBitTemplate } from '~/core/shader/ShaderBitTemplate';
@@ -836,7 +835,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         const descriptor = (slots: boolean): ShaderDescriptor =>
           new ShaderDescriptor({
             bitsGpu: [customPassBit],
-            bitsGl: [instanceFetchBitGl, customPassBit],
+            bitsGl: [customPassBit],
             template: customTemplate(slots),
           });
 

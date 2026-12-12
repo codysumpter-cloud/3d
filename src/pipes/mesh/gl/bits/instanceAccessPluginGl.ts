@@ -9,9 +9,7 @@ import {
 import type { InterStageType, ShaderBit } from '../../../../core/shader/ShaderBit';
 import type { ShaderCompilerPlugin } from '../../../../core/shader/ShaderCompilerPlugin';
 
-/**
- * Reads `renderInstance.x`, the mesh store row that `instanceFetchBitGl` declares, so the template must list that bit
- */
+/** Reads `renderInstance.x`, the mesh store row that `meshPipeVertexBitGl` declares in the `input` slot */
 function createInstanceAccessBitGl(access: InstanceAccess): ShaderBit {
   const { layout, loaded, varyings } = access;
   const interStage: Record<string, InterStageType> = {};

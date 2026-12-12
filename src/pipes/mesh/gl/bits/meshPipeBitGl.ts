@@ -7,6 +7,7 @@ import { UINT_EMPTY } from '../../../../core/textures/DefaultTextures';
 import type { Mesh3DData } from '../../batch/Mesh3DData';
 import type { Mesh3DBatcherGl } from '../Mesh3DBatcherGl';
 import { instanceAccessPluginGl } from './instanceAccessPluginGl';
+import { meshPipeVertexBitGl } from './meshPipeVertexBitGl';
 import { morphTargetBitGl, morphTargetNormalBitGl } from './morphTargetBitGl';
 import { skinningBitGl } from './skinningBitGl';
 
@@ -14,7 +15,8 @@ const meshBits: ShaderBit[] = [];
 
 /**
  * Declares every slot a mesh shader always has, in `createMeshPipeBindGroupGl`'s order, so each mesh
- * program's binding map matches the group it draws with; `meshShaderBitsGl` lists it first
+ * program's binding map matches the group it draws with; `meshShaderBitsGl` lists it first. `batchTransform` stays
+ * out of the once-a-frame global block, since `Mesh3DBatcherGl` sets it per batch
  * @internal
  */
 const meshPipeBitGl: ShaderBit = {
@@ -35,8 +37,7 @@ const meshPipeBitGl: ShaderBit = {
 
 /**
  * The shader bits one mesh draws with, which the mesh pipe passes to `material3d.compilePassShader`, listed first: the
- * pipe's stores, then the mesh's position, morph and skinning bits, as `meshShaderBitsGpu` says. The fetch is
- * `instanceFetchMaterialBitGl`, which the mesh pipe passes as `meshFetchBitGl`
+ * pipe's stores, its fetch, then the mesh's position, morph and skinning bits, as `meshShaderBitsGpu` says
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
@@ -44,7 +45,7 @@ export function meshShaderBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
   const geometry = mesh.geometry;
 
   meshBits.length = 0;
-  meshBits.push(meshPipeBitGl, getPositionBit(geometry.attributes.aPosition.format!));
+  meshBits.push(meshPipeBitGl, meshPipeVertexBitGl, getPositionBit(geometry.attributes.aPosition.format!));
   if (mesh._morph) meshBits.push(geometry.hasMorphNormals ? morphTargetNormalBitGl : morphTargetBitGl);
   if (mesh.skeleton) meshBits.push(skinningBitGl);
 

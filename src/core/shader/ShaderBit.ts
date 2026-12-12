@@ -330,9 +330,7 @@ export type ShaderBit<
    * `instance.<name>` in the same slots. Each must match a field of the batch's `instanceData`
    * option by name and type. A custom template adds `{{vertexStoreAccess}}` and
    * `{{fragmentStoreAccess}}` to its WGSL, the vertex one after it declares `inst`, as the mesh
-   * pipe's fetch does, and `{{storeAccess}}` to each GLSL stage, after the vertex `{{input}}`. A pass's
-   * shader with a template of its own also lists {@link instanceFetchBitGl} in its `bitsGl`; one
-   * drawn at a pass's `level` leaves it out, since the material's bits already fetch.
+   * pipe's fetch does, and `{{storeAccess}}` to each GLSL stage, after the vertex `{{input}}`.
    *
    * Don't add bindings of your own to `global` or `camera`, which the engine fills from fixed
    * buffers, or the draw can fail. `pipe` belongs to the pipe that draws: a pipe of your own puts

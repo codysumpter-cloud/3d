@@ -3,7 +3,7 @@ import type { ShaderBit } from '../../../../core/shader/ShaderBit';
 
 /**
  * The GLSL twin of `createMorphTargetBitGpu`. Reads `morphData` (weight offset, geometry row) from
- * `instanceFetchBitGl`, and that row's morph texel from `GeometryDataStoreBuffer`.
+ * `meshPipeVertexBitGl`, and that row's morph texel from `GeometryDataStoreBuffer`.
  */
 function createMorphTargetBitGl(hasNormals: boolean): ShaderBit {
   const step = hasNormals ? ' * 2' : '';

@@ -4,7 +4,6 @@ import type { BindGroup, WebGLRenderer } from 'pixi.js';
 import type { CameraData } from '../../../core/CameraData';
 import type { MaterialSystemGl } from '../../../core/gl/shader/MaterialSystemGl';
 import { MATERIAL_GROUP, PIPE_GROUP } from '../../../core/shader/bitRegistry';
-import { instanceFetchMaterialBitGl } from '../../../core/shader/bits/instanceFetchBitGl';
 import { Matrix4 } from '../../../math/matrix/Matrix4';
 import type { Frustum } from '../../../math/misc/Frustum';
 import type { View3D } from '../../../scene/View3D';
@@ -19,6 +18,7 @@ import { RenderInstanceTexture } from '../draw/RenderInstanceTexture';
 import { meshShaderInputs } from '../MeshPipe';
 import { MESH3D_SPHERE_STRIDE } from '../stores/Mesh3DDataStoreBuffer';
 import { meshShaderBitsGl, meshPipePluginsGl } from './bits/meshPipeBitGl';
+import { materialRowBitGl } from './bits/meshPipeVertexBitGl';
 
 interface GlBatcherBuildOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -134,7 +134,7 @@ export class Mesh3DBatcherGl {
               bind: false,
               plugins: meshPipePluginsGl,
               instanceLayout: batch.instanceStoreBuffer?.layout,
-              meshFetchBitGl: instanceFetchMaterialBitGl,
+              materialRowBitGl,
             },
           ).shader;
           currentMaterial = m;

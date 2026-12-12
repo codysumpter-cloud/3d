@@ -2,7 +2,7 @@ import { glTexelAddress } from '../../../../core/buffers/dataTextureLayout';
 import type { ShaderBit } from '../../../../core/shader/ShaderBit';
 
 /**
- * The GLSL twin of `skinningBitGpu`; `bonePitIndex`, the mesh's first bone, comes from `instanceFetchBitGl`
+ * The GLSL twin of `skinningBitGpu`; `bonePitIndex`, the mesh's first bone, comes from `meshPipeVertexBitGl`
  * @internal
  */
 export const skinningBitGl: ShaderBit = {
