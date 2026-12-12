@@ -84,13 +84,14 @@ function onShaderSettingsChanged(): void {
 }
 
 function drawGround(options: PipeDrawOptions, session: RenderSession): void {
-  const material3d = session.renderer.material3d;
+  const materialSystem = session.renderer.material3d;
   const view3d = session.view3d;
+  const pass = view3d.passByBit[options.passBit];
 
-  groundShader ??= material3d.compilePassShader(groundMaterial, view3d.passByBit[options.passBit], view3d, groundBits, {
+  groundShader ??= materialSystem.compilePassShader(groundMaterial, pass, view3d, groundBits, {
     inputs: groundInputs,
   }).shader;
-  material3d.bindMaterial(groundShader, groundMaterial);
+  materialSystem.bindMaterial(groundShader, groundMaterial);
 
   groundShader.groups[0] = session.globalBindGroup;
   groundShader.groups[1] = options.cameraData.bindGroup;

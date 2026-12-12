@@ -42,11 +42,11 @@ const noAlloc = {
  * @internal
  */
 export class Mesh3DBatcher {
-  private readonly _material3d: MaterialSystemGpu;
+  private readonly _materialSystem: MaterialSystemGpu;
 
-  /** @param material3d - The renderer's material system, which builds a run's merged shader. */
-  constructor(material3d: MaterialSystemGpu) {
-    this._material3d = material3d;
+  /** @param materialSystem - The renderer's material system, which builds a run's merged shader. */
+  constructor(materialSystem: MaterialSystemGpu) {
+    this._materialSystem = materialSystem;
   }
 
   /**
@@ -106,7 +106,7 @@ export class Mesh3DBatcher {
           batchStart = runStart;
           merged = true;
           const first = items[indices[runStart]];
-          currentShader = first._passCache[passBit].mergedShader ??= this._material3d.compilePassShader(
+          currentShader = first._passCache[passBit].mergedShader ??= this._materialSystem.compilePassShader(
             first.material,
             view3d.passByBit[passBit],
             view3d,

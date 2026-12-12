@@ -388,9 +388,9 @@ export class GrassPipe implements DrawPipe, MaterialUser {
   public draw(options: PipeDrawOptions, session: RenderSession): void {
     if (!this._drawsIn(options.passBit)) return;
 
-    const material3d = session.renderer.material3d;
+    const materialSystem = session.renderer.material3d;
     const view3d = session.view3d;
-    const shader = (this._shaders[options.passBit] ??= material3d.compilePassShader(
+    const shader = (this._shaders[options.passBit] ??= materialSystem.compilePassShader(
       this.material,
       view3d.passByBit[options.passBit],
       view3d,
@@ -399,7 +399,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     ).shader);
     const state = options.passBit === RenderPassBit.SHADOW ? this._shadowState : this.material.state;
 
-    material3d.bindMaterial(shader, this.material);
+    materialSystem.bindMaterial(shader, this.material);
     this._drawCallCount++;
     shader.groups[0] = session.globalBindGroup;
     shader.groups[1] = options.cameraData.bindGroup;

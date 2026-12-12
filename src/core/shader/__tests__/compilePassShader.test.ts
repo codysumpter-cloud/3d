@@ -92,9 +92,9 @@ class MaterialQuadPipe implements DrawPipe {
     if (!this.enabled || options.passBit !== RenderPassBit.OPAQUE) return;
 
     const material = this._material;
-    const material3d = session.renderer.material3d;
+    const materialSystem = session.renderer.material3d;
     const view3d = session.view3d;
-    const shader = (this._shaders[this.form] ??= material3d.compilePassShader(
+    const shader = (this._shaders[this.form] ??= materialSystem.compilePassShader(
       material,
       view3d.passByBit[options.passBit],
       view3d,
@@ -102,7 +102,7 @@ class MaterialQuadPipe implements DrawPipe {
       { inputs: quadInputs, form: this.form },
     ).shader);
 
-    if (this.form === 'direct') material3d.bindMaterial(shader, material);
+    if (this.form === 'direct') materialSystem.bindMaterial(shader, material);
     this._uniforms.uniforms.uRow = material.materialIndex;
     shader.groups[0] = session.globalBindGroup;
     shader.groups[1] = options.cameraData.bindGroup;

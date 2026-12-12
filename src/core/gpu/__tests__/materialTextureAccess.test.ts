@@ -31,22 +31,22 @@ describe('material data from the data texture in both stages, never a storage bu
 
       expect(captureWarnings(() => app.render()).filter((w) => w.includes('[compileShader]'))).toEqual([]);
 
-      const material3d = app.renderer.material3d;
-      const direct = [...material3d._shaderCache.values()];
+      const materialSystem = app.renderer.material3d;
+      const direct = [...materialSystem._shaderCache.values()];
       expect(
         direct.some((s) => s.shader.gpuProgram.fragment?.source.includes('getMaterial(')),
         'a scene that never merges compiles no merged shader',
       ).toBe(false);
 
       const bit = mesh.material._passBit;
-      const merged = (mesh._passCache[bit].mergedShader ??= material3d.compilePassShader(
+      const merged = (mesh._passCache[bit].mergedShader ??= materialSystem.compilePassShader(
         mesh.material,
         view3d.passByBit[bit],
         view3d,
         meshPipeBitsGpu(mesh),
         { inputs: meshShaderInputs(mesh), form: 'merged', bind: false, plugins: meshPipePluginsGpu },
       ).shader);
-      expect(material3d._shaderCache.size).toBe(direct.length + 1);
+      expect(materialSystem._shaderCache.size).toBe(direct.length + 1);
 
       const lit = merged.gpuProgram;
       const source = lit.fragment!.source;

@@ -410,14 +410,14 @@ export class MaterialSystemGpu {
    * };
    *
    * const groundInputs: MaterialShaderInputs = { uv: 'float32x2' };
-   * const material3d = session.renderer.material3d;
-   *
+   * const materialSystem = session.renderer.material3d;
    * const view3d = session.view3d;
+   * const pass = view3d.passByBit[options.passBit];
    *
-   * groundShader ??= material3d.compilePassShader(material, view3d.passByBit[options.passBit], view3d, [groundBit], {
+   * groundShader ??= materialSystem.compilePassShader(material, pass, view3d, [groundBit], {
    *   inputs: groundInputs,
    * }).shader;
-   * material3d.bindMaterial(groundShader, material);
+   * materialSystem.bindMaterial(groundShader, material);
    *
    * groundShader.groups[0] = session.globalBindGroup;
    * groundShader.groups[1] = options.cameraData.bindGroup;

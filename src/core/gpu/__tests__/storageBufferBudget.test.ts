@@ -72,10 +72,10 @@ describe('WebGPU storage buffer budget', () => {
       const room = limit - engine;
       expect(engine, 'the mesh draw path leaves room to test with').toBeLessThan(limit);
 
-      const material3d = app.renderer.material3d;
+      const materialSystem = app.renderer.material3d;
 
       device.pushErrorScope('validation');
-      const atBudget = material3d.compileShader(
+      const atBudget = materialSystem.compileShader(
         meshPipeBitsGpu(mesh),
         meshShaderWithExtraStorage(room),
         mesh.material,
@@ -87,7 +87,7 @@ describe('WebGPU storage buffer budget', () => {
       device.pushErrorScope('validation');
       let thrown: unknown = null;
       try {
-        material3d.compileShader(meshPipeBitsGpu(mesh), meshShaderWithExtraStorage(room + 1), mesh.material);
+        materialSystem.compileShader(meshPipeBitsGpu(mesh), meshShaderWithExtraStorage(room + 1), mesh.material);
       } catch (error) {
         thrown = error;
       }
