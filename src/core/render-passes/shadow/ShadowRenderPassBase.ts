@@ -30,6 +30,7 @@ import {
   SHADOW_QUALITY_SIZE,
   cascadeCountFor,
   cascadeRenderSkip,
+  castsShadowThisFrame,
   createShadowRenderTarget,
   updateRateFor,
   updateSpotShadowMatrices,
@@ -283,6 +284,34 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     this._hasCastersValue = hasCasters;
 
     return hasCasters;
+  }
+
+  /**
+   * Asks each pipe to prepare each cascade it will draw, before any layer is bound. Each cascade's `uid` is the draw's
+   * `passUid`, so the mesh pipe keeps a cull per cascade
+   */
+  public override prepare(session: RenderSession): void {
+    const { view3d, lights } = session;
+    const pipes = view3d._pipesByMode[this._drawOptions.mode];
+    const options = this._drawOptions;
+
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
+      if (!castsShadowThisFrame(light)) continue;
+
+      const cascadeCount = cascadeCountFor(light);
+
+      for (let c = 0; c < cascadeCount; c++) {
+        const slot = this._cascadeSlot(light, c);
+        if (!slot.needsRender) continue;
+
+        options.passUid = slot.uid;
+        options.cameraData = slot.cameraData;
+        options.cullFrustum = slot.cameraData.frustum;
+
+        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(options, session);
+      }
+    }
   }
 
   /** `true` remaps shadow depth to 0 to 1 for WebGPU; `false` keeps WebGL's -1 to 1 */

@@ -79,10 +79,10 @@ export class GrassAdaptorGl {
     });
   }
 
-  /** Culls for this draw's camera and draws the survivors, or nothing when none survive */
-  public draw(options: PipeDrawOptions, cull: GrassCullInput, shader: Shader, state: State): void {
+  /** Culls for this draw's camera and draws the survivors; returns whether any survived, so whether it drew */
+  public draw(options: PipeDrawOptions, cull: GrassCullInput, shader: Shader, state: State): boolean {
     const visibleCount = this._cull(options.cullFrustum.planesData, cull);
-    if (visibleCount === 0) return;
+    if (visibleCount === 0) return false;
 
     const eye = this._eye.uniforms.uGrassEye as Float32Array;
 
@@ -101,6 +101,8 @@ export class GrassAdaptorGl {
     drawOptions.geometry = null!;
     drawOptions.shader = null!;
     drawOptions.state = null!;
+
+    return true;
   }
 
   public destroy(): void {

@@ -41,35 +41,11 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
 
   protected override readonly _applyZRangeFix = true;
 
-  /**
-   * Binds the shadow map before anything claims a bundle version, since binding a new map re-records
-   * every bundle. Each cascade's `uid` is the draw's `passUid`, so the mesh pipe keeps a cull per cascade
-   */
+  /** Binds the shadow map before anything claims a bundle version, since binding a new map re-records every bundle */
   public override prepare(session: RenderSession): void {
-    const { view3d, lights } = session;
-    const pipes = view3d._pipesByMode[this._drawOptions.mode];
-    const options = this._drawOptions;
+    this._bindShadowSource(session.view3d, this.renderTarget.depthStencilTexture!);
 
-    this._bindShadowSource(view3d, this.renderTarget.depthStencilTexture!);
-
-    for (let i = 0; i < lights.length; i++) {
-      const light = lights[i];
-      if (!castsShadowThisFrame(light)) continue;
-
-      const cascadeCount = cascadeCountFor(light);
-      const cascades = light._gpuShadowData!.cascades;
-
-      for (let c = 0; c < cascadeCount; c++) {
-        const slot = cascades?.[c];
-        if (!slot || !slot.needsRender) continue;
-
-        options.passUid = slot.uid;
-        options.cameraData = slot.cameraData;
-        options.cullFrustum = slot.cameraData.frustum;
-
-        for (let p = 0; p < pipes.length; p++) pipes[p].prepare?.(options, session);
-      }
-    }
+    super.prepare(session);
   }
 
   /**

@@ -380,14 +380,14 @@ export class GrassPipe implements DrawPipe, MaterialUser {
 
   /** @ignore */
   public prepare(options: PipeDrawOptions, session: RenderSession): void {
-    if (!this._gpu || !this._drawsIn(options.passBit)) return;
+    if (!this._gpu || !this.hasDraws(options.passBit)) return;
 
     this._gpu.prepare(options, this._fillCull(options, session));
   }
 
   /** @ignore */
   public draw(options: PipeDrawOptions, session: RenderSession): void {
-    if (!this._drawsIn(options.passBit)) return;
+    if (!this.hasDraws(options.passBit)) return;
 
     const materialSystem = session.renderer.material3d;
     const view3d = session.view3d;
@@ -401,12 +401,15 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     const state = options.passBit === RenderPassBit.SHADOW ? this._shadowState : this.material.state;
 
     materialSystem.bindMaterial(shader, this.material);
-    this._drawCallCount++;
     shader.groups[0] = session.globalBindGroup;
     shader.groups[1] = options.cameraData.bindGroup;
 
-    if (this._gpu) this._gpu.draw(options, shader, state);
-    else this._gl!.draw(options, this._fillCull(options, session), shader, state);
+    if (this._gpu) {
+      this._gpu.draw(options, shader, state);
+      this._drawCallCount++;
+    } else if (this._gl!.draw(options, this._fillCull(options, session), shader, state)) {
+      this._drawCallCount++;
+    }
   }
 
   /** @ignore */
@@ -476,11 +479,6 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     this._geometry.destroy(true);
     this._uniforms.buffer?.destroy();
     this._blades = null;
-  }
-
-  /** Shaded passes other than the opaque one, such as the transparent one, draw no grass */
-  private _drawsIn(passBit: number): boolean {
-    return passBit === RenderPassBit.OPAQUE || passBit === RenderPassBit.SHADOW;
   }
 
   /** A shader can't take `Infinity`, so a field that doesn't thin starts thinning further out than any field reaches */

@@ -386,6 +386,14 @@ for (const preference of ['webgpu', 'webgl'] as const) {
           1,
         );
 
+        grass.drawDistance = 0;
+        await renderFrame(app);
+
+        expect(
+          new RenderGraphDebugger({ view: view3d }).capture()!.summary.drawCallCount,
+          'with no patch in reach WebGL makes no draw, and WebGPU still makes its indirect one',
+        ).toBe(preference === 'webgl' ? 0 : 1);
+
         view3d.destroy({ children: true });
         grass.material.destroy();
         grass.destroy();
