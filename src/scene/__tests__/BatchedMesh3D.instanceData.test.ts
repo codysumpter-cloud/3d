@@ -3,9 +3,9 @@ import { ShaderStage } from 'pixi.js';
 import type { Renderer, Shader, WebGLRenderer, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PIPE_GROUP } from '~/core/batcher/batchConstants';
 import { createInstanceDataLayout } from '~/core/batcher/instanceDataLayout';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
+import { PIPE_GROUP } from '~/core/shader/bitRegistry';
 import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
 import { resolveInstanceAccess } from '~/core/shader/codegen/instanceAccess';
 import type { ShaderBit } from '~/core/shader/ShaderBit';

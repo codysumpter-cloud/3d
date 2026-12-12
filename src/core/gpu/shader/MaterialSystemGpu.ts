@@ -9,12 +9,11 @@ import {
   validateMaterialTextureSlots,
 } from '../../../materials/utils/validateMaterialTextureSlots';
 import type { View3D } from '../../../scene/View3D';
-import { MATERIAL_GROUP } from '../../batcher/batchConstants';
 import type { InstanceDataLayout } from '../../batcher/instanceDataLayout';
 import { MaterialDataStoreBuffer } from '../../buffers/MaterialDataStoreBuffer';
 import { addPassMaterialBits } from '../../render-graph/sceneOutputs';
 import type { RenderPass } from '../../render-passes/RenderPass';
-import { assertBindGroups, assertBitIdentity } from '../../shader/bitRegistry';
+import { assertBindGroups, assertBitIdentity, MATERIAL_GROUP } from '../../shader/bitRegistry';
 import { alphaOpaqueBit } from '../../shader/bits/alphaOpaqueBit';
 import { anisotropyTangentVariant } from '../../shader/bits/anisotropyBit';
 import { cameraBit } from '../../shader/bits/cameraBit';

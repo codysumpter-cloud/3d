@@ -1,9 +1,9 @@
 import { Geometry } from 'pixi.js';
 import type { BindGroup, Buffer, Shader, State, TextureSource, Topology } from 'pixi.js';
 
-import { MATERIAL_GROUP, PIPE_GROUP } from '../../../core/batcher/batchConstants';
 import { Buffer3D } from '../../../core/buffers/Buffer3D';
 import type { CameraData } from '../../../core/CameraData';
+import { MATERIAL_GROUP, PIPE_GROUP } from '../../../core/shader/bitRegistry';
 import { SHARED_DEFAULT_TEXTURES } from '../../../core/textures/DefaultTextures';
 import type { BaseMaterial3D } from '../../../materials/BaseMaterial3D';
 import { DrawCommand } from './DrawCommand';

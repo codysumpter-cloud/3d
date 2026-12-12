@@ -2,7 +2,6 @@ import { getApp, renderFrame } from '@test-utils';
 import type { Application, BufferResource, Renderer, WebGLRenderer, WebGPURenderer } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { MERGE_THRESHOLD } from '~/core/batcher/batchConstants';
 import { DATA_TEXTURE_WIDTH } from '~/core/buffers/dataTextureLayout';
 import { BUFFER_CALL_BYTES } from '~/core/buffers/DirtySlots';
 import type { MaterialDataStoreBuffer } from '~/core/buffers/MaterialDataStoreBuffer';
@@ -13,6 +12,7 @@ import { Geometry3D } from '~/geometry/Geometry3D';
 import type { BaseMaterial3D } from '~/materials/BaseMaterial3D';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Matrix4 } from '~/math/matrix/Matrix4';
+import { MERGE_THRESHOLD } from '~/pipes/mesh/batch/batchConstants';
 import { MESH3D_STORE_STRIDE } from '~/pipes/mesh/stores/Mesh3DDataStoreBuffer';
 import { BatchedMesh3D } from '~/scene/BatchedMesh3D';
 import { Mesh3D } from '~/scene/Mesh3D';

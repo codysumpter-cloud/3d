@@ -1,8 +1,8 @@
 import type { BindGroup } from 'pixi.js';
 
-import { MERGE_THRESHOLD } from '../../../core/batcher/batchConstants';
 import type { MaterialSystemGpu } from '../../../core/gpu/shader/MaterialSystemGpu';
 import type { View3D } from '../../../scene/View3D';
+import { MERGE_THRESHOLD } from '../batch/batchConstants';
 import type { Mesh3DBatch } from '../batch/Mesh3DBatch';
 import type { Mesh3DData } from '../batch/Mesh3DData';
 import type { SortedMesh3DView } from '../batch/SortedMesh3DView';

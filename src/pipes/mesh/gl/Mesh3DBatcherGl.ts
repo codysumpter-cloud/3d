@@ -1,13 +1,14 @@
 import { UniformGroup } from 'pixi.js';
 import type { BindGroup, WebGLRenderer } from 'pixi.js';
 
-import { MATERIAL_GROUP, MERGE_THRESHOLD, PIPE_GROUP } from '../../../core/batcher/batchConstants';
 import type { CameraData } from '../../../core/CameraData';
 import type { MaterialSystemGl } from '../../../core/gl/shader/MaterialSystemGl';
+import { MATERIAL_GROUP, PIPE_GROUP } from '../../../core/shader/bitRegistry';
 import { instanceFetchMaterialBitGl } from '../../../core/shader/bits/instanceFetchBitGl';
 import { Matrix4 } from '../../../math/matrix/Matrix4';
 import type { Frustum } from '../../../math/misc/Frustum';
 import type { View3D } from '../../../scene/View3D';
+import { MERGE_THRESHOLD } from '../batch/batchConstants';
 import type { Mesh3DBatch } from '../batch/Mesh3DBatch';
 import type { Mesh3DData } from '../batch/Mesh3DData';
 import type { SortedMesh3DView } from '../batch/SortedMesh3DView';

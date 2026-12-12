@@ -3,7 +3,6 @@ import { CanvasSource, Matrix, Texture, TextureSource } from 'pixi.js';
 import type { Renderer } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { MERGE_THRESHOLD } from '~/core/batcher/batchConstants';
 import { MaterialSystemGl } from '~/core/gl/shader/MaterialSystemGl';
 import { MaterialSystemGpu } from '~/core/gpu/shader/MaterialSystemGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
@@ -11,6 +10,7 @@ import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { SphereGeometry } from '~/geometry/SphereGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
+import { MERGE_THRESHOLD } from '~/pipes/mesh/batch/batchConstants';
 import type { DrawCommandList } from '~/pipes/mesh/draw/DrawCommandList';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { Mesh3D } from '~/scene/Mesh3D';

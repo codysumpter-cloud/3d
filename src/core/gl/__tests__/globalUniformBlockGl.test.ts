@@ -2,9 +2,9 @@ import { getApp } from '@test-utils';
 import type { BindGroup, UniformGroup, WebGLRenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import { PIPE_GROUP } from '~/core/batcher/batchConstants';
 import { getGlobalGlData } from '~/core/gl/shader/globalBitGl';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
+import { PIPE_GROUP } from '~/core/shader/bitRegistry';
 import type { ShaderBitTemplate } from '~/core/shader/ShaderBitTemplate';
 import { OutlinePass } from '~/extras/post-processing/passes/OutlinePass';
 import { CubeGeometry } from '~/geometry/CubeGeometry';

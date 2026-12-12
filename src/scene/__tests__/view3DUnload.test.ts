@@ -3,7 +3,6 @@ import { CanvasSource, Texture } from 'pixi.js';
 import type { Application, BindGroup, Renderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import { MERGE_THRESHOLD } from '~/core/batcher/batchConstants';
 import { getCameraData } from '~/core/CameraData';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
@@ -11,6 +10,7 @@ import { Geometry3D } from '~/geometry/Geometry3D';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { Material3D } from '~/materials/pbr/Material3D';
 import { Matrix4 } from '~/math/matrix/Matrix4';
+import { MERGE_THRESHOLD } from '~/pipes/mesh/batch/batchConstants';
 import type { Mesh3DBatch } from '~/pipes/mesh/batch/Mesh3DBatch';
 import type { DrawCommandList } from '~/pipes/mesh/draw/DrawCommandList';
 import type { CullResult } from '~/pipes/mesh/gpu/CullResult';

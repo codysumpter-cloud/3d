@@ -1,4 +1,5 @@
 // Auto-generated code, do not edit manually
+export * from './mesh/batch/batchConstants';
 export * from './mesh/batch/BatchInstanceData';
 export * from './mesh/batch/BatchMatrices';
 export * from './mesh/batch/Mesh3DBatch';

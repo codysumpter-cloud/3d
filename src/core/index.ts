@@ -1,5 +1,4 @@
 // Auto-generated code, do not edit manually
-export * from './batcher/batchConstants';
 export * from './batcher/instanceDataLayout';
 export * from './buffers/Buffer3D';
 export * from './buffers/DataStoreBuffer';
