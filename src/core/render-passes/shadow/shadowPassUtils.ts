@@ -1,10 +1,9 @@
 import { DEG_TO_RAD, TextureSource, RenderTarget } from 'pixi.js';
 
 import type { Matrix4 } from '../../../math/matrix/Matrix4';
-import type { Light, ShadowData } from '../../../scene/lights/Light';
+import type { Light } from '../../../scene/lights/Light';
 import type { SpotLight } from '../../../scene/lights/SpotLight';
 import type { CameraData } from '../../CameraData';
-import type { DrawPipe } from '../../DrawPipe';
 import { MAX_CASCADES } from './csmUtils';
 
 const MAX_SHADOW_LIGHTS = 4;
@@ -83,25 +82,6 @@ export interface CascadeSlot {
  */
 export function castsShadowThisFrame(light: Light): boolean {
   return !!(light.castShadow && light._gpuShadowData && light._worldVisible && light._shadowDataIndex >= 0);
-}
-
-/**
- * Frees a light's cascade camera buffers, which pixi's GC skips on WebGPU, and calls `releasePass` on the view's
- * pipes for each cascade, so the mesh pipe frees its cull
- * @internal
- */
-export function releaseShadowCascades(data: ShadowData, pipes?: readonly DrawPipe[]): void {
-  const cascades = data.cascades;
-  if (!cascades) return;
-
-  for (let i = 0; i < cascades.length; i++) {
-    const slot = cascades[i];
-    if (!slot) continue;
-
-    slot.cameraData.destroy();
-    if (!pipes) continue;
-    for (let p = 0; p < pipes.length; p++) pipes[p].releasePass?.(slot.uid);
-  }
 }
 
 /**

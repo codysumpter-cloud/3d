@@ -73,7 +73,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
   /**
    * Binds each layer rather than pushing it, and resets `activeTarget`, as the next pass binds its own;
    * cascade camera buffers opt out of pixi's GC, which can't see bundles use them, and
-   * `releaseShadowCascades` frees them. `uShadowMap` holds `DEPTH_EMPTY` while the cascades draw, as
+   * `releaseShadow` frees them. `uShadowMap` holds `DEPTH_EMPTY` while the cascades draw, as
    * WebGPU rejects sampling a depth attachment; both swaps are unwatched, so they move no listener
    */
   public override render(session: RenderSession): void {

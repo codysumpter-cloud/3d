@@ -31,7 +31,6 @@ import {
   cascadeCountFor,
   cascadeRenderSkip,
   createShadowRenderTarget,
-  releaseShadowCascades,
   updateRateFor,
   updateSpotShadowMatrices,
 } from './shadowPassUtils';
@@ -179,8 +178,27 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   public releaseShadow(light: Light): void {
     if (!light._gpuShadowData) return;
 
-    releaseShadowCascades(light._gpuShadowData, this._view3d?._pipes);
+    this._releaseShadowCascades(light._gpuShadowData);
     light._gpuShadowData = null;
+  }
+
+  /**
+   * Frees the cascades' camera buffers, which pixi's GC skips on WebGPU, and calls `releasePass` on the view's pipes
+   * for each cascade, so the mesh pipe frees its cull
+   */
+  private _releaseShadowCascades(data: ShadowData): void {
+    const cascades = data.cascades;
+    if (!cascades) return;
+
+    const pipes = this._view3d?._pipes;
+    for (let i = 0; i < cascades.length; i++) {
+      const slot = cascades[i];
+      if (!slot) continue;
+
+      slot.cameraData.destroy();
+      if (!pipes) continue;
+      for (let p = 0; p < pipes.length; p++) pipes[p].releasePass?.(slot.uid);
+    }
   }
 
   /**
