@@ -15,7 +15,7 @@ import {
 } from '../render-passes/transparent/transparentSortUtils';
 import { instanceFetchMaterialBitGl } from '../shader/bits/instanceFetchBitGl';
 import { UINT_EMPTY } from '../textures/DefaultTextures';
-import { createMeshPipeBindGroupGl, meshPipeBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
+import { createMeshPipeBindGroupGl, meshShaderBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
 import { packGlBatchKey } from './shader/packGlBatchKey';
 
 /**
@@ -52,7 +52,7 @@ export class MeshDrawGl implements MeshDraw {
     batch: Mesh3DBatch,
     pass: RenderPass,
   ): { shader: Shader; bindsMaterial: boolean } {
-    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshPipeBitsGl(mesh), {
+    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshShaderBitsGl(mesh), {
       inputs: meshShaderInputs(mesh),
       bind: false,
       plugins: meshPipePluginsGl,

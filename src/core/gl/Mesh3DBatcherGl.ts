@@ -17,7 +17,7 @@ import { meshShaderInputs } from '../MeshPipe';
 import type { DrawList } from '../render-passes/DrawList';
 import { instanceFetchMaterialBitGl } from '../shader/bits/instanceFetchBitGl';
 import type { MaterialSystemGl } from './shader/MaterialSystemGl';
-import { meshPipeBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
+import { meshShaderBitsGl, meshPipePluginsGl } from './shader/meshPipeBitGl';
 
 interface GlBatcherBuildOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -121,14 +121,14 @@ export class Mesh3DBatcherGl {
           commandList.count = runCommandStart;
           batchStart = runStart;
           merged = true;
-          const first = items[indices[runStart]];
-          currentShader = first._passCache[passBit].mergedShader ??= this._materialSystem.compilePassShader(
-            first.material,
+          const runFirstMesh = items[indices[runStart]];
+          currentShader = runFirstMesh._passCache[passBit].mergedShader ??= this._materialSystem.compilePassShader(
+            runFirstMesh.material,
             view3d.passByBit[passBit],
             view3d,
-            meshPipeBitsGl(first),
+            meshShaderBitsGl(runFirstMesh),
             {
-              inputs: meshShaderInputs(first),
+              inputs: meshShaderInputs(runFirstMesh),
               form: 'merged',
               bind: false,
               plugins: meshPipePluginsGl,

@@ -3,7 +3,7 @@ import { Texture } from 'pixi.js';
 import type { WebGPURenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
-import { meshPipeBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshShaderBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { meshShaderInputs } from '~/core/MeshPipe';
 import { integerFieldsBit } from '~/core/shader/__tests__/integerFieldsBit';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
@@ -43,7 +43,7 @@ describe('material data from the data texture in both stages, never a storage bu
         mesh.material,
         view3d.passByBit[bit],
         view3d,
-        meshPipeBitsGpu(mesh),
+        meshShaderBitsGpu(mesh),
         { inputs: meshShaderInputs(mesh), form: 'merged', bind: false, plugins: meshPipePluginsGpu },
       ).shader);
       expect(materialSystem._shaderCache.size).toBe(direct.length + 1);

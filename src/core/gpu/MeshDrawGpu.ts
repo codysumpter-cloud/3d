@@ -16,7 +16,7 @@ import type { RenderPass } from '../render-passes/RenderPass';
 import type { RenderSession } from '../render-passes/RenderSession';
 import { calculateTransparentDistances } from '../render-passes/transparent/transparentSortUtils';
 import { produceCpuCompaction, produceVisibilityCompaction } from './cull';
-import { createMeshPipeBindGroupGpu, meshPipeBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
+import { createMeshPipeBindGroupGpu, meshShaderBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
 
 /** Pixi's `getPipelineKey` reads `overrides.id`, so a shader without overrides would key as NaN */
 const NO_OVERRIDES = new ShaderOverrides({});
@@ -66,7 +66,7 @@ export class MeshDrawGpu implements MeshDraw {
     batch: Mesh3DBatch,
     pass: RenderPass,
   ): { shader: Shader; bindsMaterial: boolean } {
-    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshPipeBitsGpu(mesh), {
+    return this._renderer.material3d.compilePassShader(mesh.material, pass, this._view3d, meshShaderBitsGpu(mesh), {
       inputs: meshShaderInputs(mesh),
       bind: false,
       plugins: meshPipePluginsGpu,

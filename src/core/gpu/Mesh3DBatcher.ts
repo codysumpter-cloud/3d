@@ -10,7 +10,7 @@ import { pipelineState } from '../batcher/updateMesh3DKeys';
 import type { DrawArgs } from '../buffers/DrawArgs';
 import { meshShaderInputs } from '../MeshPipe';
 import type { MaterialSystemGpu } from './shader/MaterialSystemGpu';
-import { meshPipeBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
+import { meshShaderBitsGpu, meshPipePluginsGpu } from './shader/meshPipeBitGpu';
 
 interface BatcherRenderOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
@@ -105,14 +105,14 @@ export class Mesh3DBatcher {
           commandList.count = runCommandStart;
           batchStart = runStart;
           merged = true;
-          const first = items[indices[runStart]];
-          currentShader = first._passCache[passBit].mergedShader ??= this._materialSystem.compilePassShader(
-            first.material,
+          const runFirstMesh = items[indices[runStart]];
+          currentShader = runFirstMesh._passCache[passBit].mergedShader ??= this._materialSystem.compilePassShader(
+            runFirstMesh.material,
             view3d.passByBit[passBit],
             view3d,
-            meshPipeBitsGpu(first),
+            meshShaderBitsGpu(runFirstMesh),
             {
-              inputs: meshShaderInputs(first),
+              inputs: meshShaderInputs(runFirstMesh),
               form: 'merged',
               bind: false,
               plugins: meshPipePluginsGpu,

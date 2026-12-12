@@ -7,9 +7,9 @@ import { PIPE_GROUP } from '~/core/batcher/batchConstants';
 import { createInstanceDataLayout } from '~/core/batcher/instanceDataLayout';
 import { EMPTY_BUFFER_RESOURCE } from '~/core/buffers/emptyBufferResource';
 import type { InstanceDataStoreBuffer } from '~/core/buffers/InstanceDataStoreBuffer';
-import { meshPipeBitsGl, meshPipePluginsGl } from '~/core/gl/shader/meshPipeBitGl';
+import { meshShaderBitsGl, meshPipePluginsGl } from '~/core/gl/shader/meshPipeBitGl';
 import { GPU_VISIBILITY_MIN } from '~/core/gpu/cull';
-import { meshPipeBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
+import { meshShaderBitsGpu, meshPipePluginsGpu } from '~/core/gpu/shader/meshPipeBitGpu';
 import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { instanceFetchBitGl } from '~/core/shader/bits/instanceFetchBitGl';
 import { resolveInstanceAccess } from '~/core/shader/codegen/instanceAccess';
@@ -843,7 +843,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         const item = batched.batch.items[0];
         const compile = (slots: boolean): { shader: Shader } =>
           material3d.compileShader(
-            preference === 'webgpu' ? meshPipeBitsGpu(item) : meshPipeBitsGl(item),
+            preference === 'webgpu' ? meshShaderBitsGpu(item) : meshShaderBitsGl(item),
             descriptor(slots),
             material,
             preference === 'webgpu' ? meshPipePluginsGpu : meshPipePluginsGl,

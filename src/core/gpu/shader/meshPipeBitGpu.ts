@@ -20,7 +20,7 @@ import { instanceAccessPlugin } from '../codegen/instanceAccessPlugin';
 const meshBits: ShaderBit[] = [];
 
 /**
- * `meshPipeBitsGpu` lists it first, so these `'vertex'` tags are the ones `compileWgslSource` keeps, which fits
+ * `meshShaderBitsGpu` lists it first, so these `'vertex'` tags are the ones `compileWgslSource` keeps, which fits
  * WebGPU's default of 8 storage buffers per stage. Every binding needs a resource of its name in
  * `createMeshPipeBindGroupGpu`
  * @internal
@@ -45,13 +45,14 @@ const meshPipeBitGpu: ShaderBit = {
 };
 
 /**
- * The bits the mesh pipe passes to `material3d.compilePassShader`, listed first, for one mesh: its stores, its fetch,
- * then the mesh's position, morph and skinning bits. Morph and skinning fill the template's `deform` slot, which runs
- * after every bit's `input` and before `beforeTransform`, so a material's vertex code sees the morphed, skinned vertex
+ * The shader bits one mesh draws with, which the mesh pipe passes to `material3d.compilePassShader`, listed first: the
+ * pipe's stores, its fetch, then the mesh's position, morph and skinning bits. Morph and skinning fill the template's
+ * `deform` slot, which runs after every bit's `input` and before `beforeTransform`, so a material's vertex code sees
+ * the morphed, skinned vertex
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export function meshPipeBitsGpu(mesh: Mesh3DData): readonly ShaderBit[] {
+export function meshShaderBitsGpu(mesh: Mesh3DData): readonly ShaderBit[] {
   const geometry = mesh.geometry;
 
   meshBits.length = 0;

@@ -14,7 +14,7 @@ const meshBits: ShaderBit[] = [];
 
 /**
  * Declares every slot a mesh shader always has, in `createMeshPipeBindGroupGl`'s order, so each mesh
- * program's binding map matches the group it draws with; `meshPipeBitsGl` lists it first
+ * program's binding map matches the group it draws with; `meshShaderBitsGl` lists it first
  * @internal
  */
 const meshPipeBitGl: ShaderBit = {
@@ -34,13 +34,13 @@ const meshPipeBitGl: ShaderBit = {
 };
 
 /**
- * The bits the mesh pipe passes to `material3d.compilePassShader`, listed first, for one mesh: its stores, then the
- * mesh's position, morph and skinning bits, as `meshPipeBitsGpu` says. The fetch is `instanceFetchMaterialBitGl`,
- * which the mesh pipe passes as `meshFetchBitGl`
+ * The shader bits one mesh draws with, which the mesh pipe passes to `material3d.compilePassShader`, listed first: the
+ * pipe's stores, then the mesh's position, morph and skinning bits, as `meshShaderBitsGpu` says. The fetch is
+ * `instanceFetchMaterialBitGl`, which the mesh pipe passes as `meshFetchBitGl`
  * @returns A scratch array, which the next call overwrites
  * @internal
  */
-export function meshPipeBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
+export function meshShaderBitsGl(mesh: Mesh3DData): readonly ShaderBit[] {
   const geometry = mesh.geometry;
 
   meshBits.length = 0;
