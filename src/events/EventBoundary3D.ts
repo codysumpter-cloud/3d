@@ -479,7 +479,7 @@ export class EventBoundary3D {
       const cx = wt[12] - ox;
       const cy = wt[13] - oy;
       const cz = wt[14] - oz;
-      const along = Math.max(cx * dirX + cy * dirY + cz * dirZ, 0);
+      const along = Math.min(bestDistance, Math.max(cx * dirX + cy * dirY + cz * dirZ, 0));
       const px = cx - dirX * along;
       const py = cy - dirY * along;
       const pz = cz - dirZ * along;
