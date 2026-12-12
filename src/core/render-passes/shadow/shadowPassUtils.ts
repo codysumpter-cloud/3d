@@ -39,7 +39,9 @@ export const SHADOW_QUALITY_SIZE: Record<ShadowQuality, number> = {
  * How soft shadow edges are
  *
  * A wider filter softens the edges and costs more texture reads per shadowed pixel:
- * - `'hard'`: one read; the crispest, cheapest edge, and the friendliest to mobile.
+ * - `'hard'`: one read; the crispest, cheapest edge, and the friendliest to mobile. With
+ *   {@link LightShadow.cascades | cascades}, a shadow's edge turns more jagged at the line where
+ *   one cascade ends and the next begins.
  * - `'pcf'`: four reads; smooth edges at low cost. The default.
  * - `'pcf-high'`: nine reads; the widest, softest edge, for higher-end devices.
  *
@@ -63,6 +65,8 @@ export interface CascadeSlot {
   readonly uid: number;
   cameraData: CameraData;
   bias: number;
+  /** Multiplies `shadow.bias`; set with the matrices, so a cascade that skips frames keeps the scale that fits them */
+  biasScale: number;
   normalBias: number;
   mapSize: number;
   /**
@@ -144,6 +148,9 @@ export function createShadowRenderTarget(quality: ShadowQuality, layers: number)
 /**
  * A spot light's shadow view and projection: twice its cone angle wide, from 1 world unit to its
  * `range`, or 1000 without one (issue #473)
+ *
+ * `shadowBitGpu.ts` and `shadowBitGl.ts` divide the bias by `w`, which makes it a fraction of the
+ * surface's distance only while near is 1.
  * @internal
  */
 export function updateSpotShadowMatrices(

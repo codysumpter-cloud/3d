@@ -6,6 +6,7 @@ import { RenderPassBit } from '../render-passes/RenderPass';
 import type { RenderSession } from '../render-passes/RenderSession';
 import { cascadeCountFor, castsShadowThisFrame } from '../render-passes/shadow/shadowPassUtils';
 import { ShadowRenderPassBase } from '../render-passes/shadow/ShadowRenderPassBase';
+import { shadowDepthClampBit } from '../shader/bits/shadowDepthClampBit';
 import { DEPTH_EMPTY } from '../textures/DefaultTextures';
 import type { View3DPipeGpu } from './View3DPipeGpu';
 
@@ -33,6 +34,7 @@ export class ShadowRenderPassGpu extends ShadowRenderPassBase<View3DPipeGpu> {
       level: 'cutout',
       descriptor: {
         state: shadowState,
+        shaderDescriptor: { bitsGpu: [shadowDepthClampBit] },
       },
     });
   }
