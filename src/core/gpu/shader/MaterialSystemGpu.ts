@@ -368,11 +368,12 @@ export class MaterialSystemGpu {
    * does a pass that draws the material with a shader of its own that has no template, unless the
    * pass has a `level`.
    *
-   * It compiles on every call, so call it on a pass's first draw and keep the shader. Compile
-   * again after your pipe's {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged},
-   * and after a change to the material that picks other bits, such as its `alphaMode`. Before
-   * each draw, {@link MaterialSystemGpu#bindMaterial | bindMaterial} binds the material; then set
-   * `shader.groups[0]` to {@link RenderSession#globalBindGroup}, `shader.groups[1]` to the
+   * Calls that compile the same bits get the same shader, and each call works those bits out
+   * again, so call it on a pass's first draw and keep the shader. Compile again after your pipe's
+   * {@link DrawPipe#onShaderSettingsChanged | onShaderSettingsChanged}, and after a change to the
+   * material that picks other bits, such as its `alphaMode`. Another draw may share the shader, so
+   * before each draw {@link MaterialSystemGpu#bindMaterial | bindMaterial} binds the material; then
+   * set `shader.groups[0]` to {@link RenderSession#globalBindGroup}, `shader.groups[1]` to the
    * camera's {@link CameraData#bindGroup | bindGroup} and `shader.groups[2]` to your `pipe` group,
    * and draw at once.
    *
@@ -698,8 +699,7 @@ export class MaterialSystemGpu {
   }
 
   /**
-   * Leaves the programs, which pixi's process-wide program cache owns; the batcher holds no GPU
-   * resources, its bind groups belonging to each `DrawCommandList`
+   * Leaves the programs, which pixi's process-wide program cache owns
    * @internal
    */
   public destroy(): void {

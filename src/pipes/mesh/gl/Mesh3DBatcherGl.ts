@@ -42,7 +42,7 @@ const noAlloc = {
 const _noPlanes = new Float32Array(24);
 
 /**
- * `build` walks runs as `Mesh3DBatcher.render` does; change both together. Commands draw with a base vertex of 0,
+ * `build` walks runs as `Mesh3DBatcherGpu.build` does; change both together. Commands draw with a base vertex of 0,
  * since the WebGL atlas bakes it into the indices (`GeometryAtlas.rebaseIndices`).
  * @internal
  */

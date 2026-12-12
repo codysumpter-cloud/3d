@@ -9,7 +9,7 @@ Checked against `main` at `27e48479` and pixi.js 8.23.0.
 
 ## Today
 
-One draw path draws every mesh. `Mesh3D`, `Sprite3D`, `ParticleContainer3D` and each `BatchedMesh3D` slot land in a `Mesh3DBatch` in `view3d._meshBatches`. The batcher, `Mesh3DBatcher` on WebGPU and `Mesh3DBatcherGl` on WebGL, turns each batch's `DrawList` into a `DrawCommandList`. Nothing owns that path as a whole. Its code is in five places:
+One draw path draws every mesh. `Mesh3D`, `Sprite3D`, `ParticleContainer3D` and each `BatchedMesh3D` slot land in a `Mesh3DBatch` in `view3d._meshBatches`. The batcher, `Mesh3DBatcherGpu` on WebGPU and `Mesh3DBatcherGl` on WebGL, turns each batch's `DrawList` into a `DrawCommandList`. Nothing owns that path as a whole. Its code is in five places:
 
 - renderForwardBatchesGpu.ts and renderForwardBatchesGl.ts, which forward passes reach through `View3DPipe.prepareForward` and `renderForward`
 - `ShadowRenderPassGpu` and `ShadowRenderPassGl`, which loop the batches and call the batcher themselves

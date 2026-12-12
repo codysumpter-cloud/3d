@@ -523,7 +523,7 @@ describe('bounding sphere gate', () => {
 
         const store = view3d._meshPipe.sceneBatch.storeBuffer;
         const gl = preference === 'webgl';
-        const cpu = gl || cpuSubmissionLimit('forward') >= meshes.length;
+        const cpu = gl || cpuSubmissionLimit('shaded') >= meshes.length;
         expect(
           store.writesSpheres,
           "WebGL culls 'gpu' on the CPU; WebGPU does too only within the CPU-submission cap",

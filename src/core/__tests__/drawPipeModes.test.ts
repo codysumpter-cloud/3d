@@ -75,7 +75,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         app.stage.addChild(view3d);
         app.render();
 
-        expect(both.drawnModes, 'the frame drew a shadow map and a forward pass').toEqual(
+        expect(both.drawnModes, 'the frame drew a shadow map and a shaded pass').toEqual(
           new Set([DrawModeBit.DEPTH, DrawModeBit.SHADED]),
         );
         expect(both.passesThatCalled.has(RenderPassBit.SHADOW)).toBe(true);
@@ -86,7 +86,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         expect(shadedOnly.passesThatCalled.has(RenderPassBit.OPAQUE)).toBe(true);
 
         expect(depthOnly.drawnModes).toEqual(new Set([DrawModeBit.DEPTH]));
-        expect([...depthOnly.passesThatCalled], 'no forward pass called it').toEqual([RenderPassBit.SHADOW]);
+        expect([...depthOnly.passesThatCalled], 'no shaded pass called it').toEqual([RenderPassBit.SHADOW]);
 
         view3d.destroy({ children: true });
       } finally {

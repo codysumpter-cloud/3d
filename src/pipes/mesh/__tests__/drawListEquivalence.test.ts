@@ -84,7 +84,7 @@ for (const { preference, cull, direct } of TAIL_CASES) {
         id: `edit-equivalence-tail-${preference}-${cull}-${direct}`,
         appOptions: { preference, width: SIZE * 2, height: SIZE, backgroundColor: 0x000000 },
       });
-      cpuSubmission.forward = cpuSubmission.shadow = direct ? Infinity : 0;
+      cpuSubmission.shaded = cpuSubmission.shadow = direct ? Infinity : 0;
       gpuCull.minInstances = 0;
 
       try {
@@ -276,7 +276,7 @@ for (const { preference, cull, direct } of TAIL_CASES) {
           for (const mesh of meshes) mesh.destroy({ material: true, texture: true, textureSource: true });
         }
       } finally {
-        delete cpuSubmission.forward;
+        delete cpuSubmission.shaded;
         delete cpuSubmission.shadow;
         delete gpuCull.minInstances;
         app.destroy();

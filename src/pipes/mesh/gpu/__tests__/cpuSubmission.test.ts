@@ -95,7 +95,7 @@ async function twoCubes(id: string, cull?: CullMode) {
 }
 
 async function renderParityScene(id: string, cap: number) {
-  cpuSubmission.forward = cap;
+  cpuSubmission.shaded = cap;
   cpuSubmission.shadow = cap;
   gpuCull.minInstances = 0;
   const app = await getApp<Renderer>({
@@ -182,13 +182,13 @@ async function renderParityScene(id: string, cap: number) {
 
 describe('CPU submission on WebGPU', () => {
   afterEach(() => {
-    delete cpuSubmission.forward;
+    delete cpuSubmission.shaded;
     delete cpuSubmission.shadow;
     delete gpuCull.minInstances;
   });
 
   it('within the cap: culls on the CPU, replays its direct draws from a bundle, and re-records only when the frustum changes a count', async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, material, meshes, result, counts, spies } = await sceneWithAnEmptyCommand('cpu-submission-on');
     try {
       expect(result.direct).toBe(true);
@@ -224,7 +224,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("an 'off' batch within the cap: walks visibility on the CPU, records its direct draws into a bundle, and re-records only after a flip", async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, batch, material, meshes, result, counts, spies } = await sceneWithAnEmptyCommand(
       'cpu-submission-off-within',
       'off',
@@ -272,7 +272,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("an 'off' batch within the cap: a swap inside one command keeps the bundle and draws the shown instance", async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, material, left, right, opaqueResult } = await twoCubes('cpu-submission-off-swap-pixels', 'off');
     left.position.set(-1.5, 0, 0);
     right.position.set(1.5, 0, 0);
@@ -306,7 +306,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it('a frustum-culled batch within the cap: a swap inside one command keeps the bundle and draws the instance in view', async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, material, left, right, opaqueResult } = await twoCubes('cpu-submission-frustum-swap-pixels');
     left.position.set(-1.5, 0, 0);
     right.position.set(1000, 0, 0);
@@ -339,7 +339,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("an 'off' batch within the cap: a rebuilt list re-records its direct-draw bundle", async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, batch, material, result, spies } = await sceneWithAnEmptyCommand(
       'cpu-submission-off-within-rebuild',
       'off',
@@ -366,14 +366,14 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("an 'off' batch that leaves the cap: drops its direct-draw bundle and walks again to feed indirect draws", async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, material, result, spies } = await sceneWithAnEmptyCommand('cpu-submission-off-leaves-cap', 'off');
     try {
       const directBundle = result.bundle;
       expect(directBundle).not.toBeNull();
       const uploadedArgs = vi.spyOn(result.indirectDrawData.drawCallsBuffer, 'update');
 
-      cpuSubmission.forward = 11;
+      cpuSubmission.shaded = 11;
       app.render();
       expect(result.direct).toBe(false);
       expect(result.bundle, 'an indirect bundle took its place').not.toBe(directBundle);
@@ -387,7 +387,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("a 'cpu' batch over the cap: culls on the CPU, uploads the args, and keeps indirect draws in a bundle", async () => {
-    cpuSubmission.forward = 0;
+    cpuSubmission.shaded = 0;
     const { app, material, meshes, result, spies } = await sceneWithAnEmptyCommand('cpu-submission-cpu-over', 'cpu');
     try {
       expect(result.direct, 'a cap of 0 keeps the batch indirect').toBe(false);
@@ -410,7 +410,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it("a back-to-front pass within the cap: an 'off' batch draws direct from the CPU visibility walk", async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, material, result, counts, spies } = await sceneWithAnEmptyCommand(
       'cpu-submission-off-sorted',
       'off',
@@ -436,7 +436,7 @@ describe('CPU submission on WebGPU', () => {
   it.each(['off', 'cpu'] as const)(
     "a shadow cascade within its cap: with cull '%s', a batch records its casters' direct draws into a bundle and reuses it",
     async (cull) => {
-      cpuSubmission.forward = Infinity;
+      cpuSubmission.shaded = Infinity;
       cpuSubmission.shadow = Infinity;
       const { app, material, meshes, shadowResult, spies } = await sceneWithAnEmptyCommand(
         `cpu-submission-${cull}-shadow`,
@@ -469,7 +469,7 @@ describe('CPU submission on WebGPU', () => {
   );
 
   it("a shadow cascade over its cap: a 'cpu' batch keeps its indirect bundle when the walk changes the counts", async () => {
-    cpuSubmission.forward = 0;
+    cpuSubmission.shaded = 0;
     cpuSubmission.shadow = 0;
     const { app, material, meshes, shadowResult, spies } = await sceneWithAnEmptyCommand(
       'cpu-submission-cpu-shadow-over',
@@ -496,7 +496,7 @@ describe('CPU submission on WebGPU', () => {
   });
 
   it('at the cap: still submits from the CPU', async () => {
-    cpuSubmission.forward = 12;
+    cpuSubmission.shaded = 12;
     const { app, material, result, spies } = await sceneWithAnEmptyCommand('cpu-submission-at-cap');
     try {
       expect(result.direct, 'twelve instances fit a cap of twelve').toBe(true);

@@ -9,6 +9,6 @@ export * from './cull';
 export * from './CullResult';
 export * from './CullResults';
 export * from './emptyBufferResource';
-export * from './Mesh3DBatcher';
+export * from './Mesh3DBatcherGpu';
 export * from './MeshDrawGpu';
 export * from './MeshSystemGpu';

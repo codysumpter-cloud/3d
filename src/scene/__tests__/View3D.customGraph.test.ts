@@ -132,7 +132,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
     });
   });
 
-  describe(`a graph built from one forward pass (${preference})`, () => {
+  describe(`a graph built from one shaded pass (${preference})`, () => {
     async function bareGraphScene(): Promise<{
       app: Application<Renderer>;
       view3d: View3D;

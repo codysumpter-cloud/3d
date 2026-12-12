@@ -349,12 +349,12 @@ describe('RenderGraphDebugger on the shadow pass', () => {
 
 describe('RenderGraphDebugger on direct draws', () => {
   afterEach(() => {
-    delete cpuSubmission.forward;
+    delete cpuSubmission.shaded;
     delete cpuSubmission.shadow;
   });
 
   it('reads a batch the passes draw direct as reusing its bundles, frame after frame', async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     cpuSubmission.shadow = Infinity;
     await withScene('debug-direct-draws', (app, { view3d }) => {
       const debug = new RenderGraphDebugger({ view: view3d });

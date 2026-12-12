@@ -49,7 +49,7 @@ export interface PipeDrawOptions {
    * A unique id for this pass, the same every frame, that you can cache work against
    *
    * Each shadow cascade counts as a pass of its own. Two passes can draw from one camera, so
-   * `cameraData` can't tell them apart. When the pass goes, the view calls
+   * `cameraData` can't tell them apart. A pass that goes calls
    * {@link DrawPipe#releasePass | releasePass} with it, so free what you keep for it there.
    */
   passUid: number;
@@ -69,7 +69,7 @@ export interface PipeDrawOptions {
  * of the engine's own.
  *
  * A pipe brings its own geometry and shaders, and draws with pixi's `renderer.encoder`. Only
- * `modes`, `hasDraws`, `draw` and the two `renderable` methods are required.
+ * `modes`, `hasDraws` and `draw` are required.
  *
  * Every call brings the pass's camera, as {@link PipeDrawOptions#cameraData}. Bind its
  * {@link CameraData#bindGroup | bindGroup} in your shader rather than copying a matrix into
@@ -228,9 +228,10 @@ export interface DrawPipe {
    * Called when a pass or a shadow cascade goes, with its {@link PipeDrawOptions#passUid | passUid},
    * so the pipe frees what it kept for it, such as a cull's buffers
    *
-   * A pass goes when the view rebuilds its graph, and a cascade when its light leaves the view or
-   * is destroyed. The view's {@link View3D#unload | unload} calls it for each of them, then
-   * {@link DrawPipe#unload | unload}.
+   * The pass calls it. A pass goes when the view rebuilds its graph, and a cascade when its light
+   * leaves the view, is destroyed or asks for fewer cascades. The view's
+   * {@link View3D#unload | unload} takes every pass down too, so the pipe gets this call for each
+   * of them before its own {@link DrawPipe#unload | unload}.
    * @param {number} passUid - The pass that went.
    */
   releasePass?(passUid: number): void;

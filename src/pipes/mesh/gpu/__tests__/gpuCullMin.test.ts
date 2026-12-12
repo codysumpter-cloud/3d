@@ -87,7 +87,7 @@ describe("'gpu' culling of a small WebGPU view", () => {
       addCubes(2, true);
       app.render();
 
-      expect(dispatch, 'the forward pass and the two-caster shadow list both dispatch').toHaveBeenCalledTimes(2);
+      expect(dispatch, 'the shaded pass and the two-caster shadow list both dispatch').toHaveBeenCalledTimes(2);
       expect(view3d._meshPipe.sceneBatch.storeBuffer.writesSpheres, 'no pass walked on the CPU').toBe(false);
     } finally {
       material.destroy();

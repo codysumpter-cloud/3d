@@ -83,7 +83,7 @@ function collectStale(renderer: Renderer, ...stale: GcClocked[]): void {
 
 for (const preference of ['webgpu', 'webgl'] as const) {
   describe(`shadow capture lifecycle (${preference})`, () => {
-    it('lets the last shadow build’s geometry age out once nothing casts, while the ground keeps the forward passes running', async () => {
+    it('lets the last shadow build’s geometry age out once nothing casts, while the ground keeps the shaded passes running', async () => {
       const app = await getApp<Renderer>({
         id: `shadow-capture-cull-${preference}`,
         appOptions: { preference, width: SIZE, height: SIZE },

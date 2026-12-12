@@ -38,11 +38,11 @@ export function resolveCullProducer(batch: Mesh3DBatch, gpuCompaction: boolean):
  * @internal
  */
 export const cpuSubmission: {
-  forward?: number;
+  shaded?: number;
   shadow?: number;
 } = {};
 
-const CPU_SUBMISSION_WEBKIT = { forward: 50_000, shadow: 20_000 } as const;
+const CPU_SUBMISSION_WEBKIT = { shaded: 50_000, shadow: 20_000 } as const;
 
 let _webKit: boolean | undefined;
 
@@ -50,7 +50,7 @@ let _webKit: boolean | undefined;
  * The pass's {@link cpuSubmission} cap: its override, or the browser's default, `0` outside WebKit
  * @internal
  */
-export function cpuSubmissionLimit(pass: 'forward' | 'shadow'): number {
+export function cpuSubmissionLimit(pass: 'shaded' | 'shadow'): number {
   const set = cpuSubmission[pass];
   if (set !== undefined) return set;
   _webKit ??= isMobile.apple.device || isSafari();

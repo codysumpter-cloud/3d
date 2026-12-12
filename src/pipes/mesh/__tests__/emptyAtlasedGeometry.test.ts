@@ -84,11 +84,11 @@ describe('an atlased geometry with no indices (webgl draws)', () => {
 
 describe('an atlased geometry with no indices (webgpu direct draws)', () => {
   afterEach(() => {
-    delete cpuSubmission.forward;
+    delete cpuSubmission.shaded;
   });
 
   it('skips the empty command, which pixi would draw as the whole atlas from its offset', async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, view3d } = await scene('empty-atlased-direct', 'webgpu');
     try {
       view3d.cull = 'off';

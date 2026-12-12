@@ -89,10 +89,11 @@ export class ShadedRenderPass extends RenderPass {
   }
 
   /**
-   * Skips the frame when no mesh in the view's scene belongs to this pass
+   * Skips the frame when no pipe of the view has draws in this pass, as each one's
+   * {@link DrawPipe#hasDraws | hasDraws} answers
    *
-   * Membership decides, not visibility: a pass whose meshes are all hidden still runs and draws
-   * nothing.
+   * For the view's meshes membership decides, not visibility: a pass whose meshes are all hidden
+   * still runs and draws nothing.
    * @param session - The current frame's render session
    * @returns Whether the pass should run this frame
    */

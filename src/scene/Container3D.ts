@@ -431,9 +431,9 @@ export class Container3D extends EventEmitter<Container3DEvents & AnyEvent> {
    * World transform: the parent's world transform times this node's
    * {@link Container3D.localTransform | localTransform}
    *
-   * The view updates it once per frame, before drawing, for visible nodes only, and not at all
-   * while the view holds no mesh. So it can be out of date after a change this frame or while the
-   * node or an ancestor is hidden, and a node outside any view keeps the identity matrix.
+   * The view updates it once per frame, before drawing, for visible nodes only. So it can be out
+   * of date after a change this frame or while the node or an ancestor is hidden, and a node
+   * outside any view keeps the identity matrix.
    * {@link Container3D.getGlobalTransform | getGlobalTransform} always works out a current one.
    */
   // oxlint-disable-next-line pixijs-3d/require-standard-example -- rebuilt by the view, never set by hand

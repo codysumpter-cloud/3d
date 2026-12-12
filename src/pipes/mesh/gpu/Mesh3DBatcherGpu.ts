@@ -12,7 +12,7 @@ import type { DrawCommandList } from '../draw/DrawCommandList';
 import { meshShaderInputs } from '../MeshPipe';
 import { meshShaderBitsGpu, meshPipePluginsGpu } from './bits/meshPipeBitGpu';
 
-interface BatcherRenderOptions {
+interface GpuBatcherBuildOptions {
   renderables: SortedMesh3DView<Mesh3DData>;
   globalBindGroup: BindGroup;
   commandList: DrawCommandList;
@@ -41,7 +41,7 @@ const noAlloc = {
  * `Mesh3DBatcherGl.build` walks runs the same way; change both together.
  * @internal
  */
-export class Mesh3DBatcher {
+export class Mesh3DBatcherGpu {
   private readonly _materialSystem: MaterialSystemGpu;
 
   /** @param materialSystem - The renderer's material system, which builds a run's merged shader. */
@@ -55,7 +55,7 @@ export class Mesh3DBatcher {
    * Each later material of a direct run refreshes its own bind group, since the capture at a run's
    * start refreshes only the first material's. Each run takes `bindsMaterial` from its mesh's pass entry.
    */
-  public render(options: BatcherRenderOptions): void {
+  public build(options: GpuBatcherBuildOptions): void {
     const { renderables, globalBindGroup, commandList, drawData, passBit, batch, view3d } = options;
     const len = renderables.count;
     if (len === 0) return;

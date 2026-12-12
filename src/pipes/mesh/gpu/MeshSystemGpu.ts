@@ -5,7 +5,7 @@ import { GeometryAtlasPool } from '../../../geometry/GeometryAtlasPool';
 import type { MeshPipe } from '../MeshPipe';
 import { GeometryDataStoreBuffer } from '../stores/GeometryDataStoreBuffer';
 import { MorphStoreBuffer } from '../stores/MorphStoreBuffer';
-import { Mesh3DBatcher } from './Mesh3DBatcher';
+import { Mesh3DBatcherGpu } from './Mesh3DBatcherGpu';
 import { MeshDrawGpu } from './MeshDrawGpu';
 
 /**
@@ -23,7 +23,7 @@ export class MeshSystemGpu {
   private _morphStoreBuffer: MorphStoreBuffer | null = null;
   private _geometryDataStoreBuffer: GeometryDataStoreBuffer | null = null;
   private _atlasPool: GeometryAtlasPool | null = null;
-  private _batcher: Mesh3DBatcher | null = null;
+  private _batcher: Mesh3DBatcherGpu | null = null;
   private readonly _renderer: WebGPURenderer;
 
   constructor(renderer: WebGPURenderer) {
@@ -49,8 +49,8 @@ export class MeshSystemGpu {
   }
 
   /** Turns each pass's sorted meshes into draw commands */
-  public get batcher(): Mesh3DBatcher {
-    return (this._batcher ??= new Mesh3DBatcher(this._renderer.material3d));
+  public get batcher(): Mesh3DBatcherGpu {
+    return (this._batcher ??= new Mesh3DBatcherGpu(this._renderer.material3d));
   }
 
   public destroy(): void {

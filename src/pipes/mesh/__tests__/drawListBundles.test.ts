@@ -78,7 +78,7 @@ async function expectSameAsRebuild(
 
 describe('draw list edits with WebGPU bundles', () => {
   afterEach(() => {
-    delete cpuSubmission.forward;
+    delete cpuSubmission.shaded;
   });
 
   function watchBundles(app: Application<Renderer>) {
@@ -155,7 +155,7 @@ describe('draw list edits with WebGPU bundles', () => {
   });
 
   it('re-records a bundle of direct draws once, since it baked the ranges', async () => {
-    cpuSubmission.forward = Infinity;
+    cpuSubmission.shaded = Infinity;
     const { app, view3d, meshes } = await threeKinds('edit-bundle-direct');
     try {
       view3d.cull = 'off';

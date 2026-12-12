@@ -20,7 +20,7 @@ import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { PlaneGeometry } from '~/geometry/PlaneGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
-import { Mesh3DBatcher } from '~/pipes/mesh/gpu/Mesh3DBatcher';
+import { Mesh3DBatcherGpu } from '~/pipes/mesh/gpu/Mesh3DBatcherGpu';
 import { Pass3D } from '~/post-processing/Pass3D';
 import type { PassContext, SceneStage } from '~/post-processing/Pass3D';
 import { Camera3D } from '~/scene/cameras/Camera3D';
@@ -363,7 +363,7 @@ describe('camera per pass (webgpu records)', () => {
 
       view3d.root.addChild(new Mesh3D({ geometry: new CubeGeometry(), material: new Material3D() }));
       view3d._meshPipe.sceneBatch.invalidateDrawCaches();
-      const build = vi.spyOn(Mesh3DBatcher.prototype, 'render');
+      const build = vi.spyOn(Mesh3DBatcherGpu.prototype, 'build');
       app.render();
       const opaqueBuilds = build.mock.calls.filter(([options]) => options.passBit === RenderPassBit.OPAQUE).length;
       build.mockRestore();
@@ -408,7 +408,7 @@ describe('camera per pass (webgpu records)', () => {
         new Mesh3D({ geometry: resident.geometry, material: resident.material }),
         new Mesh3D({ geometry: resident.geometry, material: new Material3D({ baseColor: 0x00ff00 }) }),
       );
-      const build = vi.spyOn(Mesh3DBatcher.prototype, 'render');
+      const build = vi.spyOn(Mesh3DBatcherGpu.prototype, 'build');
       app.render();
       const builds = build.mock.calls.length;
       build.mockRestore();

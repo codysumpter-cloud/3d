@@ -136,7 +136,7 @@ export class MeshDrawGpu implements MeshDraw {
     const batcher = this._renderer.mesh3d.batcher;
     const passBit = options.passBit;
     const cullResults = (this._culls[options.passUid] ??= new CullResults());
-    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
+    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'shaded');
     const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
     const planes = options.cullFrustum.planesData;
 
@@ -151,7 +151,7 @@ export class MeshDrawGpu implements MeshDraw {
         const gpuData = list.gpuData;
         gpuData.instanceBuffer.populateIds(renderables);
 
-        batcher.render({
+        batcher.build({
           renderables,
           globalBindGroup: session.globalBindGroup,
           commandList: list.commandList,
@@ -210,7 +210,7 @@ export class MeshDrawGpu implements MeshDraw {
     const sortByDistance = options.sort === 'distance';
     const planes = options.cullFrustum.planesData;
     const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
-    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
+    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'shaded');
     const pipeBindGroup = this.bindGroup;
 
     let bundleIndex = 0;
@@ -274,7 +274,7 @@ export class MeshDrawGpu implements MeshDraw {
         if (rebuild) {
           gpuData.instanceBuffer.populateIds(renderables);
 
-          batcher.render({
+          batcher.build({
             renderables,
             globalBindGroup: session.globalBindGroup,
             commandList: list.commandList,
