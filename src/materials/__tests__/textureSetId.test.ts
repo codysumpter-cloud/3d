@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Material3D } from '~/materials/pbr/Material3D';
 
-import { textureSetId } from '../textureSetId';
+import { textureSetId } from '../utils/textureSetId';
 
 const slots = (uids: number[]) => uids.map((uid) => ({ source: { uid } }));
 

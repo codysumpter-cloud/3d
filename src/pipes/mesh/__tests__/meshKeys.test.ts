@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { textureSetId } from '~/core/batcher/textureSetId';
 import type { AlphaMode } from '~/materials/BaseMaterial3D';
+import { textureSetId } from '~/materials/utils/textureSetId';
 
 import { updateMesh3DKeys } from '../batch/updateMesh3DKeys';
 

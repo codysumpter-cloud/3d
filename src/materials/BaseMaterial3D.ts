@@ -1,7 +1,6 @@
 import { BindGroup, Color, definedProps, Matrix, NOOP, State, Texture, warn } from 'pixi.js';
 import type { BufferResource, ColorSource, TextureDestroyOptions, TextureSource, Topology, TypeOrBool } from 'pixi.js';
 
-import { textureSetId } from '../core/batcher/textureSetId';
 import { passBitRegistry } from '../core/render-passes/passBitRegistry';
 import { RenderPassBit } from '../core/render-passes/RenderPass';
 import { materialLayoutBit } from '../core/shader/bits/materialBindingsBit';
@@ -23,6 +22,7 @@ import type { MaterialData } from './utils/createMaterialDataClass';
 import { getOrCreateMaterialTexturesClass } from './utils/createMaterialTexturesClass';
 import type { MaterialTextures } from './utils/createMaterialTexturesClass';
 import { refreshBindGroup } from './utils/refreshBindGroup';
+import { textureSetId } from './utils/textureSetId';
 import { collectTextureNames } from './utils/validateMaterialTextureSlots';
 
 /** @internal */
