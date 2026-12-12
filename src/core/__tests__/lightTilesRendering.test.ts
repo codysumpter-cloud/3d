@@ -1,5 +1,5 @@
-import { getApp } from '@test-utils';
-import type { WebGLRenderer } from 'pixi.js';
+import { getApp, renderFrame } from '@test-utils';
+import type { Renderer, WebGLRenderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
 import type { PassBuilder } from '~/core/render-graph/PassBuilder';
@@ -169,3 +169,36 @@ describe('light tile rendering (WebGL)', () => {
     }
   });
 });
+
+for (const preference of ['webgpu', 'webgl'] as const) {
+  describe(`light tile rendering after a resize (${preference})`, () => {
+    it('lights a resized view on its first frame at the new size, as on the frame after', async () => {
+      const app = await getApp<Renderer>({
+        id: `light-tiles-resize-${preference}`,
+        appOptions: { preference, width: 256, height: 256, backgroundColor: 0, autoStart: false },
+      });
+      const view3d = wallView(256);
+      app.stage.addChild(view3d);
+
+      try {
+        const light = new PointLight({ range: 0.6, intensity: 50, castShadow: false });
+        light.position.set(2.2, 0, 0.5);
+        view3d.root.addChild(light);
+        await renderFrame(app);
+
+        app.renderer.resize(128, 128);
+        view3d.setSize(128, 128);
+        const lit = (pixels: Uint8ClampedArray): number =>
+          pixels.filter((value, i) => i % 4 === 0 && value > 30).length;
+        const resized = lit(await renderFrame(app));
+        const settled = lit(await renderFrame(app));
+
+        expect(settled, 'the light near the right edge reaches the wall').toBeGreaterThan(0);
+        expect(resized, 'the first frame at the new size reads the tiles of the new size').toBe(settled);
+      } finally {
+        view3d.destroy(true);
+        app.destroy();
+      }
+    });
+  });
+}

@@ -229,8 +229,8 @@ export interface DrawPipe {
    * so the pipe frees what it kept for it, such as a cull's buffers
    *
    * A pass goes when the view rebuilds its graph, and a cascade when its light leaves the view or
-   * is destroyed. The view's {@link View3D#unload | unload} calls
-   * {@link DrawPipe#unload | unload} instead, which frees what every pass kept.
+   * is destroyed. The view's {@link View3D#unload | unload} calls it for each of them, then
+   * {@link DrawPipe#unload | unload}.
    * @param {number} passUid - The pass that went.
    */
   releasePass?(passUid: number): void;

@@ -5,8 +5,7 @@ import type { ShaderBit } from './ShaderBit';
 import type { ShaderCompilerPlugin } from './ShaderCompilerPlugin';
 
 /**
- * How {@link MaterialSystemGpu#compilePassShader | compilePassShader} builds a material's shader, and whether it binds
- * the material
+ * How {@link MaterialSystemGpu#compilePassShader | compilePassShader} builds a material's shader
  * @category rendering
  * @advanced
  */
@@ -16,9 +15,9 @@ export interface CompilePassShaderOptions {
   /** How the shader reads the material's data; `'direct'` when left out */
   form?: MaterialShaderForm;
   /**
-   * Whether the call registers the material with the
-   * {@link MaterialSystemGpu#materialStoreBuffer | materialStoreBuffer}, uploads it and sets the shader's material
-   * bind group; `true` when left out. Pass `false` to do that yourself
+   * `false` skips registering the material, uploading it and setting the shader's material group, which the mesh pipe
+   * does itself; `bindMaterial` then does nothing for that shader
+   * @internal
    */
   bind?: boolean;
   /** The mesh pipe's; without them a bit that reads instance data throws @internal */

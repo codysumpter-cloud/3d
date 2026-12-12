@@ -138,6 +138,18 @@ class OwnPassPipe extends MagentaTrianglePipe {
   }
 }
 
+class ReleaseOrderPipe extends MagentaTrianglePipe {
+  public readonly calls: string[] = [];
+
+  public releasePass(): void {
+    this.calls.push('releasePass');
+  }
+
+  public override unload(): void {
+    this.calls.push('unload');
+  }
+}
+
 class InitPipe extends MagentaTrianglePipe {
   public readonly calls: string[] = [];
   public renderer: Renderer | null = null;
@@ -416,6 +428,30 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         const pixels = await renderFrame(app);
 
         expect([...pixels.subarray(CENTER, CENTER + 4)]).toEqual(MAGENTA);
+
+        view3d.destroy({ children: true });
+      } finally {
+        app.destroy();
+      }
+    });
+
+    it('tells a pipe each pass went before it unloads the pipe', async () => {
+      const app = await getApp<Renderer>({
+        id: `view3d-pipes-unload-order-${preference}`,
+        appOptions: { preference, width: SIZE, height: SIZE },
+      });
+
+      try {
+        const pipe = new ReleaseOrderPipe();
+        const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [pipe] });
+        view3d.camera.position.set(0, 0, 5);
+        app.stage.addChild(view3d);
+        await renderFrame(app);
+
+        view3d.unload();
+
+        expect(pipe.calls.length, 'the opaque pass went, then the pipe unloaded').toBeGreaterThanOrEqual(2);
+        expect(pipe.calls.indexOf('unload'), 'unload comes last').toBe(pipe.calls.length - 1);
 
         view3d.destroy({ children: true });
       } finally {

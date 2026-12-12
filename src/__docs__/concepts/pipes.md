@@ -100,6 +100,8 @@ function drawGround(options: PipeDrawOptions, session: RenderSession): void {
 }
 ```
 
+The compile gives the material a row in the renderer's material store when it has none. Give it one earlier, with `renderer.material3d.materialStoreBuffer.register` in your pipe's {@link DrawPipe#init | init}, as {@link GrassPipe} does, so the row is there before the frame uploads the store.
+
 The shader reads the material's own row, so each draw draws one material. To draw many materials that share textures in one draw, compile with `{ form: 'merged' }`, register each material with `renderer.material3d.materialStoreBuffer.register` in your `update`, and set `vMaterialIndex = row;` in your fetch from each one's {@link BaseMaterial3D#materialIndex | materialIndex}; see {@link MaterialShaderForm}.
 
 The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.remove(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`:

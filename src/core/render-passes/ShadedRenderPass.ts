@@ -1,4 +1,5 @@
 import { RendererType, uid } from 'pixi.js';
+import type { WebGPURenderer } from 'pixi.js';
 
 import { getCameraData } from '../CameraData';
 import { DrawModeBit } from '../DrawPipe';
@@ -119,14 +120,22 @@ export class ShadedRenderPass extends RenderPass {
    *
    * Points the camera's light tiles at the viewport this pass draws, which can be a target of a
    * subclass's own rather than the camera's. On WebGPU every draw of a frame reads the camera's
-   * last value, so a camera drawn at two sizes in one frame gets the last one.
+   * last value, so a camera drawn at two sizes in one frame gets the last one; the camera's uniforms
+   * upload again here, since `uploadCamera` ran before the viewport was set and bundles don't sync them.
    * @param session - The current frame's render session
    */
   public override render(session: RenderSession): void {
     const options = this._fillDrawOptions(session);
     const pipes = session.view3d._pipesByMode[DrawModeBit.SHADED];
+    const { renderer } = session;
+    const { cameraData } = options;
 
-    options.cameraData.setViewport(session.activeViewport, session.renderer.type === RendererType.WEBGPU);
+    if (renderer.type === RendererType.WEBGPU) {
+      cameraData.setViewport(session.activeViewport, true);
+      (renderer as WebGPURenderer).ubo.updateUniformGroup(cameraData.uniformGroup);
+    } else {
+      cameraData.setViewport(session.activeViewport);
+    }
 
     for (let i = 0; i < pipes.length; i++) pipes[i].draw(options, session);
   }

@@ -101,6 +101,35 @@ for (const alignment of [256, 32]) {
       c.destroy();
     });
 
+    it('uploads the other rows after a material that waits for upload is removed, and uploads that one once it is back', () => {
+      const store = new MaterialDataStoreBuffer({ alignment, rendererType: RendererType.WEBGPU });
+      const kept = new FlatMaterial();
+      const removed = new FlatMaterial();
+      const row = (material: BaseMaterial3D): number[] => {
+        const start = material.materialIndex * (BYTES_PER_TEXEL / 4);
+
+        return Array.from(store.data.subarray(start, start + material.data._f32.length));
+      };
+
+      store.register(kept);
+      store.register(removed);
+      store.remove(removed);
+
+      expect(() => store.update()).not.toThrow();
+      expect(row(kept), "the kept material's row holds its data").toEqual(Array.from(kept.data._f32));
+
+      removed.update();
+      expect(() => store.update(), 'a removed material queues nothing').not.toThrow();
+
+      store.register(removed);
+      store.update();
+      expect(row(removed), 'back in the store, its row uploads').toEqual(Array.from(removed.data._f32));
+
+      store.destroy();
+      kept.destroy();
+      removed.destroy();
+    });
+
     it('destroy() frees the buffer and the retired buffers, a second call does nothing, and the material lets its resource go', () => {
       const store = new MaterialDataStoreBuffer({ alignment, rendererType: RendererType.WEBGPU });
       const material = new Material3D();

@@ -182,20 +182,20 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
   public releaseShadow(light: Light): void {
     if (!light._gpuShadowData) return;
 
-    this._releaseShadowCascades(light._gpuShadowData);
+    this._releaseShadowCascades(light._gpuShadowData, 0);
     light._gpuShadowData = null;
   }
 
   /**
-   * Frees the cascades' camera buffers, which pixi's GC skips on WebGPU, and calls `releasePass` on the view's pipes
-   * for each cascade, so the mesh pipe frees its cull
+   * Frees the cascades from `first` up: their camera buffers, which pixi's GC skips on WebGPU, and, through
+   * `releasePass` on the view's pipes, what each pipe keeps for them, such as the mesh pipe's cull
    */
-  private _releaseShadowCascades(data: ShadowData): void {
+  private _releaseShadowCascades(data: ShadowData, first: number): void {
     const cascades = data.cascades;
-    if (!cascades) return;
+    if (!cascades || cascades.length <= first) return;
 
     const pipes = this._view3d?._pipes;
-    for (let i = 0; i < cascades.length; i++) {
+    for (let i = first; i < cascades.length; i++) {
       const slot = cascades[i];
       if (!slot) continue;
 
@@ -203,6 +203,8 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
       if (!pipes) continue;
       for (let p = 0; p < pipes.length; p++) pipes[p].releasePass?.(slot.uid);
     }
+
+    cascades.length = first;
   }
 
   /**
@@ -347,6 +349,8 @@ export abstract class ShadowRenderPassBase<P extends View3DPipe = View3DPipe> ex
     const camera = view3d.camera;
     const shadowData = this.getShadowGPUData(light);
     const { inverseLightMatrix, lightProjectionMatrix } = shadowData;
+
+    this._releaseShadowCascades(shadowData, cascadeCountFor(light));
     const targetStale = shadowData.targetVersion !== this.targetVersion;
     const mapSize = SHADOW_QUALITY_SIZE[this._quality];
     const forceUpdate = light._shadowRefreshRequested;

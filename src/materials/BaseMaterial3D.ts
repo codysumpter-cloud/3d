@@ -953,8 +953,8 @@ export class BaseMaterial3D<
       if (!queue) {
         throw new Error(
           `[BaseMaterial3D] ${this.constructor.name} is in no material store, so it has no row to bind. A mesh ` +
-            'registers its material, and so does `renderer.material3d.compilePassShader` unless `bind` is false; ' +
-            'otherwise call `renderer.material3d.materialStoreBuffer.register(material)` before binding it.',
+            'registers its material, and so does `renderer.material3d.compilePassShader`; otherwise call ' +
+            '`renderer.material3d.materialStoreBuffer.register(material)` before binding it.',
         );
       }
       const binding = textures.length * 2;

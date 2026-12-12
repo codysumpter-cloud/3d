@@ -121,8 +121,9 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
   }
 
   /**
-   * Frees the material's row. Reads the material's data for the row's length, so call it before the data is dropped;
-   * once the store is destroyed it only resets the row
+   * Frees the material's row and takes the material out of this store, so `update` skips one that waits in its queue;
+   * reads the material's data for the row's length, so call it before the data is dropped, and once the store is
+   * destroyed it only resets the row
    * @param material - The material to let go.
    */
   public remove(material: BaseMaterial3D): void {
@@ -130,6 +131,8 @@ export class MaterialDataStoreBuffer implements MaterialUploadQueue {
     if (index < 0) return;
 
     material.materialIndex = -1;
+    material._uploadQueue = null;
+    material._storeQueued = false;
 
     if (!this.data) return;
 

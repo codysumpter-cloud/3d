@@ -1435,8 +1435,9 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   }
 
   /**
-   * Needs the view's bind group, so `unload` runs it before pixi's own; the passes unload before the
-   * graph is destroyed, and every light redraws its shadow, since the new shadow map starts empty
+   * Needs the view's bind group, so `unload` runs it before pixi's own, and before the pipes unload, since a pass
+   * that goes calls their `releasePass`; the passes unload before the graph is destroyed, and every light redraws its
+   * shadow, since the new shadow map starts empty
    */
   private _teardownGraph(): void {
     this._graph.unload();
@@ -1945,9 +1946,9 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   public override unload(): void {
     if (this.destroyed) return;
 
-    for (let i = 0; i < this._pipes.length; i++) this._pipes[i].unload?.();
-
     if (this._passesInitialized) this._teardownGraph();
+
+    for (let i = 0; i < this._pipes.length; i++) this._pipes[i].unload?.();
 
     this._initializedPipes.clear();
 
@@ -1980,8 +1981,6 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
       this.root.removeChildren(0, this.root.children.length);
       this.root._view3d = null;
     }
-
-    if (this._passesInitialized && this._graph) this._graph.destroy();
 
     for (let i = 0; i < this._pipes.length; i++) {
       if (pipeOwners.get(this._pipes[i]) === this) pipeOwners.delete(this._pipes[i]);

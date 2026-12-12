@@ -427,8 +427,8 @@ export class MaterialSystemGpu {
    * @param pass - The pass to draw in: {@link View3D#passByBit} at the draw's {@link PipeDrawOptions#passBit | passBit}
    * @param view3d - The view being drawn, as {@link RenderSession#view3d} gives it
    * @param pipeBits - The pipe's bits: its fetch and what that reads
-   * @param options - The pipe's inputs, the shader's form, and whether to bind the material
-   * @returns The shader, with the material's bind group set unless `bind` is `false`, and whether it reads the material
+   * @param options - The pipe's inputs and the shader's form
+   * @returns The shader, with the material's bind group set, and whether it reads the material
    */
   public compilePassShader(
     material: BaseMaterial3D,

@@ -342,6 +342,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     const blades = this._blades!;
 
     this.material.users.add(this);
+    renderer.material3d.materialStoreBuffer.register(this.material);
 
     if (renderer.type === RendererType.WEBGPU) {
       this._gpu = new GrassDrawGpu(

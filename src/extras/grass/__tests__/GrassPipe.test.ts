@@ -3,6 +3,8 @@ import { BufferImageSource, RenderTexture, Texture } from 'pixi.js';
 import type { Application, Buffer, Renderer, SCALE_MODE, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
+import { DrawModeBit } from '~/core/DrawPipe';
+import type { DrawPipe } from '~/core/DrawPipe';
 import { RenderGraphDebugger } from '~/extras/debug/GraphDebugSnapshot';
 import { GrassPipe } from '~/extras/grass/GrassPipe';
 import type { GrassPipeOptions } from '~/extras/grass/GrassPipe';
@@ -346,6 +348,29 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         }
         linearTexture.destroy(true);
         texture.destroy(true);
+      });
+    });
+
+    it("has its material's row before the first frame's pipes update, so the frame's one upload carries it", async () => {
+      await withApp('row-before-update', async (app) => {
+        const grass = field();
+        const rowsAtUpdate: number[] = [];
+        const observer: DrawPipe = {
+          modes: DrawModeBit.SHADED,
+          hasDraws: () => false,
+          draw() {},
+          update: () => rowsAtUpdate.push(grass.material.materialIndex),
+        };
+        const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [grass, observer] });
+
+        app.stage.addChild(view3d);
+        await renderFrame(app);
+
+        expect(rowsAtUpdate[0], 'registered in init, not in its first draw').toBeGreaterThanOrEqual(0);
+
+        view3d.destroy({ children: true });
+        grass.material.destroy();
+        grass.destroy();
       });
     });
 
