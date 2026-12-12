@@ -211,7 +211,7 @@ export interface DrawPipe {
   invalidateDrawCaches?(): void;
 
   /**
-   * Called when what a pass binds changed, such as the environment or a texture the pass samples;
+   * Called when what a pass binds changed, such as the environment's cube map or a texture the pass samples;
    * a pipe that records draws to replay records them again
    * @param {number} [passBit] - The one pass to record again; every pass when left out.
    */

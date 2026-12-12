@@ -253,6 +253,62 @@ function moveSwarm(session: RenderSession): void {
 
 WebGL has no compute. Do the work on the CPU there, as grass does its culling, or leave the feature out.
 
+## A render bundle of your own
+
+On WebGPU a pipe can record its draws once as a render bundle and replay it every frame, which saves the CPU from encoding each draw again. It pays for a pipe with many draws, and the view's mesh pipe draws its batches this way. Pixi's `renderer.encoder` records between `beginBundle` and `endBundle`, and `executeBundle` replays.
+
+- Record in {@link DrawPipe#draw | draw}, once the pass has bound its target, and keep one bundle per {@link PipeDrawOptions#passUid | passUid}. A bundle holds one pass's draws from one camera, and each shadow cascade has a camera of its own.
+- A bundle keeps every bind group as it was when you recorded. New values in a group's buffers reach the replay, so the camera can move. Another texture or buffer in a group doesn't reach it, so record again.
+- A replay uploads no uniforms, where a draw uploads the shader's. The view uploads its `global` uniforms and each pass's camera. After you change a uniform group of your own, call `renderer.ubo.updateUniformGroup` with it.
+- Before each replay, ask `encoder.isBundleValid`, which says no when the bundle no longer fits the target the pass bound. Check too that the camera's {@link CameraData#bindGroup | bindGroup} is the one you recorded with, since replacing {@link View3D#camera | view3d.camera} gives the pass another.
+- {@link PipeDrawOptions#cacheable | cacheable} says whether the pass draws the same things most frames, which is when a bundle pays. The transparent pass draws back to front and says no.
+
+The engine's own bind groups change too, and two hooks tell you when to record again:
+
+- {@link DrawPipe#invalidateBundleCaches | invalidateBundleCaches} runs when the view binds another texture, such as a cube map {@link View3D#environment | environment} that is set, replaced or removed, or a new shadow map. When only one pass samples a new texture, such as the copy of the scene that glass refracts, the call brings that pass's bit, and the other passes' bundles are still good.
+- {@link DrawPipe#invalidateDrawCaches | invalidateDrawCaches} runs when the renderer makes its material store, and again when the store grows. The view's `global` group binds that store, and so does a material's own group.
+
+```ts
+import { RendererType } from 'pixi.js';
+import type { BindGroup, RenderBundle, WebGPURenderer } from 'pixi.js';
+
+const gridBundles = new Map<number, { bundle: RenderBundle; cameraBindGroup: BindGroup }>();
+
+function drawGridBundled(options: PipeDrawOptions, session: RenderSession): void {
+  if (options.passBit !== RenderPassBit.OPAQUE) return;
+
+  if (session.renderer.type !== RendererType.WEBGPU || !options.cacheable) {
+    drawGrid(options, session);
+
+    return;
+  }
+
+  const encoder = (session.renderer as WebGPURenderer).encoder;
+  const cameraBindGroup = options.cameraData.bindGroup;
+  let recorded = gridBundles.get(options.passUid);
+
+  if (!recorded || recorded.cameraBindGroup !== cameraBindGroup || !encoder.isBundleValid(recorded.bundle)) {
+    encoder.beginBundle('grid');
+    drawGrid(options, session);
+    recorded = { bundle: encoder.endBundle(), cameraBindGroup };
+    gridBundles.set(options.passUid, recorded);
+  }
+
+  encoder.executeBundle(recorded.bundle);
+}
+
+const gridPipe: DrawPipe = {
+  modes: DrawModeBit.SHADED,
+  hasDraws: (passBit) => passBit === RenderPassBit.OPAQUE,
+  draw: drawGridBundled,
+  invalidateBundleCaches: () => gridBundles.clear(),
+  invalidateDrawCaches: () => gridBundles.clear(),
+  releasePass: (passUid) => gridBundles.delete(passUid),
+};
+```
+
+{@link DrawPipe#releasePass | releasePass} drops the bundle of a pass that went. WebGL has no render bundles, so the pipe draws each frame there.
+
 ## Next steps
 
 - [How a frame renders](./rendering.md): the passes a pipe draws in, and their order.
