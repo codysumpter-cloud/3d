@@ -5,9 +5,7 @@ import { RenderPassBit } from '../core/render-passes/RenderPass';
 import type { HitVolume3D } from '../events/HitResult3D';
 import { resolveHitVolume } from '../events/resolveHitVolume';
 import { Geometry3D } from '../geometry/Geometry3D';
-import type { GeometryUser } from '../geometry/Geometry3D';
 import { BaseMaterial3D } from '../materials/BaseMaterial3D';
-import type { MaterialUser } from '../materials/BaseMaterial3D';
 import { Sphere } from '../math/shapes/Sphere';
 import type { Mesh3DBatch } from '../pipes/mesh/batch/Mesh3DBatch';
 import type { Mesh3DData, MeshPassCache } from '../pipes/mesh/batch/Mesh3DData';
@@ -172,7 +170,7 @@ export interface Mesh3DOptions extends Container3DOptions {
  * @category scene
  * @standard
  */
-export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, GeometryUser {
+export class Mesh3D extends Container3D implements Mesh3DData {
   /**
    * Defaults for every new `Mesh3D`; an option passed as `undefined` keeps its default
    * @example
@@ -248,10 +246,10 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
   public _batchDirty = true;
 
   /** @internal */
-  public _geometryUserIndex = -1;
+  public _geometryMeshIndex = -1;
 
   /** @internal */
-  public _materialUserIndex = -1;
+  public _materialMeshIndex = -1;
 
   /** @internal */
   public _lastRenderPass = 0;
@@ -390,9 +388,9 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
    */
   set geometry(value: Geometry3D) {
     if (this._geometry === value) return;
-    if (this._geometryUserIndex !== -1) {
-      this._geometry.users.remove(this);
-      value.users.add(this);
+    if (this._geometryMeshIndex !== -1) {
+      this._geometry._meshUsers.remove(this);
+      value._meshUsers.add(this);
     }
     this._geometry = value;
     this._markBatchDirty();
@@ -446,9 +444,9 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
    */
   set material(value: BaseMaterial3D) {
     if (this._material === value) return;
-    if (this._materialUserIndex !== -1) {
-      this._material.users.remove(this);
-      value.users.add(this);
+    if (this._materialMeshIndex !== -1) {
+      this._material._meshUsers.remove(this);
+      value._meshUsers.add(this);
     }
     this._material = value;
     this._markBatchDirty();
@@ -482,21 +480,6 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
   public _markStoreDirty(): void {
     this._storeDirty = true;
     this._queueMeshUpdate();
-  }
-
-  /** @ignore */
-  public onMaterialShaderChanged(): void {
-    this._markBatchDirty();
-  }
-
-  /** @ignore */
-  public onMaterialPassesChanged(): void {
-    this._queueMeshUpdate();
-  }
-
-  /** @ignore */
-  public onGeometryChanged(): void {
-    this._markBatchDirty();
   }
 
   /**
@@ -751,8 +734,8 @@ export class Mesh3D extends Container3D implements Mesh3DData, MaterialUser, Geo
     this._passCache = Object.create(null);
     this._storeIndex = -1;
     this._allMeshIndex = -1;
-    this._geometry.users.remove(this);
-    this._material.users.remove(this);
+    this._geometry._meshUsers.remove(this);
+    this._material._meshUsers.remove(this);
     this._skinnedMeshIndex = -1;
     this._morphedMeshIndex = -1;
 

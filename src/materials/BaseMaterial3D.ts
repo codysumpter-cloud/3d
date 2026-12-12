@@ -10,6 +10,7 @@ import type { ShaderBit } from '../core/shader/ShaderBit';
 import { ShaderDescriptor } from '../core/shader/ShaderDescriptor';
 import type { ShaderDescriptorOptions } from '../core/shader/ShaderDescriptor';
 import { SHARED_DEFAULT_TEXTURES } from '../core/textures/DefaultTextures';
+import type { Mesh3D } from '../scene/Mesh3D';
 import type { View3D } from '../scene/View3D';
 import { copyState } from '../utils/copyState';
 import { resolveDestroy3DFlag } from '../utils/Destroy3DOptions';
@@ -436,29 +437,27 @@ const BASE_OWNED_FIELDS = new Set(['baseColor', 'displayBaseColor', 'alphaCutoff
  * Something that draws a material and hears when it changes, such as a pipe of your own
  *
  * Join the material's {@link BaseMaterial3D#users | users} with `material.users.add(this)` when you start drawing it,
- * such as in your pipe's `init`, and leave with `material.users.remove(this)` when you stop, such as in its `unload`.
- * {@link GrassPipe} is one: it drops its shaders when the material's shader changes, and picks its own passes.
+ * such as in your pipe's `init`, and leave with `material.users.delete(this)` when you stop, such as in its `unload`.
+ * One object can join as many materials as it draws. {@link GrassPipe} is one: it drops its shaders when the
+ * material's shader changes, and picks its own passes.
  * @category materials
  * @advanced
  */
 export interface MaterialUser {
   /**
-   * Its place in the material's `users`; -1 or unset while it's in none, so one user hears one material at a time
-   * @internal
-   */
-  _materialUserIndex?: number;
-  /**
    * Called when what the material's shader is made of changes, such as its `alphaMode`, a texture it gains or loses,
    * or {@link BaseMaterial3D#enablePass}. Drop the shaders you compiled for the material, and compile them again on
    * your next draw.
+   * @param {BaseMaterial3D} material - The material whose shader changed.
    */
-  onMaterialShaderChanged(): void;
+  onMaterialShaderChanged(material: BaseMaterial3D): void;
   /**
    * Called when {@link BaseMaterial3D#disablePass} takes the material out of a pass, so stop drawing it there. A pipe
    * that picks its own passes, as {@link GrassPipe} does from its `castShadow`, leaves the body empty: the material's
    * `enablePass` and `disablePass` don't change where that pipe draws.
+   * @param {BaseMaterial3D} material - The material that left a pass.
    */
-  onMaterialPassesChanged(): void;
+  onMaterialPassesChanged(material: BaseMaterial3D): void;
 }
 
 /**
@@ -612,14 +611,23 @@ export class BaseMaterial3D<
   public _passBit: number = RenderPassBit.OPAQUE;
 
   /**
-   * What draws this material and hears when it changes; see {@link MaterialUser}
+   * The pipes of your own that draw this material and hear when it changes; see {@link MaterialUser}
    *
-   * A pipe of your own joins with `material.users.add(this)` when it starts drawing the material, such as in its
-   * `init`, and leaves with `material.users.remove(this)` when it stops. The view's mesh pipe lists the meshes it holds;
-   * batch slots aren't listed.
+   * A pipe joins with `material.users.add(this)` when it starts drawing the material, such as in its `init`, and
+   * leaves with `material.users.delete(this)` when it stops. The view's own meshes aren't in it.
    * @advanced
    */
-  public readonly users = new UnstableList<MaterialUser>('_materialUserIndex');
+  public readonly users = new Set<MaterialUser>();
+
+  /**
+   * The mesh pipe's shortcut: the meshes drawing this material, which hear a change as `users` do
+   *
+   * It is apart from `users` only for speed. A mesh keeps its place here in `_materialMeshIndex`, so it joins and
+   * leaves without a search, which one field allows because a mesh has one material. Other pipes join `users`.
+   * Batch slots aren't listed.
+   * @internal
+   */
+  public readonly _meshUsers = new UnstableList<Mesh3D>('_materialMeshIndex');
 
   /**
    * The material's row in its {@link MaterialDataStoreBuffer}: the first texel of its data in the store's texture, or
@@ -1165,14 +1173,16 @@ export class BaseMaterial3D<
     const bit = passBitRegistry.get(name);
     if (bit === undefined || (this._passBit & bit) === 0) return;
     this._passBit &= ~bit;
-    const users = this.users.items;
-    for (let i = 0; i < users.length; i++) users[i].onMaterialPassesChanged();
+    const meshes = this._meshUsers.items;
+    for (let i = 0; i < meshes.length; i++) meshes[i]._queueMeshUpdate();
+    for (const user of this.users) user.onMaterialPassesChanged(this);
   }
 
   private _markDescriptorDirty(): void {
     this._descriptorDirtyId++;
-    const users = this.users.items;
-    for (let i = 0; i < users.length; i++) users[i].onMaterialShaderChanged();
+    const meshes = this._meshUsers.items;
+    for (let i = 0; i < meshes.length; i++) meshes[i]._markBatchDirty();
+    for (const user of this.users) user.onMaterialShaderChanged(this);
   }
 
   /**
@@ -1665,7 +1675,9 @@ export class BaseMaterial3D<
     this._uploadQueue?.remove(this);
     this._uploadQueue = null;
     this._storeQueued = false;
-    // oxlint-disable-next-line pixijs-3d/destroy-release -- a user still drawing the destroyed material removes itself from this list when it detaches, swaps material or unloads, and clear() resets its index so that remove is a no-op
+    // oxlint-disable-next-line pixijs-3d/destroy-release -- a mesh still using the destroyed material removes itself from this list when it detaches or swaps material, and clear() resets its index so that remove is a no-op
+    this._meshUsers.clear();
+    // oxlint-disable-next-line pixijs-3d/destroy-release -- a pipe still drawing the destroyed material leaves this set in its own unload, so the set stays and that delete is a no-op
     this.users.clear();
     this._uniformResource?.destroy(false);
     this._uniformResource = null;

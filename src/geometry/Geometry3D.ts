@@ -6,6 +6,7 @@ import { Box } from '../math/shapes/Box';
 import { Sphere } from '../math/shapes/Sphere';
 import type { GeometryDataStoreBuffer } from '../pipes/mesh/stores/GeometryDataStoreBuffer';
 import type { MorphStoreBuffer } from '../pipes/mesh/stores/MorphStoreBuffer';
+import type { Mesh3D } from '../scene/Mesh3D';
 import { UnstableList } from '../utils/UnstableList';
 import type { GeometryAllocation } from './GeometryAtlas';
 import { TriangleBvh } from './TriangleBvh';
@@ -338,23 +339,20 @@ export interface Geometry3DOptions {
  * Something that draws a geometry and hears when its GPU data goes, such as a pipe of your own
  *
  * Join the geometry's {@link Geometry3D#users | users} with `geometry.users.add(this)` when you start drawing it,
- * such as in your pipe's `init`, and leave with `geometry.users.remove(this)` when you stop, such as in its `unload`.
+ * such as in your pipe's `init`, and leave with `geometry.users.delete(this)` when you stop, such as in its `unload`.
+ * One object can join as many geometries as it draws.
  * @category geometry
  * @advanced
  */
 export interface GeometryUser {
   /**
-   * Its place in the geometry's `users`; -1 or unset while it's in none, so one user hears one geometry at a time
-   * @internal
-   */
-  _geometryUserIndex?: number;
-  /**
    * Called when {@link Geometry3D#unload | unload} frees the geometry's GPU data. It runs only for a geometry the mesh
    * pipe packed into its shared buffers, which gives up its place there, or a
    * {@link Geometry3DOptions#dynamic | dynamic} one, which frees its own buffers. Drop what you kept from those
-   * buffers, such as offsets or a recorded draw, and build it again on your next draw; a mesh marks its batch dirty.
+   * buffers, such as offsets or a recorded draw, and build it again on your next draw.
+   * @param {Geometry3D} geometry - The geometry whose GPU data was freed.
    */
-  onGeometryChanged(): void;
+  onGeometryChanged(geometry: Geometry3D): void;
 }
 
 /**
@@ -478,14 +476,23 @@ export class Geometry3D extends Geometry {
   public _atlasVacated = false;
 
   /**
-   * What draws this geometry and hears when its GPU data goes; see {@link GeometryUser}
+   * The pipes of your own that draw this geometry and hear when its GPU data goes; see {@link GeometryUser}
    *
-   * A pipe of your own joins with `geometry.users.add(this)` when it starts drawing the geometry, such as in its
-   * `init`, and leaves with `geometry.users.remove(this)` when it stops. The view's mesh pipe lists the meshes it holds;
-   * batch slots aren't listed.
+   * A pipe joins with `geometry.users.add(this)` when it starts drawing the geometry, such as in its `init`, and
+   * leaves with `geometry.users.delete(this)` when it stops. The view's own meshes aren't in it.
    * @advanced
    */
-  public readonly users = new UnstableList<GeometryUser>('_geometryUserIndex');
+  public readonly users = new Set<GeometryUser>();
+
+  /**
+   * The mesh pipe's shortcut: the meshes drawing this geometry, which hear its GPU data go as `users` do
+   *
+   * It is apart from `users` only for speed. A mesh keeps its place here in `_geometryMeshIndex`, so it joins and
+   * leaves without a search, which one field allows because a mesh has one geometry. Other pipes join `users`.
+   * Batch slots aren't listed.
+   * @internal
+   */
+  public readonly _meshUsers = new UnstableList<Mesh3D>('_geometryMeshIndex');
 
   /**
    * Row in the renderer's `GeometryDataStoreBuffer`; -1 until the store assigns one
@@ -784,7 +791,9 @@ export class Geometry3D extends Geometry {
 
     super.unload();
     this._bvh = null;
-    // oxlint-disable-next-line pixijs-3d/destroy-release -- a user still drawing the destroyed geometry removes itself from this list when it detaches or swaps geometry, and clear() resets its index so that remove is a no-op
+    // oxlint-disable-next-line pixijs-3d/destroy-release -- a mesh still using the destroyed geometry removes itself from this list when it detaches or swaps geometry, and clear() resets its index so that remove is a no-op
+    this._meshUsers.clear();
+    // oxlint-disable-next-line pixijs-3d/destroy-release -- a pipe still drawing the destroyed geometry leaves this set in its own unload, so the set stays and that delete is a no-op
     this.users.clear();
     this._destroyed = true;
 
@@ -821,8 +830,9 @@ export class Geometry3D extends Geometry {
 
     if (allocation === null && !this.dynamic) return;
 
-    const users = this.users.items;
-    for (let i = 0; i < users.length; i++) users[i].onGeometryChanged();
+    const meshes = this._meshUsers.items;
+    for (let i = 0; i < meshes.length; i++) meshes[i]._markBatchDirty();
+    for (const user of this.users) user.onGeometryChanged(this);
   }
 
   /**

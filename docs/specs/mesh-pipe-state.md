@@ -116,9 +116,11 @@ interface MaterialUser {
 
 A GeometryUser is the same, with an _onGeometryChanged() hook. The resource calls the hook and names no mesh. `Mesh3D` answers by marking itself and joining its pipe's queue. `GrassPipe` answers by dropping its shaders. `BaseMaterial3D._pipes` goes.
 
-Later, on 11 December, `MaterialUser` became public for pipe authors, and the hook split in two: `onMaterialShaderChanged()` for the descriptor change and `onMaterialPassesChanged()` for `disablePass`. A pipe joins with `material.users.add(this)` and leaves with `material.users.remove(this)`: the material's list is the public `users`, an `UnstableList`, which is public too. `_materialUserIndex` stays internal and optional, so a pipe from outside needn't declare it. `GrassPipe` declares `implements MaterialUser`, and its passes method is empty.
+Later, on 11 December, `MaterialUser` became public for pipe authors, and the hook split in two: `onMaterialShaderChanged()` for the descriptor change and `onMaterialPassesChanged()` for `disablePass`. A pipe joins with `material.users.add(this)` and leaves with `material.users.remove(this)`: the material's list is the public `users`, an `UnstableList`, which is public too. The index field, _materialUserIndex, stays internal and optional, so a pipe from outside needn't declare it. `GrassPipe` declares `implements MaterialUser`, and its passes method is empty.
 
-Later the same day, `GeometryUser` became public the same way: the geometry's list is the public `users`, the hook is `onGeometryChanged()`, and `_geometryUserIndex` stays internal and optional. `Geometry3D.unload` calls the hook for a packed or dynamic geometry, and `Mesh3D` answers by marking its batch dirty.
+Later the same day, `GeometryUser` became public the same way: the geometry's list is the public `users`, the hook is `onGeometryChanged()`, and its index field, _geometryUserIndex, stays internal and optional. `Geometry3D.unload` calls the hook for a packed or dynamic geometry, and `Mesh3D` answers by marking its batch dirty.
+
+On 12 December the list split in two, because one index field on a user means one list, and a pipe that drew several materials corrupted their lists when it left one. Meshes went back to main's shape under a new name: `_meshUsers`, an internal `UnstableList` keyed on `_materialMeshIndex` or `_geometryMeshIndex`, and the resource calls `_markBatchDirty` or `_queueMeshUpdate` on each. The public `users` is a `Set` that holds only pipes, joined with `add` and left with `delete`, and `UnstableList` is internal again. The name and its comment say `_meshUsers` is the mesh pipe's shortcut beside `users`, kept only for speed.
 
 ### Shader pieces
 

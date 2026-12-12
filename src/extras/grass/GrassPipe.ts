@@ -200,9 +200,6 @@ export class GrassPipe implements DrawPipe, MaterialUser {
    */
   public readonly material: BaseMaterial3D;
 
-  /** @internal */
-  public _materialUserIndex = -1;
-
   /**
    * The wind; change its fields at any time
    * @example
@@ -454,7 +451,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
    * @ignore
    */
   public unload(): void {
-    this.material.users.remove(this);
+    this.material.users.delete(this);
     this._shaders = {};
     this._gpu?.destroy();
     this._gl?.destroy();

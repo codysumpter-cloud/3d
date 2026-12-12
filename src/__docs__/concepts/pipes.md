@@ -104,9 +104,9 @@ The compile gives the material a row in the renderer's material store when it ha
 
 The shader reads the material's own row, so each draw draws one material. To draw many materials that share textures in one draw, compile with `{ form: 'merged' }`, register each material with `renderer.material3d.materialStoreBuffer.register` in your `update`, and set `vMaterialIndex = row;` in your fetch from each one's {@link BaseMaterial3D#materialIndex | materialIndex}; see {@link MaterialShaderForm}.
 
-The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.remove(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`:
+The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.delete(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`. A pipe that draws several materials joins each one, and each call passes the material it comes from:
 
-- {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop your shaders, as above.
+- {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop the shaders you compiled for that material.
 - {@link MaterialUser#onMaterialPassesChanged | onMaterialPassesChanged} runs when {@link BaseMaterial3D#disablePass | disablePass} takes the material out of a pass. A pipe that picks its own passes, as grass does, leaves it empty, and the material's `enablePass` and `disablePass` don't change where that pipe draws.
 
 ```ts
@@ -118,7 +118,7 @@ const groundUser: MaterialUser = {
 groundMaterial.users.add(groundUser);
 ```
 
-A geometry tells each {@link GeometryUser} in its {@link Geometry3D#users | users} the same way, with `geometry.users.add(this)` and `geometry.users.remove(this)`: {@link GeometryUser#onGeometryChanged | onGeometryChanged} runs when {@link Geometry3D#unload | unload} frees a packed or dynamic geometry's GPU data, so drop what you kept from its buffers.
+A geometry tells each {@link GeometryUser} in its {@link Geometry3D#users | users} the same way, with `geometry.users.add(this)` and `geometry.users.delete(this)`: {@link GeometryUser#onGeometryChanged | onGeometryChanged} runs when {@link Geometry3D#unload | unload} frees a packed or dynamic geometry's GPU data, so drop what you kept from its buffers.
 
 ## Every pipe picks its passes
 

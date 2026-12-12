@@ -428,7 +428,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         grass.destroy();
         grass.destroy();
 
-        expect(grass.material.users.items.includes(grass), 'its material lets go of it').toBe(false);
+        expect(grass.material.users.has(grass), 'its material lets go of it').toBe(false);
 
         grass.material.destroy();
       });
