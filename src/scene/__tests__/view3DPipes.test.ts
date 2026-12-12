@@ -369,7 +369,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       }
     });
 
-    it('makes no mesh backend and no mesh stores until the view has a mesh', async () => {
+    it('makes no mesh backend, no mesh stores and no material store until the view has a mesh', async () => {
       const app = await getApp<Renderer>({
         id: `view3d-pipes-late-backend-${preference}`,
         appOptions: { preference, width: SIZE, height: SIZE },
@@ -382,13 +382,15 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         await renderFrame(app);
 
-        const mesh3d = (app.renderer as WebGLRenderer | WebGPURenderer).mesh3d as unknown as Record<string, unknown>;
+        const renderer = app.renderer as WebGLRenderer | WebGPURenderer;
+        const mesh3d = renderer.mesh3d as unknown as Record<string, unknown>;
 
         expect(view3d._meshPipe.meshDraw).toBeNull();
         expect(
           [mesh3d._morphStoreBuffer, mesh3d._geometryDataStoreBuffer, mesh3d._batcher],
           "and the renderer's mesh stores aren't made",
         ).toEqual([null, null, null]);
+        expect(renderer.material3d._materialStoreBuffer, 'nor its material store').toBeNull();
 
         view3d.root.addChild(greenBall()).destroy();
         await renderFrame(app);
@@ -400,6 +402,7 @@ for (const preference of ['webgpu', 'webgl'] as const) {
 
         expect(view3d._meshPipe.meshDraw).not.toBeNull();
         expect(mesh3d._batcher, "the first mesh makes the renderer's mesh stores").not.toBeNull();
+        expect(renderer.material3d._materialStoreBuffer, 'and its material makes the material store').not.toBeNull();
         expect([...pixels.subarray(CENTER, CENTER + 4)]).toEqual(GREEN);
 
         view3d.destroy({ children: true });

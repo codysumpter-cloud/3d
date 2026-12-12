@@ -69,10 +69,8 @@ export class ShadowRenderPassGl extends ShadowRenderPassBase<View3DPipeGl> {
   }
 
   /** Layers are bound, not pushed, so `session.activeTarget` is reset */
-  public render(session: RenderSession): void {
+  public override render(session: RenderSession): void {
     const { view3d, lights } = session;
-
-    if (!lights.find((light) => light.canCastShadow)) return;
 
     this._bindShadowSource(view3d, this.renderTarget.depthStencilTexture!);
 

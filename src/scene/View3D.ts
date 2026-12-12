@@ -736,8 +736,8 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   /** The pipes in `_pipes` that have an `id`, by it, for `_attach` to hand each node to */
   private readonly _pipeById: Record<string, DrawPipe> = Object.create(null);
 
-  /** The pipes `init` has run on since the last `unload`, which clears it so the next render runs it again */
-  private readonly _initializedPipes = new Set<DrawPipe>();
+  /** Whether `init` has run on the pipes since the last `unload`, which clears it so the next render runs it again */
+  private _pipesInitialized = false;
 
   /**
    * The view's render pass for each pass bit, such as {@link RenderPassBit.OPAQUE}
@@ -1905,20 +1905,22 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
       this._passesInitialized = true;
     }
 
-    const pipes = this._pipes;
-    for (let i = 0; i < pipes.length; i++) {
-      const pipe = pipes[i];
-      if (!pipe.init || this._initializedPipes.has(pipe)) continue;
+    if (!this._pipesInitialized) {
+      const pipes = this._pipes;
+      for (let i = 0; i < pipes.length; i++) {
+        const pipe = pipes[i];
+        if (!pipe.init) continue;
 
-      const owner = pipeOwners.get(pipe);
-      if (owner && owner !== this && !owner.destroyed) {
-        throw new Error(
-          'View3D: a pipe draws in one view, and another view already draws this one. Give each view its own pipe.',
-        );
+        const owner = pipeOwners.get(pipe);
+        if (owner && owner !== this && !owner.destroyed) {
+          throw new Error(
+            'View3D: a pipe draws in one view, and another view already draws this one. Give each view its own pipe.',
+          );
+        }
+        pipeOwners.set(pipe, this);
+        pipe.init(renderer, this);
       }
-      pipeOwners.set(pipe, this);
-      pipe.init(renderer, this);
-      this._initializedPipes.add(pipe);
+      this._pipesInitialized = true;
     }
 
     this._graph.resolution = this._graph.sceneColor === this._graph.defaultColor ? targetResolution : sceneResolution;
@@ -1950,7 +1952,7 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
 
     for (let i = 0; i < this._pipes.length; i++) this._pipes[i].unload?.();
 
-    this._initializedPipes.clear();
+    this._pipesInitialized = false;
 
     super.unload();
   }

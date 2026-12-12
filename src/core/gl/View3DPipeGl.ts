@@ -145,8 +145,8 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
   public updateRenderable() {}
 
   /**
-   * Rebinds the material store every frame, after the pipes' update, to pick up a texture that growth replaced; its
-   * reallocation rebuilds every pipe's draw data
+   * Rebinds the material store every frame once something has made it, after the pipes' update, to pick up a texture
+   * that growth replaced; its reallocation rebuilds every pipe's draw data
    */
   public execute(view3d: View3D) {
     if (!view3d.isRenderable) return;
@@ -186,15 +186,18 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
     const pipes = view3d._pipes;
     for (let i = 0; i < pipes.length; i++) pipes[i].update?.(renderSession);
 
-    const materialStore = this.renderer.material3d.materialStoreBuffer;
-    materialStore.update();
+    const materialStore = this.renderer.material3d._materialStoreBuffer;
 
-    if (glData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
-      glData.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
-      view3d._invalidateDrawCaches();
+    if (materialStore) {
+      materialStore.update();
+
+      if (glData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
+        glData.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
+        view3d._invalidateDrawCaches();
+      }
+
+      glData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
     }
-
-    glData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
 
     this.prepareView(renderSession);
     view3d._graph.run(renderSession);

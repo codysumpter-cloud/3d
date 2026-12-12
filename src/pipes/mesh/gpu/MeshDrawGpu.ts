@@ -136,6 +136,9 @@ export class MeshDrawGpu implements MeshDraw {
     const batcher = this._renderer.mesh3d.batcher;
     const passBit = options.passBit;
     const cullResults = (this._culls[options.passUid] ??= new CullResults());
+    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
+    const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
+    const planes = options.cullFrustum.planesData;
 
     for (const batch of this._meshPipe.batches) {
       if (!batch.renderData._worldVisible) continue;
@@ -144,36 +147,26 @@ export class MeshDrawGpu implements MeshDraw {
       const renderables = list.view;
       if (renderables.count === 0) continue;
 
-      if (!list.nextBuild(view3d._updateTick)) continue;
+      if (list.nextBuild(view3d._updateTick)) {
+        const gpuData = list.gpuData;
+        gpuData.instanceBuffer.populateIds(renderables);
 
-      const gpuData = list.gpuData;
-      gpuData.instanceBuffer.populateIds(renderables);
+        batcher.render({
+          renderables,
+          globalBindGroup: session.globalBindGroup,
+          commandList: list.commandList,
+          drawData: list.drawData,
+          passBit,
+          batch,
+          view3d,
+        });
 
-      batcher.render({
-        renderables,
-        globalBindGroup: session.globalBindGroup,
-        commandList: list.commandList,
-        drawData: list.drawData,
-        passBit,
-        batch,
-        view3d,
-      });
-
-      gpuData.instanceBuffer.upload(renderables.count);
-    }
-
-    const cpuSubmission = cpuSubmissionLimit(options.mode === DrawModeBit.DEPTH ? 'shadow' : 'forward');
-    const boundsBuffer = this._renderer.mesh3d.geometryDataStoreBuffer.buffer;
-    const planes = options.cullFrustum.planesData;
-
-    for (const batch of this._meshPipe.batches) {
-      if (!batch.renderData._worldVisible) continue;
-      const list = batch.drawLists[passBit];
-      if (!list || list.view.count === 0) continue;
+        gpuData.instanceBuffer.upload(renderables.count);
+      }
 
       list.claimDrawBuilt();
 
-      const direct = list.view.count <= cpuSubmission;
+      const direct = renderables.count <= cpuSubmission;
       this._checkIndirect(direct);
       const result = cullResults.ensure(batch);
       result.sync(list, direct);
@@ -197,7 +190,7 @@ export class MeshDrawGpu implements MeshDraw {
         boundsBuffer,
         batchPlanes,
         list.commandList.count,
-        list.view.count,
+        renderables.count,
       );
     }
   }

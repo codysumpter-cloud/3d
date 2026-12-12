@@ -266,7 +266,11 @@ export class MaterialSystemGpu {
   private readonly _renderer: WebGPURenderer;
   /** @internal */
   public _shaderCache = new Map<string, { shader: Shader; bindsMaterial: boolean }>();
-  private _materialStoreBuffer: MaterialDataStoreBuffer | null = null;
+  /**
+   * `null` until something reads `materialStoreBuffer`; a view skips the store's upload until then
+   * @internal
+   */
+  public _materialStoreBuffer: MaterialDataStoreBuffer | null = null;
 
   /** @internal */
   constructor(renderer: WebGPURenderer) {
@@ -275,7 +279,7 @@ export class MaterialSystemGpu {
 
   /**
    * Every material's data, which each view uploads and binds as `uMaterialStorage` in its global group before it draws;
-   * see {@link MaterialDataStoreBuffer}. Made on a view's first frame, once the limits it aligns to exist, and kept
+   * see {@link MaterialDataStoreBuffer}. Made the first time it is read, which needs the limits it aligns to, and kept
    * across a device restore, since materials hold rows in it
    * @advanced
    */

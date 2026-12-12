@@ -176,8 +176,8 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
   public updateRenderable() {}
 
   /**
-   * Re-records the bundles when the environment cube changes, and re-binds the material store every frame,
-   * after the pipes' update may have grown it; its reallocation rebuilds every pipe's draw data
+   * Re-records the bundles when the environment cube changes, and re-binds the material store every frame once
+   * something has made it, after the pipes' update may have grown it; its reallocation rebuilds every pipe's draw data
    */
   public execute(view3d: View3D) {
     if (!view3d.isRenderable) return;
@@ -219,15 +219,18 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
     const pipes = view3d._pipes;
     for (let i = 0; i < pipes.length; i++) pipes[i].update?.(renderSession);
 
-    const materialStore = this.renderer.material3d.materialStoreBuffer;
-    materialStore.update();
+    const materialStore = this.renderer.material3d._materialStoreBuffer;
 
-    if (gpuData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
-      gpuData.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
-      view3d._invalidateDrawCaches();
+    if (materialStore) {
+      materialStore.update();
+
+      if (gpuData.lastMaterialStoreBufferVersion !== materialStore.bufferVersion) {
+        gpuData.lastMaterialStoreBufferVersion = materialStore.bufferVersion;
+        view3d._invalidateDrawCaches();
+      }
+
+      gpuData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
     }
-
-    gpuData.globalBindGroup.setResource(materialStore.texture.source, 'uMaterialStorage');
 
     this.prepareView(renderSession);
     view3d._graph.run(renderSession);
