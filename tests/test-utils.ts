@@ -10,7 +10,7 @@ import type { ShadedRenderPass } from '../src/core/render-passes/ShadedRenderPas
 import type { CascadeSlot } from '../src/core/render-passes/shadow/shadowPassUtils';
 import type { Mesh3DBatch } from '../src/pipes/mesh/batch/Mesh3DBatch';
 import type { CullResult } from '../src/pipes/mesh/gpu/CullResult';
-import type { MeshDrawGpu } from '../src/pipes/mesh/gpu/MeshDrawGpu';
+import type { MeshAdaptorGpu } from '../src/pipes/mesh/gpu/MeshAdaptorGpu';
 import { PostEffect } from '../src/post-processing/effects/PostEffect';
 import type { EffectFragment } from '../src/post-processing/effects/PostEffect';
 import type { EffectStage } from '../src/post-processing/Pass3D';
@@ -252,7 +252,7 @@ export function cullResultFor(view3d: View3D, pass: object | undefined, batch: M
   const passUid = (pass as ShadedRenderPass | CascadeSlot | undefined)?.uid;
   return passUid === undefined
     ? undefined
-    : (view3d._meshPipe.meshDraw as MeshDrawGpu | null)?.cullResultFor?.(passUid, batch);
+    : (view3d._meshPipe.adaptor as MeshAdaptorGpu | null)?.cullResultFor?.(passUid, batch);
 }
 
 /**

@@ -16,7 +16,7 @@ import type { Mesh3DData, MeshPassCache } from '../../pipes/mesh/batch/Mesh3DDat
 import { resolveCullProducer, transformFrustumToBatch } from '../../pipes/mesh/cull';
 import type { DrawList } from '../../pipes/mesh/draw/DrawList';
 import type { CullResult } from '../../pipes/mesh/gpu/CullResult';
-import type { MeshDrawGpu } from '../../pipes/mesh/gpu/MeshDrawGpu';
+import type { MeshAdaptorGpu } from '../../pipes/mesh/gpu/MeshAdaptorGpu';
 import { MESH3D_LANE_VISIBILITY } from '../../pipes/mesh/stores/Mesh3DDataStoreBuffer';
 import type { Light } from '../../scene/lights/Light';
 import type { View3D } from '../../scene/View3D';
@@ -779,19 +779,19 @@ function captureBatchPass(
   const tailMeshIds = drawn.slice(tailStart).flatMap((mesh) => (mesh ? [mesh.uid] : []));
 
   const webGpu = pass.pipe.renderer.type === RendererType.WEBGPU;
-  const meshDraw = webGpu ? (view._meshPipe.meshDraw as MeshDrawGpu | null) : null;
+  const meshAdaptor = webGpu ? (view._meshPipe.adaptor as MeshAdaptorGpu | null) : null;
   const shaded = shadedDrawOptions(pass);
   const result =
-    (shaded && meshDraw?.cullResultFor(shaded.passUid, batch)) ??
-    (meshDraw && bit === RenderPassBit.SHADOW ? lastCulledShadowResult(meshDraw, view.lights, batch) : undefined);
+    (shaded && meshAdaptor?.cullResultFor(shaded.passUid, batch)) ??
+    (meshAdaptor && bit === RenderPassBit.SHADOW ? lastCulledShadowResult(meshAdaptor, view.lights, batch) : undefined);
   const args = result ? result.indirectDrawData.drawCalls : passData.drawData.drawCalls;
   let lastBundleDirtyId: number | null = null;
   let scheduledBundleDirtyId: number | null = null;
   let lastBundleCountsDirtyId: number | null = null;
   if (webGpu && bit === RenderPassBit.SHADOW) {
-    lastBundleDirtyId = meshDraw && shadowBundleWatermark(meshDraw, view.lights, batch, passData, true);
-    scheduledBundleDirtyId = meshDraw && shadowBundleWatermark(meshDraw, view.lights, batch, passData, false);
-    lastBundleCountsDirtyId = meshDraw && shadowBundleCountsDirtyId(meshDraw, view.lights, batch);
+    lastBundleDirtyId = meshAdaptor && shadowBundleWatermark(meshAdaptor, view.lights, batch, passData, true);
+    scheduledBundleDirtyId = meshAdaptor && shadowBundleWatermark(meshAdaptor, view.lights, batch, passData, false);
+    lastBundleCountsDirtyId = meshAdaptor && shadowBundleCountsDirtyId(meshAdaptor, view.lights, batch);
   } else if (webGpu && shaded?.cacheable) {
     lastBundleDirtyId = result?.lastBundleDirtyId ?? -1;
     scheduledBundleDirtyId = lastBundleDirtyId;
@@ -853,7 +853,7 @@ function captureBatchPass(
  * end the frame as that cascade's
  */
 function lastCulledShadowResult(
-  meshDraw: MeshDrawGpu,
+  meshAdaptor: MeshAdaptorGpu,
   lights: readonly Light[],
   batch: Mesh3DBatch,
 ): CullResult | undefined {
@@ -865,7 +865,7 @@ function lastCulledShadowResult(
     const cascadeCount = cascadeCountFor(light);
     for (let c = 0; c < cascadeCount; c++) {
       const slot = cascades?.[c];
-      if (slot?.needsRender) last = meshDraw.cullResultFor(slot.uid, batch);
+      if (slot?.needsRender) last = meshAdaptor.cullResultFor(slot.uid, batch);
     }
   }
   return last;
@@ -876,7 +876,7 @@ function lastCulledShadowResult(
  * re-records them; `null` when no counted cascade has a result for `batch`
  */
 function shadowBundleWatermark(
-  meshDraw: MeshDrawGpu,
+  meshAdaptor: MeshAdaptorGpu,
   lights: readonly Light[],
   batch: Mesh3DBatch,
   list: DrawList,
@@ -891,7 +891,7 @@ function shadowBundleWatermark(
     const cascadeCount = cascadeCountFor(light);
     for (let c = 0; c < cascadeCount; c++) {
       const slot = cascades?.[c];
-      const result = slot && meshDraw.cullResultFor(slot.uid, batch);
+      const result = slot && meshAdaptor.cullResultFor(slot.uid, batch);
       if (!result) continue;
       if (!includeWaiting && !slot.needsRender && updateRateFor(light.shadow.update, c) === 0) {
         continue;
@@ -907,7 +907,11 @@ function shadowBundleWatermark(
  * Sum of `lastBundleCountsDirtyId` over every shadow light's cascades for `batch`, casting this frame
  * or not, so hiding or showing a light leaves the sum alone
  */
-function shadowBundleCountsDirtyId(meshDraw: MeshDrawGpu, lights: readonly Light[], batch: Mesh3DBatch): number | null {
+function shadowBundleCountsDirtyId(
+  meshAdaptor: MeshAdaptorGpu,
+  lights: readonly Light[],
+  batch: Mesh3DBatch,
+): number | null {
   let sum: number | null = null;
   for (let i = 0; i < lights.length; i++) {
     const light = lights[i];
@@ -916,7 +920,7 @@ function shadowBundleCountsDirtyId(meshDraw: MeshDrawGpu, lights: readonly Light
     const cascadeCount = cascadeCountFor(light);
     for (let c = 0; c < cascadeCount; c++) {
       const slot = cascades[c];
-      const result = slot && meshDraw.cullResultFor(slot.uid, batch);
+      const result = slot && meshAdaptor.cullResultFor(slot.uid, batch);
       if (result?.direct) sum = (sum ?? 0) + result.lastBundleCountsDirtyId;
     }
   }

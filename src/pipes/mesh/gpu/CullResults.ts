@@ -21,7 +21,7 @@ export class CullResults {
     return this._byBatch[batch.uid];
   }
 
-  /** Walks every result, so `MeshDrawGpu.update` calls it only when the batch list changed */
+  /** Walks every result, so `MeshAdaptorGpu.update` calls it only when the batch list changed */
   public removeDetached(batches: readonly Mesh3DBatch[]): void {
     for (const key in this._byBatch) {
       const uid = +key;

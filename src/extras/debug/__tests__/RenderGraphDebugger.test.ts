@@ -494,7 +494,7 @@ function makeFixture(): Fixture {
   const frustum = { planesData: planes };
   const view = {
     _graph: graph,
-    _meshPipe: { batches: [batch], meshDraw: { cullResultFor: () => result } },
+    _meshPipe: { batches: [batch], adaptor: { cullResultFor: () => result } },
     _pipes: [],
     camera: { frustum, cullFrustum: frustum },
   } as unknown as View3D;

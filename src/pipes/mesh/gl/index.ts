@@ -5,6 +5,6 @@ export * from './bits/meshPipeVertexBitGl';
 export * from './bits/morphTargetBitGl';
 export * from './bits/skinningBitGl';
 export * from './Mesh3DBatcherGl';
-export * from './MeshDrawGl';
+export * from './MeshAdaptorGl';
 export * from './MeshSystemGl';
 export * from './packGlBatchKey';

@@ -3,7 +3,7 @@ import type { UniformGroup, WebGPURenderer } from 'pixi.js';
 
 /**
  * Bytes of the cull's uniform block: six planes, then the eye, the first patch, the patch radius and thin distance,
- * and the grid, a `vec4` each, as `GrassDrawGpu`'s compute shader declares them. The draw reads the eye from it too
+ * and the grid, a `vec4` each, as `GrassAdaptorGpu`'s compute shader declares them. The draw reads the eye from it too
  * @internal
  */
 export const GRASS_CULL_BYTES = 160;

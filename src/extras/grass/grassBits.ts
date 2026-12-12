@@ -197,7 +197,7 @@ export const grassBitsGpu: readonly ShaderBit[] = [grassBitGpu];
 
 /**
  * The WebGL twin of `grassBitsGpu`: the blades and the visible list are textures, read with `texelFetch`, and the eye
- * is a uniform `GrassDrawGl` sets before each draw, where WebGPU reads it from the camera's cull buffer
+ * is a uniform `GrassAdaptorGl` sets before each draw, where WebGPU reads it from the camera's cull buffer
  * @internal
  */
 export const grassBitsGl: readonly ShaderBit[] = [grassBitGl];

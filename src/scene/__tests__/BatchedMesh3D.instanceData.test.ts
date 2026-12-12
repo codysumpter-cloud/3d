@@ -730,7 +730,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         expect(coloursAcross(await renderFrame(app))).toEqual(['100', '010', '100']);
         expect(gpuCopies(store)).toBe(1);
 
-        const pipeBindGroup = view3d._meshPipe.meshDraw!.bindGroup;
+        const pipeBindGroup = view3d._meshPipe.adaptor!.bindGroup;
         const bound = preference === 'webgpu' ? store.bufferResource : store.texture.source;
         expect(pipeBindGroup.getResource(name), 'the doomed batch drew last, so the group holds its store').toBe(bound);
 
@@ -766,7 +766,7 @@ for (const preference of ['webgl', 'webgpu'] as const) {
         );
 
         const { name, meshStore } = INSTANCE_BINDING[preference];
-        const pipeBindGroup = view3d._meshPipe.meshDraw!.bindGroup;
+        const pipeBindGroup = view3d._meshPipe.adaptor!.bindGroup;
         const names = Object.values(pipeBindings(shaderOf(reading)));
         const plainNames = Object.values(pipeBindings(shaderOf(plain)));
 

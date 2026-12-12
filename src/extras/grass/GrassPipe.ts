@@ -8,9 +8,9 @@ import type { RenderSession } from '../../core/render-passes/RenderSession';
 import { stateFor3D } from '../../materials/BaseMaterial3D';
 import type { BaseMaterial3D, MaterialUser } from '../../materials/BaseMaterial3D';
 import { Box } from '../../math/shapes/Box';
+import { GrassAdaptorGl } from './GrassAdaptorGl';
+import { GrassAdaptorGpu } from './GrassAdaptorGpu';
 import { GRASS_COVERAGE, GRASS_GUST, GRASS_LEAN, grassInputs } from './grassBits';
-import { GrassDrawGl } from './GrassDrawGl';
-import { GrassDrawGpu } from './GrassDrawGpu';
 import { buildGrassBlades, createGrassBladeGeometry, layOutGrassField } from './grassField';
 import type { GrassCullInput, GrassField } from './grassField';
 
@@ -272,8 +272,8 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     patchRadius: 0,
   };
   /** One per renderer it draws with, made by `init` and freed by `unload` */
-  private _gpu: GrassDrawGpu | null = null;
-  private _gl: GrassDrawGl | null = null;
+  private _gpu: GrassAdaptorGpu | null = null;
+  private _gl: GrassAdaptorGl | null = null;
   private _shaders: Partial<Record<number, Shader>> = {};
   private _drawCallCount = 0;
 
@@ -345,7 +345,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
     renderer.material3d.materialStoreBuffer.register(this.material);
 
     if (renderer.type === RendererType.WEBGPU) {
-      this._gpu = new GrassDrawGpu(
+      this._gpu = new GrassAdaptorGpu(
         renderer as WebGPURenderer,
         this._field,
         blades,
@@ -354,7 +354,7 @@ export class GrassPipe implements DrawPipe, MaterialUser {
         this._indexCount,
       );
     } else {
-      this._gl = new GrassDrawGl(renderer as WebGLRenderer, this._field, blades, this._uniforms, this._geometry);
+      this._gl = new GrassAdaptorGl(renderer as WebGLRenderer, this._field, blades, this._uniforms, this._geometry);
     }
   }
 

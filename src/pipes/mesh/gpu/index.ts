@@ -10,5 +10,5 @@ export * from './CullResult';
 export * from './CullResults';
 export * from './emptyBufferResource';
 export * from './Mesh3DBatcherGpu';
-export * from './MeshDrawGpu';
+export * from './MeshAdaptorGpu';
 export * from './MeshSystemGpu';

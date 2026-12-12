@@ -6,7 +6,7 @@ import type { MeshPipe } from '../MeshPipe';
 import { GeometryDataStoreBuffer } from '../stores/GeometryDataStoreBuffer';
 import { MorphStoreBuffer } from '../stores/MorphStoreBuffer';
 import { Mesh3DBatcherGl } from './Mesh3DBatcherGl';
-import { MeshDrawGl } from './MeshDrawGl';
+import { MeshAdaptorGl } from './MeshAdaptorGl';
 
 /**
  * The mesh data every view on one WebGL renderer draws from, as `renderer.mesh3d`. Each piece is made the first time
@@ -31,8 +31,8 @@ export class MeshSystemGl {
   }
 
   /** Makes the half of a view's mesh pipe that draws, the first time that pipe has a mesh or a batch */
-  public createMeshDraw(meshPipe: MeshPipe): MeshDrawGl {
-    return new MeshDrawGl(meshPipe, this._renderer);
+  public createMeshAdaptor(meshPipe: MeshPipe): MeshAdaptorGl {
+    return new MeshAdaptorGl(meshPipe, this._renderer);
   }
 
   public get morphStoreBuffer(): MorphStoreBuffer {

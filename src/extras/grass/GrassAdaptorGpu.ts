@@ -89,7 +89,7 @@ const drawOptions: Parameters<GpuEncoderSystem['drawIndirect']>[0] = {
  * render submit, since WebGPU runs submitted work in order
  * @internal
  */
-export class GrassDrawGpu {
+export class GrassAdaptorGpu {
   public readonly bits: readonly ShaderBit[] = grassBitsGpu;
 
   private readonly _renderer: WebGPURenderer;

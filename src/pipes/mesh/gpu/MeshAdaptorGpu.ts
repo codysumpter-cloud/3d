@@ -11,7 +11,7 @@ import type { Mesh3DData } from '../batch/Mesh3DData';
 import { cpuSubmissionLimit, resolveCullProducer, transformFrustumToBatch } from '../cull';
 import { calculateTransparentDistances } from '../draw/transparentSortUtils';
 import { meshShaderInputs } from '../MeshPipe';
-import type { MeshDraw, MeshPipe } from '../MeshPipe';
+import type { MeshAdaptor, MeshPipe } from '../MeshPipe';
 import { createMeshPipeBindGroupGpu, meshShaderBitsGpu, meshPipePluginsGpu } from './bits/meshPipeBitGpu';
 import { produceCpuCompaction, produceVisibilityCompaction } from './cull';
 import type { CullResult } from './CullResult';
@@ -25,7 +25,7 @@ const NO_OVERRIDES = new ShaderOverrides({});
  * The WebGPU half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshDrawGpu implements MeshDraw {
+export class MeshAdaptorGpu implements MeshAdaptor {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;

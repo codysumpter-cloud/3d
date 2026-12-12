@@ -10,7 +10,7 @@ import type { Mesh3DData } from '../batch/Mesh3DData';
 import type { DrawList } from '../draw/DrawList';
 import { calculateDistancesFromStore, calculateDistancesFromWorldMatrix } from '../draw/transparentSortUtils';
 import { meshShaderInputs } from '../MeshPipe';
-import type { MeshDraw, MeshPipe } from '../MeshPipe';
+import type { MeshAdaptor, MeshPipe } from '../MeshPipe';
 import { createMeshPipeBindGroupGl, meshShaderBitsGl, meshPipePluginsGl } from './bits/meshPipeBitGl';
 import { materialRowBitGl } from './bits/meshPipeVertexBitGl';
 import { packGlBatchKey } from './packGlBatchKey';
@@ -19,7 +19,7 @@ import { packGlBatchKey } from './packGlBatchKey';
  * The WebGL half of a view's mesh pipe, which draws its batches; `MeshPipe.update` makes it
  * @internal
  */
-export class MeshDrawGl implements MeshDraw {
+export class MeshAdaptorGl implements MeshAdaptor {
   public readonly bindGroup: BindGroup;
 
   private readonly _meshPipe: MeshPipe;

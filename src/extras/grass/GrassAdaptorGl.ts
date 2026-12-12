@@ -21,7 +21,7 @@ const drawOptions: Parameters<GlEncoderSystem['draw']>[0] = {
  * so the one texture and the eye uniform, rewritten per draw, serve every camera
  * @internal
  */
-export class GrassDrawGl {
+export class GrassAdaptorGl {
   public readonly bits: readonly ShaderBit[] = grassBitsGl;
 
   private readonly _renderer: WebGLRenderer;
@@ -109,7 +109,7 @@ export class GrassDrawGl {
     this._chunkTexture.destroy(true);
   }
 
-  /** The same test and thinning as `GrassDrawGpu`'s compute shader, patch for patch; returns the chunks it kept */
+  /** The same test and thinning as `GrassAdaptorGpu`'s compute shader, patch for patch; returns the chunks it kept */
   private _cull(planes: Float32Array, cull: GrassCullInput): number {
     const field = this._field;
     const visible = this._visible;
