@@ -740,8 +740,13 @@ export class View3D<TRoot extends Container3D = Container3D> extends ViewContain
   private readonly _initializedPipes = new Set<DrawPipe>();
 
   /**
-   * The pass that owns each draw-list bit
-   * @internal
+   * The view's render pass for each pass bit, such as {@link RenderPassBit.OPAQUE}
+   *
+   * A {@link DrawPipe} reads the pass it is drawing in as `view3d.passByBit[options.passBit]`, to compile a
+   * shader for it or to draw with its {@link RenderPass#descriptor | descriptor}'s state. The view fills it when
+   * it builds its passes on a render, and builds them again when its passes change or it unloads, so read it
+   * while drawing and keep no pass from it.
+   * @advanced
    */
   public readonly passByBit: Record<number, RenderPass> = Object.create(null);
 

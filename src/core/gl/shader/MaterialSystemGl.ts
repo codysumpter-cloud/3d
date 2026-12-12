@@ -212,7 +212,7 @@ export class MaterialSystemGl {
    * Compiles the shader that draws a material in one pass, from vertices your own code fetches, as
    * {@link MaterialSystemGpu#compilePassShader} describes
    * @param material - The material to draw
-   * @param pass - The pass to draw in: `view3d.passByBit` at the draw's {@link PipeDrawOptions#passBit | passBit}
+   * @param pass - The pass to draw in: {@link View3D#passByBit} at the draw's {@link PipeDrawOptions#passBit | passBit}
    * @param view3d - The view being drawn, as {@link RenderSession#view3d} gives it
    * @param pipeBits - The pipe's bits: its fetch and what that reads
    * @param options - The pipe's inputs, the shader's form, and whether to bind the material

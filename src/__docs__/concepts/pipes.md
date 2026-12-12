@@ -128,6 +128,20 @@ The view treats its own mesh pipe and yours alike. Each pipe says where it draws
 
 A pipe that casts shadows also answers {@link DrawPipe#renderableCount | renderableCount} and {@link DrawPipe#renderableBounds | renderableBounds}, which a directional light reads to fit its shadow around what casts.
 
+In a shadow map, draw with the shadow pass's state rather than your material's. The pass is at {@link View3D#passByBit | view3d.passByBit}, and it keeps the state on its {@link RenderPass#descriptor | descriptor}. That state culls the faces the light can't see, and its winding differs between WebGPU and WebGL. With your material's state, a caster on WebGL loses the faces the light sees, so a flat one casts no shadow. The view's colour passes keep no state of their own, so one line picks the right state in every pass:
+
+```ts
+import type { State } from 'pixi.js';
+
+function groundState(options: PipeDrawOptions, session: RenderSession): State {
+  const pass = session.view3d.passByBit[options.passBit];
+
+  return pass.descriptor?.state ?? groundMaterial.state;
+}
+```
+
+A caster seen from both sides, as a grass blade is, needs culling off in the shadow map too, so {@link GrassPipe} draws its shadow with a state of its own.
+
 ## Passes of your own
 
 A pipe that needs a pass the view doesn't have, such as one that samples scene outputs or draws into a target of its own, lists it in {@link DrawPipe#passes | passes}. The view reads the list once, when it is made, and adds each {@link Pass3D} to its graph before its own {@link View3D#passes | passes}, once even if two pipes share it. They stay out of `view.passes`, so replacing that list keeps them, and the graph builds them as it builds the view's own. A {@link ShadedRenderPass} with a name of its own draws the pipes whose `hasDraws` answers for its bit, and any material that joins that name.

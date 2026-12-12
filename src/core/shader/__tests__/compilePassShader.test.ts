@@ -16,6 +16,7 @@ import { Material3D } from '~/materials/pbr/Material3D';
 import { Matrix4 } from '~/math/matrix/Matrix4';
 import { AmbientLight } from '~/scene/lights/AmbientLight';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
+import { SpotLight } from '~/scene/lights/SpotLight';
 import { Mesh3D } from '~/scene/Mesh3D';
 import { View3D } from '~/scene/View3D';
 
@@ -56,8 +57,9 @@ const quadBits = [quadBit];
 const quadInputs: MaterialShaderInputs = { normal: true, uv: 'float32x2' };
 
 class MaterialQuadPipe implements DrawPipe {
-  public readonly modes = DrawModeBit.SHADED;
+  public readonly modes = DrawModeBit.SHADED | DrawModeBit.DEPTH;
   public enabled = true;
+  public castsShadow = false;
   public form: MaterialShaderForm = 'direct';
 
   private readonly _geometry = new Geometry({
@@ -76,7 +78,7 @@ class MaterialQuadPipe implements DrawPipe {
 
   private readonly _bindGroup = new BindGroup({ pipe: this._uniforms });
 
-  private _shaders: Partial<Record<MaterialShaderForm, Shader>> = {};
+  private _shaders: Partial<Record<MaterialShaderForm | 'shadow', Shader>> = {};
 
   constructor(private readonly _material: BaseMaterial3D) {}
 
@@ -85,18 +87,22 @@ class MaterialQuadPipe implements DrawPipe {
   }
 
   public hasDraws(passBit: number): boolean {
-    return this.enabled && passBit === RenderPassBit.OPAQUE;
+    if (!this.enabled) return false;
+
+    return passBit === RenderPassBit.OPAQUE || (this.castsShadow && passBit === RenderPassBit.SHADOW);
   }
 
   public draw(options: PipeDrawOptions, session: RenderSession): void {
-    if (!this.enabled || options.passBit !== RenderPassBit.OPAQUE) return;
+    if (!this.hasDraws(options.passBit)) return;
 
     const material = this._material;
     const materialSystem = session.renderer.material3d;
     const view3d = session.view3d;
-    const shader = (this._shaders[this.form] ??= materialSystem.compilePassShader(
+    const pass = view3d.passByBit[options.passBit];
+    const inShadowMap = options.passBit === RenderPassBit.SHADOW;
+    const shader = (this._shaders[inShadowMap ? 'shadow' : this.form] ??= materialSystem.compilePassShader(
       material,
-      view3d.passByBit[options.passBit],
+      pass,
       view3d,
       quadBits,
       { inputs: quadInputs, form: this.form },
@@ -107,7 +113,11 @@ class MaterialQuadPipe implements DrawPipe {
     shader.groups[0] = session.globalBindGroup;
     shader.groups[1] = options.cameraData.bindGroup;
     shader.groups[2] = this._bindGroup;
-    session.renderer.encoder.draw({ geometry: this._geometry, shader, state: material.state });
+    session.renderer.encoder.draw({
+      geometry: this._geometry,
+      shader,
+      state: inShadowMap ? pass.descriptor!.state! : material.state,
+    });
   }
 }
 
@@ -202,6 +212,64 @@ for (const preference of ['webgpu', 'webgl'] as const) {
         view3d.destroy({ children: true, geometry: true, material: true });
         pipeMaterial.destroy();
         texture.destroy(true);
+      } finally {
+        app.destroy();
+      }
+    });
+
+    it("casts the shadow a mesh casts when it draws with the shadow pass's state", async () => {
+      const app = await getApp<Renderer>({
+        id: `compile-pass-shader-shadow-${preference}`,
+        appOptions: { preference, width: SIZE, height: SIZE },
+      });
+
+      try {
+        const pipeMaterial = new Material3D({ baseColor: 0xc08040 });
+        const pipe = new MaterialQuadPipe(pipeMaterial);
+        const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [pipe] });
+        const quadGeometry = new Geometry3D({
+          positions: new Float32Array(POSITIONS),
+          normals: new Float32Array(NORMALS),
+          uvs: new Float32Array(UVS),
+          indices: new Uint16Array(INDICES),
+        });
+        const mesh = new Mesh3D({
+          geometry: quadGeometry,
+          material: new Material3D({ baseColor: 0xc08040 }),
+          castShadow: true,
+        });
+        const wall = new Mesh3D({
+          geometry: quadGeometry,
+          material: new Material3D({ baseColor: 0xffffff }),
+          castShadow: false,
+        });
+        const spot = new SpotLight({ intensity: 60, range: 30, coneAngle: 50, castShadow: true });
+
+        mesh.rotation.y = TILT;
+        wall.scale.set(5);
+        wall.position.z = -2;
+        spot.position.set(3, 2, 5);
+        view3d.root.addChild(mesh, wall, spot, new AmbientLight({ intensity: 0.3 }));
+        spot.lookAt({ x: 0, y: 0, z: -1 });
+        view3d.camera.position.set(0, 0, 7);
+        app.stage.addChild(view3d);
+
+        pipe.castsShadow = true;
+        mesh.visible = false;
+        const fromPipe = (await renderFrame(app)).slice();
+
+        pipe.castsShadow = false;
+        const unshadowed = (await renderFrame(app)).slice();
+
+        pipe.enabled = false;
+        mesh.visible = true;
+        const fromMesh = (await renderFrame(app)).slice();
+
+        expect(worstDifference(fromPipe, unshadowed), 'the quad darkens the wall behind it').toBeGreaterThan(20);
+        expect(worstDifference(fromPipe, fromMesh), 'the pass culls the same side of both').toBeLessThanOrEqual(1);
+
+        view3d.destroy({ children: true, geometry: true, material: true });
+        pipeMaterial.destroy();
       } finally {
         app.destroy();
       }
