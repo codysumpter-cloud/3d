@@ -134,7 +134,7 @@ describe('light tile rendering (WebGL)', () => {
     }
   });
 
-  it('uses the live viewport when a shaded pass writes a smaller custom target', async () => {
+  it('lights a shaded pass that writes a smaller custom target', async () => {
     const size = 512;
     const app = await getApp<WebGLRenderer>({
       id: 'light-tiles-custom-target',
