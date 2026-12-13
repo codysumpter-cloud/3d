@@ -132,8 +132,9 @@ export class Quaternion implements QuaternionData {
    * Spherically interpolates between two quaternions stored in flat arrays, writing the result into
    * `dst` without creating a `Quaternion`
    *
-   * Like {@link Quaternion#slerp}, it takes the shorter way round. It costs one `Math.sin` where the
-   * textbook form costs three, so it suits blending many rotations every frame.
+   * Like {@link Quaternion#slerp}, it takes the shorter way round. Turns up to about 50 degrees avoid
+   * trig to within `1e-6`, and wider turns use one `Math.sin`, so it suits blending many rotations
+   * every frame.
    * @example
    * ```ts
    * Quaternion.slerpFlat(pose, boneIndex * 4, keyframes, frame * 4, keyframes, (frame + 1) * 4, blend);
@@ -181,10 +182,28 @@ export class Quaternion implements QuaternionData {
       let k1 = t;
 
       if (dot < 0.9995) {
-        const sinT = Math.sin(t * Math.acos(dot));
+        if (dot >= 0.9) {
+          const z = 1 - dot;
+          const d0 = k0 * k0;
+          const d1 = t * t;
+          k0 *=
+            1 +
+            (1 - d0) *
+              z *
+              (1 / 3) *
+              (1 + (4 - d0) * z * 0.1 * (1 + (9 - d0) * z * (1 / 21) * (1 + (16 - d0) * z * (1 / 36))));
+          k1 *=
+            1 +
+            (1 - d1) *
+              z *
+              (1 / 3) *
+              (1 + (4 - d1) * z * 0.1 * (1 + (9 - d1) * z * (1 / 21) * (1 + (16 - d1) * z * (1 / 36))));
+        } else {
+          const sinT = Math.sin(t * Math.acos(dot));
 
-        k1 = sinT / Math.sqrt(1 - dot * dot);
-        k0 = Math.sqrt(1 - sinT * sinT) - dot * k1;
+          k1 = sinT / Math.sqrt(1 - dot * dot);
+          k0 = Math.sqrt(1 - sinT * sinT) - dot * k1;
+        }
 
         x0 = x0 * k0 + x1 * k1;
         y0 = y0 * k0 + y1 * k1;
