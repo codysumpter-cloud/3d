@@ -48,6 +48,11 @@ interface DrawOptions {
   start: number;
   baseVertex: number;
   firstInstance: number;
+  /**
+   * Kept true for speed: pixi's sync walks every bound resource on each draw to find uniform groups to upload,
+   * and the engine uploads the only two a mesh draw has, `global` and the camera, itself
+   */
+  skipSync: boolean;
 }
 
 interface DrawEncoder {
@@ -65,6 +70,7 @@ const _drawOptions: DrawOptions = {
   start: 0,
   baseVertex: 0,
   firstInstance: 0,
+  skipSync: true,
 };
 
 interface DrawIndirectOptions {
@@ -74,6 +80,11 @@ interface DrawIndirectOptions {
   topology: Topology;
   indirectBuffer: GPUBuffer;
   indirectOffset: number;
+  /**
+   * Kept true for speed: pixi's sync walks every bound resource on each draw to find uniform groups to upload,
+   * and the engine uploads the only two a mesh draw has, `global` and the camera, itself
+   */
+  skipSync: boolean;
 }
 
 interface DrawIndirectEncoder {
@@ -88,6 +99,7 @@ const _drawIndirectOptions: DrawIndirectOptions = {
   topology: 'triangle-list',
   indirectBuffer: null!,
   indirectOffset: 0,
+  skipSync: true,
 };
 
 interface DrawCallsResolver {
