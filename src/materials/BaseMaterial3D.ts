@@ -10,6 +10,7 @@ import type { ShaderBit } from '../core/shader/ShaderBit';
 import { ShaderDescriptor } from '../core/shader/ShaderDescriptor';
 import type { ShaderDescriptorOptions } from '../core/shader/ShaderDescriptor';
 import { SHARED_DEFAULT_TEXTURES } from '../core/textures/DefaultTextures';
+import type { KeptMeshShader } from '../pipes/mesh/MeshPipe';
 import type { Mesh3D } from '../scene/Mesh3D';
 import type { View3D } from '../scene/View3D';
 import { copyState } from '../utils/copyState';
@@ -653,6 +654,15 @@ export class BaseMaterial3D<
    */
   public _descriptorDirtyId = 0;
 
+  /**
+   * The mesh pipe's shortcut: its cached shaders for this material, keyed by `MeshPipe._computeShaderKey`
+   *
+   * It lives on the material only for speed, avoiding a `WeakMap` on the pipe, and `_markDescriptorDirty` clears it.
+   * Other pipes keep their own shaders.
+   * @internal
+   */
+  public readonly _meshShaders = new Map<number, KeptMeshShader>();
+
   /** Whether back faces are drawn too, lit with their normal flipped; set by the `doubleSided` option */
   // oxlint-disable-next-line pixijs-3d/require-standard-example -- read-only state
   public readonly doubleSided: boolean;
@@ -1180,6 +1190,7 @@ export class BaseMaterial3D<
 
   private _markDescriptorDirty(): void {
     this._descriptorDirtyId++;
+    this._meshShaders.clear();
     const meshes = this._meshUsers.items;
     for (let i = 0; i < meshes.length; i++) meshes[i]._markBatchDirty();
     for (const user of this.users) user.onMaterialShaderChanged(this);
@@ -1681,6 +1692,7 @@ export class BaseMaterial3D<
     this.users.clear();
     this._uniformResource?.destroy(false);
     this._uniformResource = null;
+    (this._meshShaders as Map<number, KeptMeshShader> | null) = null;
 
     (this.data as TData | null) = null;
     (this.textures as TTextures | null) = null;

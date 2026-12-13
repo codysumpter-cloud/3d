@@ -7,6 +7,7 @@ import { RenderPassBit } from '../../core/render-passes/RenderPass';
 import type { RenderPass } from '../../core/render-passes/RenderPass';
 import type { RenderSession } from '../../core/render-passes/RenderSession';
 import type { MaterialShaderInputs } from '../../core/shader/MaterialShaderInputs';
+import type { ColorSpace } from '../../materials/BaseMaterial3D';
 import { Box } from '../../math/shapes/Box';
 import { Sphere } from '../../math/shapes/Sphere';
 import { BatchedMesh3D } from '../../scene/BatchedMesh3D';
@@ -91,6 +92,22 @@ export interface MeshAdaptor {
 
   destroy(): void;
 }
+
+/**
+ * One shader `MeshPipe` kept on a material, with the unnotified fields `MeshPipe._ensurePassShader` compares;
+ * `BaseMaterial3D._markDescriptorDirty` clears the map on every other material change
+ * @internal
+ */
+export interface KeptMeshShader {
+  shader: Shader;
+  bindsMaterial: boolean;
+  version: number;
+  lit: boolean;
+  vertexColors: boolean;
+  colorSpace: ColorSpace;
+}
+
+const meshShaderKeys = new Map<string, number>();
 
 /** The last value a mesh pipe took for its `shaderVersion`; one counter for every view's, so no two share one */
 let shaderVersionCount = 0;
@@ -560,8 +577,8 @@ export class MeshPipe implements DrawPipe {
 
   /**
    * Writes the mesh's shader, state and topology for `pass` into its pass entry, in place, since other code holds the
-   * entry. A fresh entry only takes the state and topology; a stale or missing one has the mesh adaptor compile again,
-   * which drops the merged shader
+   * entry. A fresh entry only takes the state and topology. A stale or missing one takes the shader its material kept
+   * for the mesh's key, or has the mesh adaptor compile it (always, after `markStale`), and drops the merged shader
    */
   private _ensurePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass, adaptor: MeshAdaptor): void {
     const bit = pass.bit;
@@ -590,7 +607,33 @@ export class MeshPipe implements DrawPipe {
       return;
     }
 
-    const { shader, bindsMaterial } = adaptor.compilePassShader(mesh, batch, pass);
+    const shaderKey =
+      cache && cache.keepsShaderKeyFor(mesh) ? cache.shaderKey : this._computeShaderKey(mesh, batch, bit);
+    const kept = cache && cache.lastGeometryUid === -1 ? undefined : material._meshShaders.get(shaderKey);
+    let shader: Shader;
+    let bindsMaterial: boolean;
+
+    if (
+      kept &&
+      kept.version === viewShaderVersion &&
+      kept.lit === material.lit &&
+      kept.vertexColors === material.vertexColors &&
+      kept.colorSpace === material.colorSpace &&
+      !kept.shader._destroyed
+    ) {
+      shader = kept.shader;
+      bindsMaterial = kept.bindsMaterial;
+    } else {
+      ({ shader, bindsMaterial } = adaptor.compilePassShader(mesh, batch, pass));
+      material._meshShaders.set(shaderKey, {
+        shader,
+        bindsMaterial,
+        version: viewShaderVersion,
+        lit: material.lit,
+        vertexColors: material.vertexColors,
+        colorSpace: material.colorSpace,
+      });
+    }
 
     if (cache) {
       cache.shader = shader;
@@ -598,13 +641,32 @@ export class MeshPipe implements DrawPipe {
       cache.state = state;
       cache.topology = topology;
       cache.bindsMaterial = bindsMaterial;
-      cache.claimBuiltFrom(mesh, viewShaderVersion);
+      cache.claimBuiltFrom(mesh, viewShaderVersion, shaderKey);
     } else {
       (mesh._passCache[bit] = new MeshPassCache(shader, state, topology, bindsMaterial)).claimBuiltFrom(
         mesh,
         viewShaderVersion,
+        shaderKey,
       );
     }
+  }
+
+  /**
+   * The mesh's key for the pass, from every input but the material and the view that picks its bits, as
+   * `meshShaderInputs` and `meshShaderBitsGpu` read them; a new input joins it and `MeshPassCache.keepsShaderKeyFor`
+   */
+  private _computeShaderKey(mesh: Mesh3DData, batch: Mesh3DBatch, bit: number): number {
+    const geometry = mesh.geometry;
+    let extraBits = '';
+    for (let i = 0; i < geometry.extraBits.length; i++) extraBits += `${geometry.extraBits[i].name},`;
+
+    const name =
+      `${bit}|${geometry.attributeKey}|${extraBits}|${geometry.hasMorphNormals}|${mesh.billboardMode}|` +
+      `${mesh.receiveShadow}|${!!mesh._morph}|${!!mesh.skeleton}|${batch.instanceStoreBuffer?.layout.key ?? ''}`;
+    let key = meshShaderKeys.get(name);
+    if (key === undefined) meshShaderKeys.set(name, (key = meshShaderKeys.size));
+
+    return key;
   }
 
   /**
