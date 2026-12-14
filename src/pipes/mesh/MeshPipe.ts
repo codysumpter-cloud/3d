@@ -480,6 +480,16 @@ export class MeshPipe implements DrawPipe {
         }
         geomStore.set(geometry);
 
+        if (!renderable._storeDirty && renderable._storeIndex >= 0) {
+          const store = sceneBatch.storeBuffer;
+          const row = renderable._storeIndex;
+          const matLane = row * MESH3D_STORE_STRIDE + MESH3D_LANE_MATERIAL;
+          if (store.u32Data[matLane] !== material.materialIndex) {
+            store.u32Data[matLane] = material.materialIndex;
+            store.markDirty(row);
+          }
+        }
+
         let bits = renderable.renderPassMask;
         while (bits) {
           const bit = bits & -bits;
