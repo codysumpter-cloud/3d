@@ -329,7 +329,7 @@ export class TransformGizmo extends EventEmitter<{
    */
   start: [];
   /**
-   * A drag changed the target's `position`, `quaternion` or `scale`
+   * A drag or {@link TransformGizmo#cancel | cancel()} changed the target's `position`, `quaternion` or `scale`
    * @example
    * ```ts
    * gizmo.on('change', () => inspector.refresh());
@@ -337,7 +337,7 @@ export class TransformGizmo extends EventEmitter<{
    */
   change: [];
   /**
-   * The handle was let go
+   * The handle was let go, or {@link TransformGizmo#cancel | cancel()} ended the drag
    * @example
    * ```ts
    * gizmo.on('end', () => save());
@@ -508,7 +508,7 @@ export class TransformGizmo extends EventEmitter<{
   /** The point on the picked handle nearest the pointer's ray, in the gizmo's space */
   private readonly _grabPoint = new Vector3();
 
-  /** `-1` while no handle is held */
+  /** The pointer whose release the gizmo takes, or `-1`; a cancelled drag keeps it until that release */
   private _dragPointerId = -1;
   private _dragPointerType = '';
   private _dragHandle: GizmoHandle | null = null;
@@ -525,6 +525,7 @@ export class TransformGizmo extends EventEmitter<{
   private readonly _turnAxis = new Vector3();
   /** The same axis in the target's parent's space, where its quaternion lives; negated when that space is mirrored */
   private readonly _parentTurnAxis = new Vector3();
+  private readonly _startCenter = new Vector3();
   private readonly _startPosition = new Vector3();
   private readonly _startQuaternion = new Quaternion();
   private readonly _startScale = new Vector3();
@@ -610,14 +611,14 @@ export class TransformGizmo extends EventEmitter<{
   }
 
   /**
-   * Whether a handle is held
+   * Whether a drag is under way, from `start` until `end`
    * @example
    * ```ts
    * app.ticker.add(() => (statusBar.text = gizmo.dragging ? `dragging ${gizmo.axis}` : ''));
    * ```
    */
   public get dragging(): boolean {
-    return this._dragPointerId !== -1;
+    return this._dragHandle !== null;
   }
 
   /**
@@ -669,6 +670,41 @@ export class TransformGizmo extends EventEmitter<{
     const target = this.target;
 
     this.root.visible = target !== null && this._place(target);
+  }
+
+  /**
+   * Ends the drag and puts the target back where it was when the drag started
+   *
+   * Emits `change` if the target had moved, then `end`. The gizmo still takes the held pointer's
+   * release, so it doesn't reach the scene as a tap. Does nothing while no handle is held.
+   * @example
+   * ```ts
+   * window.addEventListener('keydown', (e) => {
+   *   if (e.key !== 'Escape') return;
+   *   if (gizmo.dragging) gizmo.cancel();
+   *   else gizmo.target = null;
+   * });
+   * ```
+   */
+  public cancel(): void {
+    if (!this._dragHandle) return;
+
+    const target = this.target;
+    const position = this._startPosition;
+    const quaternion = this._startQuaternion;
+    const scale = this._startScale;
+
+    if (
+      target &&
+      !(target.position.equals(position) && target.quaternion.equals(quaternion) && target.scale.equals(scale))
+    ) {
+      target.position.copyFrom(position);
+      target.quaternion.copyFrom(quaternion);
+      target.scale.copyFrom(scale);
+      this.emit('change');
+    }
+
+    this._stopDrag();
   }
 
   /**
@@ -818,7 +854,7 @@ export class TransformGizmo extends EventEmitter<{
 
   private readonly _onPointerMove = (event: FederatedPointerEvent): void => {
     if (event.pointerId === this._dragPointerId) {
-      this._drag(event.global);
+      if (this._dragHandle) this._drag(event.global);
 
       return;
     }
@@ -838,6 +874,13 @@ export class TransformGizmo extends EventEmitter<{
 
   private _endDrag(): void {
     this._dragPointerId = -1;
+    this._stopDrag();
+  }
+
+  /** Leaves the pointer held, so its release is still taken */
+  private _stopDrag(): void {
+    if (!this._dragHandle) return;
+
     this._dragHandle = null;
     this.emit('end');
     if (this._dragPointerType === 'touch') this._setAxis(null);
@@ -888,7 +931,8 @@ export class TransformGizmo extends EventEmitter<{
     }
 
     target.updateLocalTransform();
-    this._startPosition.copyFrom(center);
+    this._startCenter.copyFrom(center);
+    this._startPosition.copyFrom(target.position);
     this._startQuaternion.copyFrom(target.quaternion);
     this._startScale.copyFrom(target.scale);
 
@@ -963,7 +1007,7 @@ export class TransformGizmo extends EventEmitter<{
       offset.copyFrom(axis).multiplyScalar(along);
     }
 
-    const next = _next.copyFrom(this._startPosition).add(offset);
+    const next = _next.copyFrom(this._startCenter).add(offset);
     const snap = this.translationSnap;
 
     if (snap) {
@@ -994,7 +1038,7 @@ export class TransformGizmo extends EventEmitter<{
     } else {
       if (!this.view.screenToWorld(global, this._dragPlane, _point)) return;
 
-      const arm = _point.subtract(this._startPosition);
+      const arm = _point.subtract(this._startCenter);
       const last = this._lastArm;
 
       this._angle += Math.atan2(_arm.copyFrom(last).cross(arm).dot(this._turnAxis), last.dot(arm));
@@ -1023,8 +1067,8 @@ export class TransformGizmo extends EventEmitter<{
     } else {
       if (!this.view.screenToWorld(global, this._dragPlane, _point)) return;
 
-      const arm = _point.subtract(this._startPosition);
-      const startArm = _arm.copyFrom(this._dragStart).subtract(this._startPosition);
+      const arm = _point.subtract(this._startCenter);
+      const startArm = _arm.copyFrom(this._dragStart).subtract(this._startCenter);
 
       if (handle.kind === 'axis') {
         const axis = this._dragAxes[handle.index];

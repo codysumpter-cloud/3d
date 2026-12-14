@@ -46,13 +46,17 @@ function pointer(x: number, y: number, overrides: Partial<FederatedPointerEvent>
   } as unknown as FederatedPointerEvent;
 }
 
-function drag(gizmo: TransformGizmo, from: { x: number; y: number }, ...to: { x: number; y: number }[]): void {
+function hold(gizmo: TransformGizmo, from: { x: number; y: number }, ...to: { x: number; y: number }[]): void {
   const view = gizmo.view;
 
   view.emit('pointerdowncapture', pointer(from.x, from.y));
   for (const point of to) view.emit('globalpointermove', pointer(point.x, point.y, { buttons: 1 }));
+}
+
+function drag(gizmo: TransformGizmo, from: { x: number; y: number }, ...to: { x: number; y: number }[]): void {
+  hold(gizmo, from, ...to);
   const end = to[to.length - 1] ?? from;
-  view.emit('pointerupcapture', pointer(end.x, end.y));
+  gizmo.view.emit('pointerupcapture', pointer(end.x, end.y));
 }
 
 function hover(gizmo: TransformGizmo, x: number, y: number, over: Container = gizmo.view): void {
@@ -489,6 +493,54 @@ describe('TransformGizmo', () => {
     });
   });
 
+  describe('cancel()', () => {
+    it('puts a moved target back and ends the drag, then ignores the pointer until its release', () => {
+      const { gizmo, target } = make();
+      const events: string[] = [];
+
+      gizmo.on('start', () => events.push('start'));
+      gizmo.on('change', () => events.push('change'));
+      gizmo.on('end', () => events.push('end'));
+
+      gizmo.cancel();
+      expect(events, 'nothing is held yet').toEqual([]);
+
+      hold(gizmo, { x: 460, y: 300 }, { x: 510, y: 300 });
+      gizmo.cancel();
+
+      expect(target.position.x).toBe(0);
+      expect(gizmo.dragging).toBe(false);
+      expect(events).toEqual(['start', 'change', 'change', 'end']);
+
+      gizmo.view.emit('globalpointermove', pointer(540, 300, { buttons: 1 }));
+      gizmo.view.emit('pointerupcapture', pointer(540, 300));
+
+      expect(target.position.x).toBe(0);
+      expect(events).toHaveLength(4);
+
+      drag(gizmo, { x: 460, y: 300 }, { x: 510, y: 300 });
+      expect(target.position.x, 'the next drag works').toBeGreaterThan(0);
+    });
+
+    it('puts back a turn and a resize', () => {
+      const { gizmo, target } = make({ mode: 'rotate' });
+      const q = target.quaternion;
+      const before = [q.x, q.y, q.z, q.w];
+
+      hold(gizmo, onZRing(45), onZRing(135));
+      expect(q.z).not.toBe(0);
+      gizmo.cancel();
+      gizmo.view.emit('pointerupcapture', pointer(0, 0));
+      expect([q.x, q.y, q.z, q.w]).toEqual(before);
+
+      gizmo.mode = 'scale';
+      hold(gizmo, { x: 460, y: 300 }, { x: 520, y: 300 });
+      expect(target.scale.x).not.toBe(1);
+      gizmo.cancel();
+      expect(target.scale.x).toBe(1);
+    });
+  });
+
   describe('pointer', () => {
     it('names the handle under a mouse, and nothing once it leaves', () => {
       const { gizmo } = make();
@@ -693,6 +745,17 @@ describe('TransformGizmo', () => {
       expect(heard).toEqual([]);
       expect(gizmo.dragging).toBe(false);
       expect(target.position.x).toBe(0);
+      orbit.destroy();
+    });
+
+    it('keeps the release and tap of a cancelled drag from the scene too', () => {
+      const { gizmo, orbit, heard, send } = makeScene();
+
+      send('pointerdown', 460, 300);
+      gizmo.cancel();
+      send('pointerup', 460, 300);
+
+      expect(heard).toEqual([]);
       orbit.destroy();
     });
 

@@ -8,7 +8,7 @@
  * tap anywhere else picks the shape under it, and a drag still orbits.
  *
  * Controls: drag a handle to move, turn or stretch the selected shape; tap a shape to select it and the floor to
- * clear; drag anywhere else to orbit. W, E and R pick the mode. The pane sets `mode`, `space`, snapping, `fixedSize`
+ * clear; drag anywhere else to orbit. Escape mid-drag puts the shape back. W, E and R pick the mode. The pane sets `mode`, `space`, snapping, `fixedSize`
  * and `size`.
  * URL flags: `?theme=light|dark`, `?renderer=webgl|webgpu`.
  */
@@ -118,6 +118,8 @@ function applySize(): void {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') gizmo.cancel();
+
   const mode = MODE_KEYS[e.key.toLowerCase()];
   if (!mode) return;
   gizmo.mode = mode;

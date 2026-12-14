@@ -280,6 +280,9 @@ gizmo.on('start', () => {
   });
 });
 
+// Escape mid-drag puts the target back and ends the drag
+window.addEventListener('keydown', (e) => e.key === 'Escape' && gizmo.cancel());
+
 // pixi taps the view at the end of an orbit drag too, so select only when the pointer barely moved
 const pressedAt = new Point();
 view3d.on('pointerdowncapture', (e) => pressedAt.copyFrom(e.global));

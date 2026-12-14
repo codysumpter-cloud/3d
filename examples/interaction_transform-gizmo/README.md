@@ -26,6 +26,7 @@ handle belongs to the gizmo, so the camera stays still while it's held; a press 
   `e.target3D`, and skips the tap that ends an orbit drag, which pixi sends too.
 - The `'start'` and `'end'` events: a ghost of the shape shows its pose from the press until the release. `'start'`
   comes before the shape changes, where an editor would note the pose for undo.
+- `cancel()`: Escape mid-drag puts the shape back on its ghost and ends the drag.
 - `Mesh3D` with `eventMode: 'static'` and `hitVolume: 'geometry'`: each shape takes taps, picked by its triangles.
   `Container3D` types the shapes' parent.
 - `View3D` from `@pixi/3d`, and `OrbitCamera` from `@pixi/3d/extras`: drag anywhere off the handles to orbit, damped.
@@ -34,8 +35,8 @@ handle belongs to the gizmo, so the camera stays still while it's held; a press 
 ## Controls
 
 - Drag a handle to move, turn or stretch the selected shape; a hovered handle turns yellow, with the arrows a square
-  moves along. Tap a shape to select it, tap the floor to clear the selection, and drag anywhere else to orbit. W, E and
-  R pick translate, rotate and scale.
+  moves along. Escape mid-drag puts the shape back. Tap a shape to select it, tap the floor to clear the selection, and
+  drag anywhere else to orbit. W, E and R pick translate, rotate and scale.
 - Pane: `mode`, `space`, `Snap` (half a unit, 15° and a quarter, all at once), `fixedSize` and `size` (60 to 160 px,
   shown while `fixedSize` is on).
 
