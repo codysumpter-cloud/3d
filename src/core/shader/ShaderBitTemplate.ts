@@ -37,7 +37,9 @@ export interface ResolvedBindGroup {
  * The WGSL template holds both entry points, so its slots carry the stage as a prefix: a bit's
  * `vertex.body` fills `{{vertexBody}}`. Each GLSL template holds one stage, so `vertex.body` fills
  * the vertex template's `{{body}}`. To write the bits' `outputs`, a template adds the slots
- * {@link ShaderBit#outputs} lists; any other template writes its fragment outputs itself.
+ * {@link ShaderBit#outputs} lists; any other template writes its fragment outputs itself. To take
+ * a pipe's `fragment.fetch`, a WGSL template writes its fragment entry as
+ * `fn mainFragment({{fragmentInputParam}})` and opens it with `{{fragmentFetch}}`.
  *
  * Shaders are cached by template identity, so build a template once and don't change it.
  * @example

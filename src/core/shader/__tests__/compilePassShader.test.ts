@@ -56,11 +56,36 @@ const quadBit: ShaderBit = {
 const quadBits = [quadBit];
 const quadInputs: MaterialShaderInputs = { normal: true, uv: 'float32x2' };
 
+const fragmentFetchBit: ShaderBit = {
+  name: 'compilePassShaderTestFragmentFetch',
+  attributes: { aPosition: 'float32x3' },
+  interStage: { vQuadCorner: 'vec2<f32>' },
+  bindings: { pipe: { uQuadMatrix: 'mat4x4<f32>', uRow: 'f32' } },
+  gpu: {
+    vertex: {
+      fetch: /* wgsl */ `
+        position = vec4<f32>(input.aPosition, 1.0);
+        normal = vec3<f32>(1.0, 0.0, 0.0);
+        modelMatrix = pipe.uQuadMatrix;
+        output.vQuadCorner = input.aPosition.xy;
+      `,
+    },
+    fragment: {
+      fetch: /* wgsl */ `
+        input.vNormal = (pipe.uQuadMatrix * vec4<f32>(0.0, 0.0, 1.0, 0.0)).xyz;
+        input.vUV = input.vQuadCorner * vec2<f32>(0.5, -0.5) + 0.5;
+      `,
+    },
+  },
+};
+
 class MaterialQuadPipe implements DrawPipe {
   public readonly modes = DrawModeBit.SHADED | DrawModeBit.DEPTH;
   public enabled = true;
   public castsShadow = false;
   public form: MaterialShaderForm = 'direct';
+  public bits = quadBits;
+  public inputs = quadInputs;
 
   private readonly _geometry = new Geometry({
     attributes: {
@@ -104,8 +129,8 @@ class MaterialQuadPipe implements DrawPipe {
       material,
       pass,
       view3d,
-      quadBits,
-      { inputs: quadInputs, form: this.form },
+      this.bits,
+      { inputs: this.inputs, form: this.form },
     ).shader);
 
     if (this.form === 'direct') materialSystem.bindMaterial(shader, material);
@@ -312,3 +337,88 @@ for (const preference of ['webgpu', 'webgl'] as const) {
     });
   });
 }
+
+describe('material3d.compilePassShader fragment fetch (webgpu)', () => {
+  it("shades with the normal and UV a pipe's fragment fetch writes, as a mesh with those vertices does", async () => {
+    const app = await getApp<WebGPURenderer>({
+      id: 'compile-pass-shader-fragment-fetch',
+      appOptions: { preference: 'webgpu', width: SIZE, height: SIZE },
+    });
+
+    try {
+      const texture = checkerTexture();
+      const options = { baseColor: 0xc08040, baseColorTexture: texture, roughness: 0.4 };
+      const pipeMaterial = new Material3D(options);
+      const pipe = new MaterialQuadPipe(pipeMaterial);
+
+      pipe.bits = [fragmentFetchBit];
+      pipe.inputs = {};
+
+      const view3d = new View3D({ width: SIZE, height: SIZE, pipes: [pipe] });
+      const mesh = new Mesh3D({
+        geometry: new Geometry3D({
+          positions: new Float32Array(POSITIONS),
+          normals: new Float32Array(NORMALS),
+          uvs: new Float32Array(UVS),
+          indices: new Uint16Array(INDICES),
+        }),
+        material: new Material3D(options),
+      });
+      mesh.rotation.y = TILT;
+      view3d.root.addChild(mesh, new AmbientLight({ intensity: 0.5 }), new DirectionalLight({ intensity: 3 }));
+      view3d.camera.position.set(0, 0, 4);
+      app.stage.addChild(view3d);
+
+      mesh.visible = false;
+      const fromPipe = (await renderFrame(app)).slice();
+
+      pipe.enabled = false;
+      mesh.visible = true;
+      const fromMesh = (await renderFrame(app)).slice();
+      const lit = fromMesh.reduce((count, value, i) => count + (i % 4 === 3 && value > 0 ? 1 : 0), 0);
+
+      expect(lit, 'the mesh covers part of the view').toBeGreaterThan(SIZE * 4);
+      expect(
+        worstDifference(fromPipe, fromMesh),
+        "the fetch's normal lights the quad and its UV maps the texture",
+      ).toBeLessThanOrEqual(1);
+
+      view3d.destroy({ children: true, geometry: true, material: true });
+      pipeMaterial.destroy();
+      texture.destroy(true);
+    } finally {
+      app.destroy();
+    }
+  });
+
+  it("takes the rasteriser's input as it is, with no copy, in a shader with no fragment fetch", async () => {
+    const app = await getApp<WebGPURenderer>({
+      id: 'compile-pass-shader-no-fragment-fetch',
+      appOptions: { preference: 'webgpu', width: SIZE, height: SIZE },
+    });
+
+    try {
+      const material = new Material3D({ baseColor: 0xc08040 });
+      const view3d = new View3D({ width: SIZE, height: SIZE });
+
+      app.stage.addChild(view3d);
+      await renderFrame(app);
+
+      const fragment = app.renderer.material3d.compilePassShader(
+        material,
+        view3d.passByBit[RenderPassBit.OPAQUE],
+        view3d,
+        quadBits,
+        { inputs: quadInputs },
+      ).shader.gpuProgram.fragment!.source;
+
+      expect(fragment).toContain('fn mainFragment(input: FragmentInput)');
+      expect(fragment).not.toContain('var input');
+
+      view3d.destroy({ children: true });
+      material.destroy();
+    } finally {
+      app.destroy();
+    }
+  });
+});

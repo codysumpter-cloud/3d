@@ -104,6 +104,25 @@ The compile gives the material a row in the renderer's material store when it ha
 
 The shader reads the material's own row, so each draw draws one material. To draw many materials that share textures in one draw, compile with `{ form: 'merged' }`, register each material with `renderer.material3d.materialStoreBuffer.register` in your `update`, and set `vMaterialIndex = row;` in your fetch from each one's {@link BaseMaterial3D#materialIndex | materialIndex}; see {@link MaterialShaderForm}.
 
+On WebGPU a pipe can also give the material what it shades at each pixel. A bit's `fragment.fetch` runs first in the fragment stage and writes `input.vPosition`, `input.vNormal`, `input.vUV` or any other varying, and the material's bits then read them as they read a mesh's. Use it when your pipe works those out per pixel, as a pass that shades a full-screen triangle from an id texture does. This one lights the ground with a normal an earlier pass stored for each pixel:
+
+```ts
+const groundFragmentBit: ShaderBit = {
+  name: 'groundFragment',
+  bindings: { pipe: { uGroundNormals: 'texture_2d<f32>' } },
+  gpu: {
+    fragment: {
+      fetch: `
+        let stored = textureLoad(uGroundNormals, vec2<i32>(input.position.xy), 0);
+        input.vNormal = stored.xyz * 2.0 - 1.0;
+      `,
+    },
+  },
+};
+```
+
+List it with your pipe's other bits and add the texture's source to your `pipe` bind group under its name. A varying the fetch leaves alone keeps what the vertex stage wrote. A texture picks its mip from the screen derivatives of the UV the fetch wrote, so a pixel beside a jump in that UV samples a small mip.
+
 The material tells each {@link MaterialUser} in its {@link BaseMaterial3D#users | users} when it changes. Add your pipe with `material.users.add(this)` when it starts drawing the material and remove it with `material.users.delete(this)` when it stops, as {@link GrassPipe} does in its `init` and `unload`. A pipe that draws several materials joins each one, and each call passes the material it comes from:
 
 - {@link MaterialUser#onMaterialShaderChanged | onMaterialShaderChanged} runs when what the material's shader is made of changes, such as its `alphaMode`. Drop the shaders you compiled for that material.
