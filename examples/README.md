@@ -295,7 +295,9 @@ up. It runs on Playwright's fake clock, so the motion lands on the same frame ev
 warning. An example of something only WebGPU has draws something else on WebGL: the script's `WEBGPU_PICTURE` lists
 it, and its WebGL shot is checked for errors and warnings only. Name examples to shoot only those, as in
 `npm run test:example-shots -- materials_clearcoat`, and add `--update` to retake a reference after an intended
-change. A failure leaves the expected, actual and diff images side by side in `.pr_uploads/examples/`.
+change. A failure leaves the expected, actual and diff images side by side in `.pr_uploads/examples/`. To look at an
+example without comparing it, as on its other theme, run `npm run shot -- 'example/<id>?theme=dark'`
+(`playground/README.md`).
 
 ## Done means
 
