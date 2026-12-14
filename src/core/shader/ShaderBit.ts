@@ -342,7 +342,8 @@ export type ShaderBit<
   /** Specialization constants, keyed by name; see {@link ShaderOverrideType} */
   overrideDefs?: Record<string, ShaderOverrideDef>;
   /**
-   * The textures this bit samples, as camelCase names such as `'transmission'`
+   * The textures this bit samples, as camelCase names such as `'transmission'`, or as `{ name, type }`
+   * for a slot whose type isn't `'texture_2d<f32>'`
    *
    * Each name gets a slot, which {@link BaseMaterial3DOptions#textures} fills, and four generated
    * names in both languages, here for `'transmission'`:
@@ -356,6 +357,11 @@ export type ShaderBit<
    * - `transmissionUV`: in the fragment stage, the mesh UV to sample the texture at, from the set it's
    *   paired with (see {@link TextureWithUvSet})
    *
+   * A `'texture_2d_array<f32>'` slot takes a 2D array texture, and its sample functions take the
+   * layer as an `i32` (`int` in GLSL) after `uv`, as in `sampleMyLayers(uv, layer)`. Left empty, it
+   * holds one white layer. Pixi makes a source with one layer 2D, so give a one-layer array
+   * `viewDimension: '2d-array'`.
+   *
    * Don't declare `transmissionUV` yourself, or the shader fails to compile; a pass's shader with a
    * template of its own has it only when one of its bits declares `vUV` in `interStage`. Pixi uploads
    * images with their alpha premultiplied by default, so divide a sample's `rgb` by its `a`, as in
@@ -364,12 +370,20 @@ export type ShaderBit<
    * ```ts
    * const myBit: ShaderBit = {
    *   name: 'myFeature',
-   *   textures: ['myCustomMap'],
-   *   gpu: { fragment: { material: 'let color = sampleMyCustomMap(myCustomMapUV);' } }
+   *   textures: ['myCustomMap', { name: 'myLayers', type: 'texture_2d_array<f32>' }],
+   *   gpu: { fragment: { material: 'let color = sampleMyCustomMap(myCustomMapUV) * sampleMyLayers(myLayersUV, 2);' } }
    * }
    * ```
    */
-  textures?: string[];
+  textures?: (
+    | string
+    | {
+        /** The slot's camelCase name */
+        name: string;
+        /** The WGSL type of the slot's texture */
+        type: 'texture_2d<f32>' | 'texture_2d_array<f32>';
+      }
+  )[];
   /**
    * Other bits this bit needs in the shader, such as one that declares a helper function it calls
    *

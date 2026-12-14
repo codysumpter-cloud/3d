@@ -8,7 +8,7 @@ import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
 import type { Material3DOptions } from '~/materials/pbr/Material3D';
 import {
-  collectTextureNames,
+  collectTextures,
   getMaterialLayout,
   validateMaterialTextureSlots,
 } from '~/materials/utils/validateMaterialTextureSlots';
@@ -49,7 +49,7 @@ describe('Material3D texture slot derivation', () => {
       const material = new Material3D(options);
       const descriptor = material.getPrimaryDescriptor(view);
 
-      expect(collectTextureNames(descriptor.bitsGpu)).toEqual(expectedNames);
+      expect(collectTextures(descriptor.bitsGpu).map((slot) => slot.name)).toEqual(expectedNames);
       expect(material._textures.length).toBe(expectedNames.length);
       for (let i = 0; i < expectedNames.length; i++) {
         expect(material._slotByName[expectedNames[i]]).toBe(i);
@@ -80,7 +80,7 @@ describe('Material3D texture slot derivation', () => {
     const view = makeView();
 
     const explicit = new Material3D({ clearcoat: { factor: 0 }, sheen: { color: 0x000000 } });
-    const slots = collectTextureNames(explicit.getPrimaryDescriptor(view).bitsGpu);
+    const slots = collectTextures(explicit.getPrimaryDescriptor(view).bitsGpu).map((slot) => slot.name);
     expect(slots).toContain('clearcoat');
     expect(slots).toContain('sheen');
 
