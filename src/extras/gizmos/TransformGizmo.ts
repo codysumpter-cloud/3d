@@ -62,9 +62,10 @@ export type TransformGizmoAxis = 'x' | 'y' | 'z' | 'xy' | 'yz' | 'xz' | 'xyz' | 
 /**
  * The colours of a {@link TransformGizmo}'s handles, as in three.js's `TransformControls.setColors`
  *
- * They draw as set: the view's lights, shadows, fog, exposure and tone curve leave them alone. A
- * post effect at its default `'beforeToneMapping'` stage, such as bloom, still runs over them with
- * the rest of the frame. The centre stays white, and a ring's far half draws in its colour, dimmed.
+ * The view's lights, shadows, fog, exposure and tone curve leave them alone, so they draw as set.
+ * Post effects run over them with the rest of the frame. While a `'beforeToneMapping'` effect such
+ * as bloom is on, the tone curve runs over them too. The centre is white at rest, and a ring's far
+ * half draws in its colour, dimmed.
  * @example
  * ```ts
  * const colors: Partial<TransformGizmoColors> = { x: 0xe5484d, y: 0x46a758, z: 0x3e63dd };
@@ -154,7 +155,7 @@ export interface TransformGizmoOptions {
    */
   mode?: TransformGizmoMode;
   /**
-   * Which axes the handles follow; `'scale'` mode always follows the target's own
+   * Which axes the handles follow; {@link TransformGizmo#space} has the details
    * @default 'world'
    * @example
    * ```ts
@@ -173,8 +174,8 @@ export interface TransformGizmoOptions {
    */
   size?: number;
   /**
-   * Whether the gizmo keeps one size on screen at any distance, as Godot's `fixed_size` does;
-   * off, `size` is in world units and the gizmo grows and shrinks with the scene
+   * Whether the gizmo keeps one size on screen at any distance; {@link TransformGizmo#fixedSize}
+   * has the details
    * @default true
    * @example
    * ```ts
@@ -183,7 +184,8 @@ export interface TransformGizmoOptions {
    */
   fixedSize?: boolean;
   /**
-   * Grid step a move snaps to along each axis it moves on, in world units, or `null` for none
+   * Grid step a move snaps to, in world units, or `null` for none; {@link TransformGizmo#translationSnap}
+   * has the details
    * @default null
    * @example
    * ```ts
@@ -192,7 +194,8 @@ export interface TransformGizmoOptions {
    */
   translationSnap?: number | null;
   /**
-   * Step a turn snaps to, in radians, or `null` for none
+   * Step a turn snaps to, in radians, or `null` for none; {@link TransformGizmo#rotationSnap} has the
+   * details
    * @default null
    * @example
    * ```ts
@@ -201,7 +204,7 @@ export interface TransformGizmoOptions {
    */
   rotationSnap?: number | null;
   /**
-   * Step each scaled axis snaps to, or `null` for none
+   * Step each scaled axis snaps to, or `null` for none; {@link TransformGizmo#scaleSnap} has the details
    * @default null
    * @example
    * ```ts
@@ -219,11 +222,14 @@ export interface TransformGizmoOptions {
    */
   enabled?: boolean;
   /**
-   * Whether {@link TransformGizmo#update | update()} runs from `Ticker.shared` every frame
+   * Whether {@link TransformGizmo#update | update()} runs from `Ticker.shared` every frame;
+   * {@link TransformGizmo#autoUpdate} has the details
    * @default true
    * @example
    * ```ts
    * const gizmo = new TransformGizmo({ view: view3d, autoUpdate: false });
+   *
+   * app.ticker.add(() => gizmo.update());
    * ```
    */
   autoUpdate?: boolean;
@@ -273,42 +279,57 @@ const _screenB = new Point();
  *
  * Set a {@link TransformGizmo#target | target} and drag an arrow, a square, a ring or the centre.
  * The handles keep the same size on screen at any distance, with a perspective or orthographic
- * camera, unless {@link TransformGizmo#fixedSize | fixedSize} is off. They draw over the whole scene. In `'world'` {@link TransformGizmo#space | space} they
- * follow the scene's axes; in `'local'` they turn with the target.
+ * camera, unless {@link TransformGizmo#fixedSize | fixedSize} is off. In `'world'`
+ * {@link TransformGizmo#space | space} they follow the scene's axes; in `'local'` they turn with
+ * the target.
  *
  * A turn writes the target's `quaternion`, which then becomes its rotation in use; its `rotation`
  * and `angle` keep the values they had.
  *
- * A press on a handle belongs to the gizmo: the scene's nodes, the view's own listeners and an
+ * A press on a handle belongs to the gizmo: the scene's nodes, the view's plain listeners and an
  * {@link OrbitCamera} never see it, its release or its tap. A press anywhere else passes through,
- * so a click still selects and a drag still orbits. A mouse picks with its left button.
+ * so a click still selects and a drag still orbits. A mouse grabs with its left button only.
  *
- * The handles draw in the transparent pass with no depth test, so a transparent mesh nearer the
- * camera can still draw over them. They pick with their own ray tests, not the scene's.
+ * The handles draw over the scene, except a transparent mesh nearer the camera and anything a pass
+ * draws at the `'afterTransparent'` stage. They pick with their own ray tests, not the scene's.
  * @example
  * ```ts
  * import { OrbitCamera, TransformGizmo } from '@pixi/3d/extras';
+ * import { Point } from 'pixi.js';
  *
- * const orbit = new OrbitCamera({ view: view3d });
+ * new OrbitCamera({ view: view3d });
  * const gizmo = new TransformGizmo({ view: view3d, target: crate, translationSnap: 0.5 });
+ * const pressedAt = new Point();
  *
- * gizmo.on('start', () => history.push(crate.position.clone()));
- * view3d.on('pointertap', (e) => (gizmo.target = e.target3D));
+ * // An orbit drag also ends in a tap, so select only when the pointer moved less than 6 pixels
+ * view3d.on('pointerdowncapture', (e) => pressedAt.copyFrom(e.global));
+ * view3d.on('pointertap', (e) => {
+ *   if (Math.hypot(e.global.x - pressedAt.x, e.global.y - pressedAt.y) < 6) gizmo.target = e.target3D;
+ * });
  * ```
  * @category extras:gizmo
  * @standard
  */
 export class TransformGizmo extends EventEmitter<{
   /**
-   * A handle was grabbed
+   * A handle was grabbed, before the drag changes the target
    * @example
    * ```ts
-   * gizmo.on('start', () => undoStack.push(gizmo.target!.position.clone()));
+   * gizmo.on('start', () => {
+   *   const node = gizmo.target!;
+   *
+   *   undoStack.push({
+   *     node,
+   *     position: new Vector3().copyFrom(node.position),
+   *     quaternion: new Quaternion().copyFrom(node.quaternion),
+   *     scale: new Vector3().copyFrom(node.scale),
+   *   });
+   * });
    * ```
    */
   start: [];
   /**
-   * A drag changed the target's position, rotation or scale
+   * A drag changed the target's `position`, `quaternion` or `scale`
    * @example
    * ```ts
    * gizmo.on('change', () => inspector.refresh());
@@ -357,14 +378,33 @@ export class TransformGizmo extends EventEmitter<{
   /**
    * The node holding the handle meshes, added to `view.root`
    *
-   * It takes no pointer events and is hidden while there's no target. Clearing `view.root` takes it
-   * with it; add it back to show the gizmo again.
+   * It takes no pointer events and is hidden while there's no target. Its meshes are ordinary scene
+   * nodes that `view3d.root.traverse` reaches, so leave `gizmo.root` out of an outliner or a save.
    * @example
    * ```ts
-   * view3d.root.addChild(gizmo.root);
+   * for (const child of view3d.root.children) {
+   *   if (child !== gizmo.root) child.traverse(addToOutliner);
+   * }
    * ```
    */
   public readonly root: Container3D;
+
+  /**
+   * The node the gizmo sits on and changes, or `null` to hide it
+   *
+   * The handles sit on the point the node turns and scales about, its `position` plus its
+   * {@link Container3D#origin | origin}. Clear it when you remove or destroy the node.
+   * @example
+   * ```ts
+   * deleteButton.on('pointertap', () => {
+   *   const node = gizmo.target;
+   *
+   *   gizmo.target = null;
+   *   node?.destroy();
+   * });
+   * ```
+   */
+  public target: Container3D | null;
 
   /**
    * What the handles change; takes effect from the next update
@@ -395,7 +435,7 @@ export class TransformGizmo extends EventEmitter<{
   public size = 0;
 
   /**
-   * Whether the gizmo keeps one size on screen at any distance; off, `size` is in world units
+   * Whether the gizmo keeps one size on screen at any distance; when it's off, `size` is in world units
    *
    * Turning it off leaves `size` as it is, so set a world length with it.
    * @example
@@ -409,8 +449,8 @@ export class TransformGizmo extends EventEmitter<{
   /**
    * Grid step a move snaps to, in world units, or `null` for none
    *
-   * In `'world'` space the target's world position lands on the grid along each axis it moves on;
-   * in `'local'` space the grid runs along the target's own axes.
+   * In `'world'` space the target's world position, or its origin's when it has one, lands on the
+   * grid along each axis it moves on; in `'local'` space the grid runs along the target's own axes.
    * @example
    * ```ts
    * window.addEventListener('keydown', (e) => e.key === 'Control' && (gizmo.translationSnap = 1));
@@ -420,7 +460,9 @@ export class TransformGizmo extends EventEmitter<{
   public translationSnap: number | null;
 
   /**
-   * Step a turn snaps to, in radians, or `null` for none; counted from the rotation the drag started at
+   * Step a turn snaps to, in radians, or `null` for none
+   *
+   * The steps count from the rotation the drag started at.
    * @example
    * ```ts
    * gizmo.rotationSnap = Math.PI / 12;
@@ -446,7 +488,6 @@ export class TransformGizmo extends EventEmitter<{
    */
   public enabled: boolean;
 
-  private _target: Container3D | null = null;
   private _autoUpdate = false;
   private _axis: TransformGizmoAxis | null = null;
   private _paintedMode: TransformGizmoMode | null = null;
@@ -454,7 +495,7 @@ export class TransformGizmo extends EventEmitter<{
   private readonly _handles: GizmoHandles;
 
   private readonly _center = new Vector3();
-  /** The gizmo's axes in the world: the target's rotation, or none in `'world'` space */
+  /** The gizmo's axes in the world: the target's rotation in `'local'` space or `'scale'` mode, identity otherwise */
   private readonly _rotation = new Quaternion();
   /** World units per unit of the gizmo's own space, where 1 unit is an arrow's length */
   private _scale = 0;
@@ -469,6 +510,7 @@ export class TransformGizmo extends EventEmitter<{
 
   /** `-1` while no handle is held */
   private _dragPointerId = -1;
+  private _dragPointerType = '';
   private _dragHandle: GizmoHandle | null = null;
   private _dragMode: TransformGizmoMode = 'translate';
   /** The native event of the last press or release the gizmo took, whose aliases and tap it stops too */
@@ -481,7 +523,7 @@ export class TransformGizmo extends EventEmitter<{
   private readonly _dragAxes = [new Vector3(), new Vector3(), new Vector3()] as const;
   /** The axis a ring turns about, in the world */
   private readonly _turnAxis = new Vector3();
-  /** The same axis in the target's parent's space, where its quaternion lives */
+  /** The same axis in the target's parent's space, where its quaternion lives; negated when that space is mirrored */
   private readonly _parentTurnAxis = new Vector3();
   private readonly _startPosition = new Vector3();
   private readonly _startQuaternion = new Quaternion();
@@ -505,6 +547,7 @@ export class TransformGizmo extends EventEmitter<{
     const opts = { ...TransformGizmo.defaultOptions, ...definedProps(options) };
 
     this.view = options.view;
+    this.target = opts.target!;
     this.mode = opts.mode!;
     this.space = opts.space!;
     this.size = opts.size!;
@@ -514,10 +557,8 @@ export class TransformGizmo extends EventEmitter<{
     this.scaleSnap = opts.scaleSnap!;
     this.enabled = opts.enabled!;
 
-    this.root = new Container3D({ label: 'TransformGizmo', visible: false, parent: this.view.root });
-    this.root.eventMode = 'none';
+    this.root = new Container3D({ label: 'TransformGizmo', visible: false, eventMode: 'none', parent: this.view.root });
     this._handles = new GizmoHandles(this.root);
-    this._target = opts.target!;
     this.colors = { ...TransformGizmo.defaultOptions.colors, ...options.colors };
 
     const view = this.view;
@@ -526,7 +567,6 @@ export class TransformGizmo extends EventEmitter<{
     view.on('globalpointermove', this._onPointerMove);
     view.on('pointerupcapture', this._onPointerUp);
     view.on('pointerupoutside', this._onPointerUp);
-    view.on('pointercancel', this._onPointerUp);
     for (const type of PRESS_ALIASES) view.on(type, this._onClaimedEvent);
     for (const type of RELEASE_ALIASES) view.on(type, this._onClaimedEvent);
 
@@ -535,30 +575,9 @@ export class TransformGizmo extends EventEmitter<{
   }
 
   /**
-   * The node the gizmo sits on and changes, or `null` to hide it
-   *
-   * Clear it before destroying the node.
-   * @example
-   * ```ts
-   * view3d.on('pointertap', (e) => (gizmo.target = e.target3D));
-   * ```
-   */
-  public get target(): Container3D | null {
-    return this._target;
-  }
-
-  /**
-   * Sets the node the gizmo works on
-   * @param value - The node, or `null` to hide the gizmo
-   */
-  public set target(value: Container3D | null) {
-    this._target = value;
-  }
-
-  /**
    * The handle under the pointer or held, or `null`
    *
-   * A touch has no hover, so on a touch screen it's set only while a handle is held.
+   * A touch has no hover, so on a touch screen it's set only from `start` to `end`.
    * @example
    * ```ts
    * gizmo.view.cursor = gizmo.axis ? 'pointer' : 'default';
@@ -637,7 +656,7 @@ export class TransformGizmo extends EventEmitter<{
   }
 
   /**
-   * Places the handles on the target, sized for the camera, and turns them toward it
+   * Places the handles on the target, and sizes and turns them for the camera
    *
    * Runs every frame while {@link TransformGizmo#autoUpdate | autoUpdate} is on, and before each
    * press and hover, so the handles the pointer picks are where they draw.
@@ -647,7 +666,7 @@ export class TransformGizmo extends EventEmitter<{
    * ```
    */
   public update(): void {
-    const target = this._target;
+    const target = this.target;
 
     this.root.visible = target !== null && this._place(target);
   }
@@ -656,7 +675,7 @@ export class TransformGizmo extends EventEmitter<{
    * Stops listening for the pointer and auto-updating, removes every `start`, `change` and `end`
    * listener, and destroys the handles with their geometries and materials
    *
-   * The target is left as it is.
+   * The target is left as it is. Calling it again does nothing.
    * @example
    * ```ts
    * gizmo.destroy();
@@ -671,14 +690,13 @@ export class TransformGizmo extends EventEmitter<{
     view.off('globalpointermove', this._onPointerMove);
     view.off('pointerupcapture', this._onPointerUp);
     view.off('pointerupoutside', this._onPointerUp);
-    view.off('pointercancel', this._onPointerUp);
     for (const type of PRESS_ALIASES) view.off(type, this._onClaimedEvent);
     for (const type of RELEASE_ALIASES) view.off(type, this._onClaimedEvent);
 
-    this.root.destroy({ children: true, material: true });
-    this._handles.destroy();
+    this.root.destroy({ children: true, geometry: true, material: true });
     (this._handles as GizmoHandles | null) = null;
-    this._target = null;
+    this.target = null;
+    this._axis = null;
     this._dragHandle = null;
     this._claimedEvent = null;
     this._dragPointerId = -1;
@@ -689,7 +707,10 @@ export class TransformGizmo extends EventEmitter<{
   /** @returns `false` when the target's centre is behind the camera or the view has no area */
   private _place(target: Container3D): boolean {
     const view = this.view;
-    const center = target.getGlobalPosition(this._center);
+    const center = this._center.copyFrom(target.position);
+
+    if (target._origin !== null) center.add(target._origin);
+    if (target.parent) target.parent.toGlobal(center, center);
 
     view.camera.getGlobalTransform(_cameraWorld);
 
@@ -715,7 +736,7 @@ export class TransformGizmo extends EventEmitter<{
     }
 
     if (this.space === 'local' || mode === 'scale') {
-      this._rotation.setFromScaledRotationMatrix(target.getGlobalTransform(_matrix));
+      target.getGlobalTransform(_matrix).decompose(_vector, this._rotation, _scaleVector);
     } else {
       this._rotation.identity();
     }
@@ -769,7 +790,6 @@ export class TransformGizmo extends EventEmitter<{
     this._handles.paint(this.mode, this._axis, this._colors);
   }
 
-  /** Stops the event, and remembers its native event so the aliases and the tap pixi makes from it are stopped too */
   private _claim(event: FederatedPointerEvent): void {
     this._claimedEvent = event.nativeEvent;
     event.stopPropagation();
@@ -779,8 +799,13 @@ export class TransformGizmo extends EventEmitter<{
     this.update();
   };
 
+  /** A primary press of the held drag's pointer type means its release never came, since pixi sends no `pointercancel` */
   private readonly _onPointerDown = (event: FederatedPointerEvent): void => {
-    if (!this.enabled || this._dragPointerId !== -1 || event.button !== 0) return;
+    if (this._dragPointerId !== -1) {
+      if (!event.isPrimary || event.pointerType !== this._dragPointerType) return;
+      this._endDrag();
+    }
+    if (!this.enabled || event.button !== 0) return;
 
     const handle = this._pick(event.global);
 
@@ -797,25 +822,30 @@ export class TransformGizmo extends EventEmitter<{
 
       return;
     }
-    if (this._dragPointerId !== -1 || !this.enabled || event.pointerType === 'touch') return;
+    if (this._dragPointerId !== -1 || event.pointerType === 'touch') return;
 
-    this._setAxis(event.buttons === 0 ? (this._pick(event.global)?.axis ?? null) : null);
+    const hovers = this.enabled && event.buttons === 0 && event.target === this.view;
+
+    this._setAxis(hovers ? (this._pick(event.global)?.axis ?? null) : null);
   };
 
   private readonly _onPointerUp = (event: FederatedPointerEvent): void => {
     if (event.pointerId !== this._dragPointerId) return;
 
     this._claim(event);
+    this._endDrag();
+  };
+
+  private _endDrag(): void {
     this._dragPointerId = -1;
     this._dragHandle = null;
-    if (event.pointerType === 'touch') this._axis = null;
-    this._paint();
     this.emit('end');
-  };
+    if (this._dragPointerType === 'touch') this._setAxis(null);
+  }
 
   /** @returns `false` when the press can't start a drag, such as on a drag plane seen edge on */
   private _startDrag(handle: GizmoHandle, event: FederatedPointerEvent): boolean {
-    const target = this._target!;
+    const target = this.target!;
     const center = this._center;
     const toCamera = this._toCamera;
     const axes = this._dragAxes;
@@ -853,29 +883,30 @@ export class TransformGizmo extends EventEmitter<{
       if (!this._measureTangent()) return false;
     } else {
       this._dragPlane.setFromNormalAndCoplanarPoint(_vector, center);
-      if (!this.view.screenToRay(event.global, _ray).intersectPlane(this._dragPlane, this._dragStart)) return false;
+      if (!this.view.screenToWorld(event.global, this._dragPlane, this._dragStart)) return false;
       this._lastArm.copyFrom(this._dragStart).subtract(center);
     }
 
-    target.getGlobalTransform(_matrix);
+    target.updateLocalTransform();
     this._startPosition.copyFrom(center);
     this._startQuaternion.copyFrom(target.quaternion);
     this._startScale.copyFrom(target.scale);
 
+    this._parentTurnAxis.copyFrom(this._turnAxis);
     if (target.parent) {
-      _turn.setFromScaledRotationMatrix(target.parent.getGlobalTransform(_matrix)).inverse();
-    } else {
-      _turn.identity();
+      const parentWorld = target.parent.getGlobalTransform(_matrix);
+
+      if (parentWorld.determinant() < 0) this._parentTurnAxis.negate();
+      this._parentTurnAxis.transformDirection(parentWorld.getInverse(parentWorld));
     }
-    this._parentTurnAxis.copyFrom(this._turnAxis).applyQuaternion(_turn).normalize();
 
     this._pressGlobal.copyFrom(event.global);
     this._angle = 0;
     this._dragPointerId = event.pointerId;
+    this._dragPointerType = event.pointerType;
     this._dragHandle = handle;
     this._dragMode = this.mode;
-    this._axis = handle.axis;
-    this._paint();
+    this._setAxis(handle.axis);
     this.emit('start');
 
     return true;
@@ -903,7 +934,7 @@ export class TransformGizmo extends EventEmitter<{
   }
 
   private _drag(global: PointData): void {
-    const target = this._target;
+    const target = this.target;
     if (!target) return;
 
     switch (this._dragMode) {
@@ -920,7 +951,7 @@ export class TransformGizmo extends EventEmitter<{
   }
 
   private _translate(target: Container3D, global: PointData): void {
-    if (!this.view.screenToRay(global, _ray).intersectPlane(this._dragPlane, _point)) return;
+    if (!this.view.screenToWorld(global, this._dragPlane, _point)) return;
 
     const handle = this._dragHandle!;
     const offset = _point.subtract(this._dragStart);
@@ -945,6 +976,7 @@ export class TransformGizmo extends EventEmitter<{
     }
 
     if (target.parent) target.parent.toLocal(next, undefined, next);
+    if (target._origin !== null) next.subtract(target._origin);
     if (target.position.equals(next)) return;
 
     target.position.copyFrom(next);
@@ -960,7 +992,7 @@ export class TransformGizmo extends EventEmitter<{
 
       angle = (dx * this._tangent.x + dy * this._tangent.y) / this._tangentRadius;
     } else {
-      if (!this.view.screenToRay(global, _ray).intersectPlane(this._dragPlane, _point)) return;
+      if (!this.view.screenToWorld(global, this._dragPlane, _point)) return;
 
       const arm = _point.subtract(this._startPosition);
       const last = this._lastArm;
@@ -989,7 +1021,7 @@ export class TransformGizmo extends EventEmitter<{
 
       ratio = UNIFORM_SCALE_BASE ** (rise / this._unitPixels);
     } else {
-      if (!this.view.screenToRay(global, _ray).intersectPlane(this._dragPlane, _point)) return;
+      if (!this.view.screenToWorld(global, this._dragPlane, _point)) return;
 
       const arm = _point.subtract(this._startPosition);
       const startArm = _arm.copyFrom(this._dragStart).subtract(this._startPosition);

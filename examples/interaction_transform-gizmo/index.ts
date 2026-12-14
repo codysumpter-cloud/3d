@@ -1,17 +1,11 @@
 /**
  * Move, rotate and scale a shape with the handles of a `TransformGizmo`, as in an editor
  *
- * A `TransformGizmo` from `@pixi/3d/extras` sits on its `target` and draws its handles over the whole scene, the same
- * size on screen however far off the camera is. In `'translate'` mode an arrow moves the shape along one axis, a
- * square across two and the centre across the screen; in `'rotate'` a ring turns it about one axis and the outer ring
- * about the line of sight; in `'scale'` a handle stretches it along its axes and the centre grows it evenly. `space`
- * picks whether the handles follow the world's axes or the shape's own, which part here because the cube is turned.
- * A press on a handle belongs to the gizmo, so the `OrbitCamera` and the view's tap listener never hear it; a tap
- * anywhere else picks the shape under it, and a drag still orbits. While a handle is held, a ghost holds the pose
- * the drag started from.
- *
- * The gizmo keeps one size on screen however far the camera is; with `fixedSize` off, `size` is a length in the
- * world instead, and the gizmo grows and shrinks with the shapes as the camera zooms.
+ * A `TransformGizmo` from `@pixi/3d/extras` sits on its `target` and draws its handles over the scene, the same size
+ * on screen at any distance unless `fixedSize` is off. `mode` picks whether the handles move, turn or stretch the
+ * shape, and `space` whether they follow the world's axes or the shape's own, which differ here because the cube is
+ * turned. A press on a handle belongs to the gizmo, so the `OrbitCamera` and the view's tap listener never hear it; a
+ * tap anywhere else picks the shape under it, and a drag still orbits.
  *
  * Controls: drag a handle to move, turn or stretch the selected shape; tap a shape to select it and the floor to
  * clear; drag anywhere else to orbit. W, E and R pick the mode. The pane sets `mode`, `space`, snapping, `fixedSize`
@@ -66,20 +60,19 @@ const stage = new ThemeStage(view3d, { theme });
 app.stage.addChild(view3d);
 
 const shapes = createShapes(view3d.root);
-const cube = shapes[1];
 
 // The gizmo listens on the view and adds its handles to `view3d.root`. It opens on the cube, in the default
 // 'translate' mode and 'world' space, 100 px from the centre to an arrow's tip.
-const gizmo = new TransformGizmo({ view: view3d, target: cube });
+const gizmo = new TransformGizmo({ view: view3d, target: shapes.cube });
 
-const visuals = createVisuals({ shapes, parent: view3d.root });
+const visuals = createVisuals({ shapes: shapes.all, parent: view3d.root });
 
 // 'start' comes as a handle is grabbed, before the shape moves, so it's where an editor would note the pose for undo.
 gizmo.on('start', () => visuals.showStart(gizmo.target));
 gizmo.on('end', () => visuals.hideStart());
 
 // A tap selects the shape under the pointer, or clears the selection on the floor. The gizmo claims a press on its
-// handles, so a tap there never gets here; nor does the end of a drag, which moves past the slop.
+// handles, so a tap there never gets here. An orbit drag still ends in a tap, which the `TAP_SLOP` check skips.
 const pressedAt = { x: 0, y: 0 };
 
 view3d.on('pointerdown', (e) => {
@@ -88,10 +81,10 @@ view3d.on('pointerdown', (e) => {
 });
 view3d.on('pointertap', (e) => {
   if (Math.hypot(e.global.x - pressedAt.x, e.global.y - pressedAt.y) >= TAP_SLOP) return;
-  gizmo.target = shapes.find((shape) => shape === e.target3D) ?? null;
+  gizmo.target = shapes.all.find((shape) => shape === e.target3D) ?? null;
 });
 
-// Raised and off to the right, so all three axes of the gizmo part on screen and no plane square is seen edge on.
+// Raised and off to the right, so the gizmo's arrows spread apart on screen and no plane square is seen edge on.
 view3d.camera.fov = 40;
 view3d.camera.position.set(2.6, 3.6, 6.6);
 

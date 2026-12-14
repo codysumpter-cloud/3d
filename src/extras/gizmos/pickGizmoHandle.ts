@@ -1,27 +1,19 @@
 import type { Ray } from '../../math/shapes/Ray';
 import { Vector3 } from '../../math/vector/Vector3';
+import type { GizmoHandle } from './GizmoHandles';
 
 /**
- * Where a gizmo handle can be grabbed, in the gizmo's own space, where 1 unit is the gizmo's `size`
- * on screen
+ * Where a gizmo handle can be grabbed, in the gizmo's own space, where 1 unit is an arrow's length, `size`
  * @internal
  */
 export type GizmoHandleShape =
   | GizmoArcShape
   | {
-      /** A line, as an arrow or a scale handle's stick */
       readonly kind: 'segment';
       readonly start: Vector3;
       readonly end: Vector3;
     }
-  | {
-      /** A square around `center` reaching `halfSize` along the unit vectors `u` and `v` */
-      readonly kind: 'square';
-      readonly center: Vector3;
-      readonly u: Vector3;
-      readonly v: Vector3;
-      readonly halfSize: number;
-    }
+  | GizmoSquareShape
   | {
       readonly kind: 'sphere';
       readonly center: Vector3;
@@ -40,11 +32,16 @@ export interface GizmoArcShape {
   readonly arc: number;
 }
 
-/** @internal */
-interface PickableGizmoHandle {
-  readonly shape: GizmoHandleShape;
-  readonly back: { readonly shape: GizmoHandleShape } | null;
-  readonly node: { readonly visible: boolean };
+/**
+ * A square around `center` reaching `halfSize` along the unit vectors `u` and `v`
+ * @internal
+ */
+export interface GizmoSquareShape {
+  readonly kind: 'square';
+  readonly center: Vector3;
+  readonly u: Vector3;
+  readonly v: Vector3;
+  readonly halfSize: number;
 }
 
 /** Segments a whole circle is tested as; a picked point lies within 0.2% of the radius of the true circle */
@@ -63,36 +60,27 @@ const _offset = new Vector3();
 let _rayT = 0;
 
 /**
- * Picks the handle nearest the ray within `tolerance`, the way the gizmo draws them: on top of
- * everything, so a handle behind another still counts and the nearest along the ray wins a tie
- *
- * A handle's `back` shape, a ring's dimmed far half, counts only when no handle's own shape is in
- * reach, so where a near half crosses a far one on screen, the near one wins. The ray and
- * `tolerance` are in the gizmo's space, as the shapes are.
- * @param ray - Ray in the gizmo's space, with a unit direction.
- * @param handles - Handles to test; hidden ones are skipped.
- * @param tolerance - How far from a shape the ray can pass and still pick it.
- * @param outPoint - Written with the point on the picked shape nearest the ray.
- * @returns The picked handle, or `null` when the ray passes none within `tolerance`.
+ * The ray, with a unit direction, and `tolerance` are in the gizmo's space. The handles draw with no depth test, so
+ * the one nearest the ray wins; the first along it only breaks a tie
  * @internal
  */
-export function pickGizmoHandle<T extends PickableGizmoHandle>(
+export function pickGizmoHandle(
   ray: Ray,
-  handles: readonly T[],
+  handles: readonly GizmoHandle[],
   tolerance: number,
   outPoint: Vector3,
-): T | null {
+): GizmoHandle | null {
   return pickNearest(ray, handles, tolerance, outPoint, false) ?? pickNearest(ray, handles, tolerance, outPoint, true);
 }
 
-function pickNearest<T extends PickableGizmoHandle>(
+function pickNearest(
   ray: Ray,
-  handles: readonly T[],
+  handles: readonly GizmoHandle[],
   tolerance: number,
   outPoint: Vector3,
   backs: boolean,
-): T | null {
-  let picked: T | null = null;
+): GizmoHandle | null {
+  let picked: GizmoHandle | null = null;
   let pickedDistance = tolerance;
   let pickedT = Infinity;
 

@@ -612,8 +612,8 @@ export class EventBoundary3D {
    * `mouseupoutside`, `rightupoutside` and `touchendoutside` do nothing here: `_emitUpOutsideWalk`
    * already sent them, node by node
    *
-   * A stop from the View's capture listeners keeps the event from the 3D scene and the View's plain
-   * listeners, even when this is the View's only listener, which pixi would still run.
+   * pixi still calls the View's plain listeners after its `on*` handler or a capture listener calls
+   * `stopPropagation()`, and a lone one even after `stopImmediatePropagation()`, so this checks both flags.
    * @param type - Emitter key, which for an alias differs from `event.type`.
    * @param event - The event.
    */

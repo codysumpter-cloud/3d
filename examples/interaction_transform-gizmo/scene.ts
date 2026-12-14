@@ -21,34 +21,40 @@ interface Prop {
   readonly turn: number;
 }
 
-/**
- * The cube is turned 30°, so its own axes part from the world's and the space row shows the difference. It's orange,
- * where the gizmo's red, green and blue all show.
- */
-const PROPS: readonly Prop[] = [
-  { shape: 'pyramid', color: 'sky', x: -2.3, z: 0.3, turn: 0 },
-  { shape: 'cube', color: 'orange', x: 0, z: 0, turn: 30 },
-  { shape: 'torus', color: 'lilac', x: 2.3, z: 0.3, turn: 0 },
-];
+export interface Shapes {
+  cube: Mesh3D;
+  /** All three, left to right */
+  all: readonly Mesh3D[];
+}
 
 /**
- * The shapes, each standing on the floor and taking pointer events so a tap can pick it; the cube is `shapes[1]`
+ * A shape standing on the floor and taking pointer events so a tap can pick it
  *
- * Picked by their triangles, so a tap through the torus's hole reaches the floor.
+ * Picked by its triangles, so a tap through the torus's hole reaches the floor.
  */
-export function createShapes(parent: Container3D): Mesh3D[] {
-  return PROPS.map(({ shape, color, x, z, turn }) => {
-    const geometry = clayGeometry(shape);
+function createShape({ shape, color, x, z, turn }: Prop, parent: Container3D): Mesh3D {
+  const geometry = clayGeometry(shape);
 
-    return new Mesh3D({
-      geometry,
-      material: clayMaterial(color),
-      position: { x, y: -geometry.bounds3D.min.y, z },
-      angle: { x: 0, y: turn, z: 0 },
-      eventMode: 'static',
-      cursor: 'pointer',
-      hitVolume: 'geometry',
-      parent,
-    });
+  return new Mesh3D({
+    geometry,
+    material: clayMaterial(color),
+    position: { x, y: -geometry.bounds3D.min.y, z },
+    angle: { x: 0, y: turn, z: 0 },
+    eventMode: 'static',
+    cursor: 'pointer',
+    hitVolume: 'geometry',
+    parent,
   });
+}
+
+/**
+ * The cube is turned 30°, so its own axes differ from the world's, and the `space` row shows the difference. It's
+ * orange, so the gizmo's red, green and blue all stand out on it.
+ */
+export function createShapes(parent: Container3D): Shapes {
+  const pyramid = createShape({ shape: 'pyramid', color: 'sky', x: -2.3, z: 0.3, turn: 0 }, parent);
+  const cube = createShape({ shape: 'cube', color: 'orange', x: 0, z: 0, turn: 30 }, parent);
+  const torus = createShape({ shape: 'torus', color: 'lilac', x: 2.3, z: 0.3, turn: 0 }, parent);
+
+  return { cube, all: [pyramid, cube, torus] };
 }

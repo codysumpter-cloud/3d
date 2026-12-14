@@ -1,6 +1,6 @@
 # Picking and Input
 
-Click, hover and drag 3D meshes with pixi's federated events, cast rays yourself, convert between screen and world, and read the keyboard.
+Click, hover and drag 3D meshes with pixi's federated events, cast rays yourself, convert between screen and world, read the keyboard, and edit nodes with `TransformGizmo` handles (last section).
 
 ## Quick Start
 
@@ -254,20 +254,38 @@ Without a drag handler, an orbit drag that starts and ends on one mesh still fir
 
 ### Move, rotate and scale handles
 
-For editor handles, `TransformGizmo` from `@pixi/3d/extras` does the drag for you. It draws arrows, squares and rings over the whole scene at a constant size on screen, and claims a press on a handle, so the `OrbitCamera` and the scene never see it:
+For editor handles, `TransformGizmo` from `@pixi/3d/extras` does the drag for you. It draws arrows, squares and rings over the scene, the same size on screen unless `fixedSize` is off. It claims a press on a handle, so the `OrbitCamera` and the scene never see it:
 
 ```ts
+import { Quaternion, Vector3 } from '@pixi/3d';
 import { TransformGizmo } from '@pixi/3d/extras';
+import { Point } from 'pixi.js';
 
 const gizmo = new TransformGizmo({ view: view3d, target: crate, translationSnap: 0.5 });
 
 gizmo.mode = 'rotate'; // 'translate' | 'rotate' | 'scale'
 gizmo.space = 'local'; // handles follow the target's own axes
-gizmo.colors = { active: 0xffffff }; // three.js's setColors: x, y, z and active, drawn unlit and untouched by tone mapping
+gizmo.colors = { active: 0xffffff }; // three.js's setColors: x, y, z and active, drawn unlit
 gizmo.fixedSize = false; // `size` in world units, so it grows and shrinks with the scene (Babylon's updateScale off)
 gizmo.size = 1.5;
-gizmo.on('start', () => undo.push(crate.position.clone()));
-view3d.on('pointertap', (e) => (gizmo.target = e.target3D)); // apply the 6 px tap check above
+
+// Save the whole pose: a turn writes `quaternion`, not `rotation`
+gizmo.on('start', () => {
+  const node = gizmo.target!;
+  undo.push({
+    node,
+    position: new Vector3().copyFrom(node.position),
+    quaternion: new Quaternion().copyFrom(node.quaternion),
+    scale: new Vector3().copyFrom(node.scale),
+  });
+});
+
+// pixi taps the view at the end of an orbit drag too, so select only when the pointer barely moved
+const pressedAt = new Point();
+view3d.on('pointerdowncapture', (e) => pressedAt.copyFrom(e.global));
+view3d.on('pointertap', (e) => {
+  if (Math.hypot(e.global.x - pressedAt.x, e.global.y - pressedAt.y) < 6) gizmo.target = e.target3D;
+});
 ```
 
-A turn writes the target's `quaternion`; its `rotation` and `angle` keep their old values.
+A turn writes the target's `quaternion`; its `rotation` and `angle` keep their old values. The handles skip the view's lights, exposure and tone curve, but while a `'beforeToneMapping'` effect such as bloom is on, the tone curve runs over them too.
