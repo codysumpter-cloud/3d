@@ -3,7 +3,6 @@ import type { VertexFormat } from 'pixi.js';
 
 import { Buffer3D } from '../core/buffers/Buffer3D';
 import type { Geometry3D } from './Geometry3D';
-import type { GeometryAtlasPool } from './GeometryAtlasPool';
 import { alignTo4Bytes } from './utils/Geometry3DUtils';
 
 /** @internal */
@@ -64,9 +63,6 @@ export class GeometryAtlas {
 
   /** Whether `add` bakes `baseVertex` into the index values, for WebGL 2, which has no `baseVertex` draw parameter */
   public readonly rebaseIndices: boolean;
-
-  /** The pool holding this atlas; cleared on `destroy`, so stale allocations pack into a live one */
-  public _pool: GeometryAtlasPool | null = null;
 
   constructor(options: GeometryAtlasOptions) {
     const {
@@ -392,7 +388,6 @@ export class GeometryAtlas {
    */
   public destroy(): void {
     if (this._vertexBuffer === null) return;
-    this._pool = null;
 
     if (this.geometry) this.geometry.indexBuffer = null!;
     this.geometry?.destroy(false);

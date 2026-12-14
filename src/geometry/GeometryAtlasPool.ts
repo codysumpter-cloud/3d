@@ -52,15 +52,14 @@ export class GeometryAtlasPool {
    * pool's atlas is copied in afresh
    */
   public allocate(geometry: Geometry3D): GeometryAllocation {
-    const existing = geometry._geometryAtlasAllocation;
-    if (existing && existing.atlas._pool === this) return existing;
-
     const key = geometry.attributeKey;
     let atlas = this._atlases[key];
 
+    const existing = geometry._geometryAtlasAllocation;
+    if (existing && existing.atlas === atlas) return existing;
+
     if (!atlas) {
       atlas = new GeometryAtlas({ referenceGeometry: geometry, rebaseIndices: this._rebaseIndices });
-      atlas._pool = this;
       this._atlases[key] = atlas;
     }
 
