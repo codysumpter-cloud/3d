@@ -344,11 +344,15 @@ export type ShaderBit<
   /**
    * The textures this bit samples, as camelCase names such as `'transmission'`
    *
-   * Each name gets a slot, which {@link BaseMaterial3DOptions#textures} fills, and three generated
+   * Each name gets a slot, which {@link BaseMaterial3DOptions#textures} fills, and four generated
    * names in both languages, here for `'transmission'`:
    * - `sampleTransmission(uv)`: a sample whose mip level comes from the fragment's derivatives, so
    *   fragment stage only
    * - `sampleTransmissionDirect(uv)`: a sample of mip 0, in either stage
+   * - `sampleTransmissionGrad(uv, ddx, ddy)`: a sample whose mip level comes from the UV
+   *   derivatives you pass, in either stage. Inside an `if` that differs from pixel to pixel,
+   *   `sampleTransmission` can pick the wrong mip; take `dpdx(uv)` and `dpdy(uv)` (`dFdx` and
+   *   `dFdy` in GLSL) before the `if` and sample with this inside it
    * - `transmissionUV`: in the fragment stage, the mesh UV to sample the texture at, from the set it's
    *   paired with (see {@link TextureWithUvSet})
    *

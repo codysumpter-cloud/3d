@@ -5,7 +5,14 @@ import { capitalize } from '../../shader/codegen/parseBindingType';
 import type { ShaderCompilerPlugin } from '../../shader/ShaderCompilerPlugin';
 
 function textureGetters(funcName: string, index: number, isFragment: boolean): string[] {
-  const lines = [`vec4 ${funcName}Direct(vec2 uv) {`, `  return textureLod(uMaterialTexture${index}, uv, 0.0);`, `}`];
+  const lines = [
+    `vec4 ${funcName}Direct(vec2 uv) {`,
+    `  return textureLod(uMaterialTexture${index}, uv, 0.0);`,
+    `}`,
+    `vec4 ${funcName}Grad(vec2 uv, vec2 ddx, vec2 ddy) {`,
+    `  return textureGrad(uMaterialTexture${index}, uv, ddx, ddy);`,
+    `}`,
+  ];
   if (isFragment) lines.push(`vec4 ${funcName}(vec2 uv) {`, `  return texture(uMaterialTexture${index}, uv);`, `}`);
 
   return lines;
