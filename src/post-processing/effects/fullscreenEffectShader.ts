@@ -2,6 +2,7 @@ import type { ShaderBit } from '../../core/shader/ShaderBit';
 import type { ShaderBitTemplate } from '../../core/shader/ShaderBitTemplate';
 
 /**
+ * The `fxh` fields and their order must match the uniform group `FullscreenPass` builds;
  * `fxInputUv` needs each clamp rect inset half a texel, as `RenderGraph._inputClamp` writes it; `linearDepth`
  * needs depth stored as `(ndc + 1) / 2`, which the depth remap in `CameraData.ts` gives WebGPU too
  * @internal
@@ -17,6 +18,7 @@ export const fxhBit: ShaderBit = {
   bindings: {
     fxh: {
       uFxClip: 'vec4<f32>',
+      uFxShift: 'vec2<f32>',
       uFxTexel: 'vec4<f32>',
       uFxInputClamp: 'vec4<f32>',
       uFxInput2Clamp: 'vec4<f32>',
@@ -158,8 +160,8 @@ fn sampleDepth(uv: vec2<f32>) -> f32 {
 }
 fn viewPos(uv: vec2<f32>) -> vec3<f32> {
   let lz = linearDepth(sampleDepth(uv));
-  let ndc = uv * 2.0 - 1.0;
-  return vec3<f32>(ndc.x * lz / fxh.uFxClip.z, ndc.y * lz / fxh.uFxClip.w, -lz);
+  let shifted = uv * 2.0 - 1.0 + fxh.uFxShift;
+  return vec3<f32>(shifted.x * lz / fxh.uFxClip.z, shifted.y * lz / fxh.uFxClip.w, -lz);
 }
 `,
   },
@@ -191,8 +193,8 @@ float sampleDepth(vec2 uv) {
 }
 vec3 viewPos(vec2 uv) {
   float lz = linearDepth(sampleDepth(uv));
-  vec2 ndc = uv * 2.0 - 1.0;
-  return vec3(ndc.x * lz / uFxClip.z, ndc.y * lz / uFxClip.w, -lz);
+  vec2 shifted = uv * 2.0 - 1.0 + uFxShift;
+  return vec3(shifted.x * lz / uFxClip.z, shifted.y * lz / uFxClip.w, -lz);
 }
 `,
   },

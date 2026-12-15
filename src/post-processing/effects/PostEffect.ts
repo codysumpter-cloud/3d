@@ -27,14 +27,19 @@ const DEPTH_HELPER_CALL = /\b(?:sampleDepth|viewPos|depthTexel)\s*\(/;
  *    `depthTexel()`: one depth texel as a UV step, coarser than `texel()` when the effect runs at a
  *    finer resolution than the scene
  *  - `linearDepth(d)`: linear depth from a raw depth value. It and `viewPos` assume a perspective
- *    camera, and give wrong values under an orthographic one.
+ *    camera, and give wrong values under an orthographic one. The `x` and `y` of `viewPos` also
+ *    assume that the view isn't rotated on screen.
  *  - `texel()`: one pixel of the pass's target as a UV step
  *  - `viewTexel()`: one physical pixel of the view on screen as a UV step, for a size that has to
  *    look the same at any `View3D.resolution` and in any pass of the effect
  *
  * Declared uniforms are `fx.<name>` in WGSL and plain `<name>` in GLSL. To project samples of your
- * own, `fxh.uFxClip` in WGSL and `uFxClip` in GLSL hold (near, far, projection[0], projection[5]),
- * set so that `viewPos` and points projected with them are in view space, Y up, on both backends.
+ * own, use two more uniforms, `fxh.<name>` in WGSL and plain `<name>` in GLSL. `uFxClip` holds
+ * (near, far, projection[0], projection[5]). `uFxShift` holds (projection[8], projection[9]), which
+ * are nonzero when the camera has a {@link Camera3D#viewOffset | viewOffset} or a jitter, or its
+ * image is partly off-screen. `uFxClip.w` can be negative: its sign and that of `uFxShift.y` keep
+ * view space Y up on both backends. On the same assumptions as `viewPos`, a view-space point `p`
+ * is at the UV `(p.xy * uFxClip.zw / -p.z - uFxShift) * 0.5 + 0.5`.
  * @category filters
  * @advanced
  */

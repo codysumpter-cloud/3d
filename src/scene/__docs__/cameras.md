@@ -1,6 +1,6 @@
 ---
 title: Cameras
-description: How to place and aim the view's camera, set its field of view and near and far distances, use an orthographic camera, switch cameras and frame a model.
+description: How to place and aim the view's camera, set its field of view and near and far distances, use an orthographic camera, make room for a panel, switch cameras and frame a model.
 category: scene
 children:
   - ../../extras/__docs__/camera-controls.md
@@ -58,6 +58,18 @@ camera.lookAt({ x: 0, y: 0, z: 0 }); // looks down the diagonal for an isometric
 
 Moving an orthographic camera closer doesn't make anything bigger. Shrink `orthographicSize` instead, or raise `zoom`, which magnifies here too. The camera still draws only between `near` and `far`, so keep the whole scene in front of it. With an orthographic camera, leave the view's [background](./environment.md#the-background) `null` and give the app a background colour instead.
 
+## Making room for a panel
+
+When a panel covers part of the view, set {@link Camera3D#viewOffset | viewOffset} to centre what the camera looks at in the space that's left. It slides the picture across the view. If you moved or turned the camera instead, the perspective would change. The offset is a fraction of the picture's width and height, so it doesn't depend on the resolution. Positive `x` slides the picture right and positive `y` slides it down:
+
+```ts
+const panelWidth = 300; // a panel down the left side
+
+view3d.camera.viewOffset.x = panelWidth / 2 / app.screen.width; // negative for a panel on the right
+```
+
+This works for a view that fills the screen. For a view of a set size, divide by the view's `width`. Set the offset again when the panel or the view changes size. Pointer events, {@link View3D#raycast | raycast} and conversions such as {@link View3D#worldToScreen | worldToScreen} and {@link View3D#screenToRay | screenToRay} follow the offset, so they need no changes.
+
 ## Switching cameras
 
 Assign another camera to {@link View3D#camera | view3d.camera} to draw from it. If that camera has no parent, the view adds it under `view3d.root`. If it already has a parent, it must be in this view's scene when you assign it, or the assignment throws an error.
@@ -105,7 +117,7 @@ camera.near = distance / 100;
 camera.far = distance * 100;
 ```
 
-`app.screen` matches the view's shape when the view fills the screen. For a view of a set size, use the view's `width` and `height`. With an `OrbitCamera`, copy `center` into its {@link OrbitCamera#target | target} instead of calling `lookAt`. Set its {@link OrbitCamera#minDistance | minDistance} and {@link OrbitCamera#maxDistance | maxDistance} from the model too, such as `radius` and `distance * 5`. The controller keeps the camera between those two distances, so limits sized for another scene pull it in or push it out.
+`app.screen` matches the view's shape when the view fills the screen. For a view of a set size, use the view's `width` and `height`. The distance fits the model to the whole view. To fit it beside [a side panel](#making-room-for-a-panel), subtract the panel's width from the width in `aspect`. With an `OrbitCamera`, copy `center` into its {@link OrbitCamera#target | target} instead of calling `lookAt`. Set its {@link OrbitCamera#minDistance | minDistance} and {@link OrbitCamera#maxDistance | maxDistance} from the model too, such as `radius` and `distance * 5`. The controller keeps the camera between those two distances, so limits sized for another scene pull it in or push it out.
 
 ## Next steps
 

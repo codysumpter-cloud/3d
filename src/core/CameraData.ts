@@ -3,6 +3,7 @@ import type { PointData } from 'pixi.js';
 
 import { Matrix4 } from '../math/matrix/Matrix4';
 import { Frustum } from '../math/misc/Frustum';
+import { shiftProjection } from '../math/utils/shiftProjection';
 import { Vector3 } from '../math/vector/Vector3';
 import type { Camera3D } from '../scene/cameras/Camera3D';
 import { LIGHT_DEPTH_LANES, LIGHT_TILE_LANES, LightTiles } from './LightTiles';
@@ -19,18 +20,6 @@ function flipProjectionY(projection: Matrix4): void {
   e[5] = -e[5];
   e[9] = -e[9];
   e[13] = -e[13];
-}
-
-function jitterProjection(projection: Matrix4, x: number, y: number): void {
-  const e = projection.elements;
-  e[0] += x * e[3];
-  e[4] += x * e[7];
-  e[8] += x * e[11];
-  e[12] += x * e[15];
-  e[1] += y * e[3];
-  e[5] += y * e[7];
-  e[9] += y * e[11];
-  e[13] += y * e[15];
 }
 
 /** `linearDepth` in `fxhBit` relies on this storing depth as `(ndc + 1) / 2`, as WebGL does */
@@ -51,7 +40,7 @@ function remapProjectionZeroToOne(projection: Matrix4): void {
  * @param zeroToOneDepth - Whether to remap clip z to `[0, w]`, for WebGPU.
  */
 function toGpuMatrix(matrix: Matrix4, jitter: PointData, flipY: boolean, zeroToOneDepth: boolean): void {
-  jitterProjection(matrix, jitter.x, jitter.y);
+  shiftProjection(matrix, jitter, 1, 1);
   if (flipY) flipProjectionY(matrix);
   if (zeroToOneDepth) remapProjectionZeroToOne(matrix);
 }
