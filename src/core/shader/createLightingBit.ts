@@ -2,7 +2,7 @@ import { MAX_LIGHTS } from '../lightLimits';
 import { LIGHT_DEPTH_BINS, LIGHT_TILES_X, LIGHT_TILES_Y } from '../LightTiles';
 import type { ShaderBit } from './ShaderBit';
 
-/** Half the tile grid, which takes a light's NDC, -1 to 1, onto its tile, 0 to the grid size */
+/** Scale and offset that take a fragment's NDC, -1 to 1, onto the tile grid `binLightTiles` bins lights into */
 const TILE_HALF = `${LIGHT_TILES_X / 2}, ${LIGHT_TILES_Y / 2}`;
 
 /** Unpacks a light in `LightDataList`'s layout; the include guard lets two lighting bits share a shader */

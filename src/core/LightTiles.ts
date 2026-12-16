@@ -43,7 +43,8 @@ function writeGridPlanes(e: TypedFixedArray<16>, axis: number, lines: number, of
  * Bins lights into screen tiles and depth intervals; light `i` is bit `i`, so `MAX_LIGHTS` in `lightLimits.ts` stops at 32
  *
  * Tests every grid line, as a sphere crossing the camera plane breaks their order, and pads bins for float32 rounding.
- * @param out - Receives the tile masks, tile `(x, y)` at `y * LIGHT_TILES_X + x`.
+ * @param out - Receives the tile masks, tile `(x, y)` at `y * LIGHT_TILES_X + x`; `createLightingBit` finds a
+ *   fragment's tile on the same grid.
  * @param lightData - The packed lights.
  * @param lightCount - How many lights are packed.
  * @param viewProjection - The view-projection the draws use, with the target's Y flip.
