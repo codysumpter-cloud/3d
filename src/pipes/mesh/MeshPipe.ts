@@ -40,7 +40,8 @@ const scratchInputs: MaterialShaderInputs = {
 
 /**
  * What a mesh gives its material's shader: the attributes its geometry has, and how it draws, with the billboard bit
- * for its mode and its material's `lit`
+ * for its mode and its material's `lit`. A mesh or geometry field read here joins `MeshPipe._computeShaderKey`, since
+ * meshes with the same key take the shader their material kept
  * @returns A scratch object, which the next call overwrites
  * @internal
  */
@@ -74,7 +75,8 @@ export interface MeshAdaptor {
 
   /**
    * Compiles the mesh's shader for a pass through `renderer.material3d.compilePassShader`, with this adaptor's mesh
-   * bits. `MeshPipe` decides when, and writes the result into the mesh's entry for the pass
+   * bits. `MeshPipe` decides when, writes the result into the mesh's entry for the pass and keeps it on the material
+   * for other meshes. So this reads nothing from the mesh or its batch that `MeshPipe._computeShaderKey` leaves out
    */
   compilePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass): { shader: Shader; bindsMaterial: boolean };
 
@@ -94,14 +96,14 @@ export interface MeshAdaptor {
 }
 
 /**
- * One shader `MeshPipe` kept on a material, with the unnotified fields `MeshPipe._ensurePassShader` compares;
- * `BaseMaterial3D._markDescriptorDirty` clears the map on every other material change
+ * A shader the mesh pipe keeps in `BaseMaterial3D._meshShaders`, which `_markDescriptorDirty` clears. Setting `lit`,
+ * `vertexColors` or `colorSpace` bumps no dirty id, so the entry records them and `_ensurePassShader` compares them
  * @internal
  */
 export interface KeptMeshShader {
   shader: Shader;
   bindsMaterial: boolean;
-  version: number;
+  lastViewShaderVersion: number;
   lit: boolean;
   vertexColors: boolean;
   colorSpace: ColorSpace;
@@ -578,7 +580,8 @@ export class MeshPipe implements DrawPipe {
   /**
    * Writes the mesh's shader, state and topology for `pass` into its pass entry, in place, since other code holds the
    * entry. A fresh entry only takes the state and topology. A stale or missing one takes the shader its material kept
-   * for the mesh's key, or has the mesh adaptor compile it (always, after `markStale`), and drops the merged shader
+   * for the mesh's key, or has the mesh adaptor compile one, and drops the merged shader. After `markStale` it always
+   * compiles
    */
   private _ensurePassShader(mesh: Mesh3DData, batch: Mesh3DBatch, pass: RenderPass, adaptor: MeshAdaptor): void {
     const bit = pass.bit;
@@ -615,7 +618,7 @@ export class MeshPipe implements DrawPipe {
 
     if (
       kept &&
-      kept.version === viewShaderVersion &&
+      kept.lastViewShaderVersion === viewShaderVersion &&
       kept.lit === material.lit &&
       kept.vertexColors === material.vertexColors &&
       kept.colorSpace === material.colorSpace &&
@@ -628,7 +631,7 @@ export class MeshPipe implements DrawPipe {
       material._meshShaders.set(shaderKey, {
         shader,
         bindsMaterial,
-        version: viewShaderVersion,
+        lastViewShaderVersion: viewShaderVersion,
         lit: material.lit,
         vertexColors: material.vertexColors,
         colorSpace: material.colorSpace,
@@ -652,8 +655,9 @@ export class MeshPipe implements DrawPipe {
   }
 
   /**
-   * The mesh's key for the pass, from every input but the material and the view that picks its bits, as
-   * `meshShaderInputs` and `meshShaderBitsGpu` read them; a new input joins it and `MeshPassCache.keepsShaderKeyFor`
+   * The mesh's key for the pass, from every input that picks a bit except the material and the view, as
+   * `meshShaderInputs`, `meshShaderBitsGpu` and `meshShaderBitsGl` read them. A new input joins this key and
+   * `MeshPassCache.keepsShaderKeyFor`
    */
   private _computeShaderKey(mesh: Mesh3DData, batch: Mesh3DBatch, bit: number): number {
     const geometry = mesh.geometry;

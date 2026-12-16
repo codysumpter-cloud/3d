@@ -655,9 +655,9 @@ export class BaseMaterial3D<
   public _descriptorDirtyId = 0;
 
   /**
-   * The mesh pipe's shortcut: its cached shaders for this material, keyed by `MeshPipe._computeShaderKey`
+   * The shaders the mesh pipe keeps for this material, keyed by `MeshPipe._computeShaderKey`
    *
-   * It lives on the material only for speed, avoiding a `WeakMap` on the pipe, and `_markDescriptorDirty` clears it.
+   * It's on the material only for speed, in place of a `WeakMap` on the pipe, and `_markDescriptorDirty` clears it.
    * Other pipes keep their own shaders.
    * @internal
    */
