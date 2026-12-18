@@ -6,6 +6,7 @@ import { releaseShadowCascades } from '../../core/render-passes/shadow/shadowPas
 import type { Matrix4 } from '../../math/matrix/Matrix4';
 import type { Box } from '../../math/shapes/Box';
 import type { Destroy3DOptions } from '../../utils/Destroy3DOptions';
+import type { Camera3D } from '../cameras/Camera3D';
 import { Container3D } from '../Container3D';
 import type { Container3DOptions } from '../Container3D';
 
@@ -50,6 +51,15 @@ export interface LightShadowCommonOptions {
    * ```
    */
   normalBias?: number;
+  /**
+   * How much of the light a shadow blocks, from 0 to 1; see {@link LightShadow.strength}
+   * @default 1
+   * @example
+   * ```ts
+   * const sun = new DirectionalLight({ castShadow: true, shadow: { strength: 0.8 } });
+   * ```
+   */
+  strength?: number;
 }
 
 /**
@@ -103,6 +113,16 @@ export interface LightShadowBoundsOptions extends LightShadowCommonOptions {
    * @hidden
    */
   lambda?: never;
+  /**
+   * Not available with a fixed box; see {@link LightShadowCascadesOptions.camera}
+   * @hidden
+   */
+  camera?: never;
+  /**
+   * Not available with a fixed box; see {@link LightShadowCascadesOptions.nearCamera}
+   * @hidden
+   */
+  nearCamera?: never;
 }
 
 /**
@@ -160,6 +180,22 @@ export interface LightShadowCascadesOptions extends LightShadowCommonOptions {
    * ```
    */
   lambda?: number;
+  /**
+   * The camera the cascades follow, instead of the view's; see {@link LightShadow.camera}
+   * @example
+   * ```ts
+   * const sun = new DirectionalLight({ castShadow: true, shadow: { cascades: 3, camera: farCamera } });
+   * ```
+   */
+  camera?: Camera3D;
+  /**
+   * A camera whose whole frustum the first cascade covers; see {@link LightShadow.nearCamera}
+   * @example
+   * ```ts
+   * const sun = new DirectionalLight({ castShadow: true, shadow: { cascades: 3, nearCamera: closeCamera } });
+   * ```
+   */
+  nearCamera?: Camera3D;
 }
 
 /**
@@ -285,6 +321,45 @@ export interface LightShadow {
    * ```
    */
   normalBias: number | undefined;
+  /**
+   * How much of the light a shadow blocks, from 0 to 1
+   *
+   * At 1 a shadowed surface gets none of this light; at 0.8 it keeps a fifth of it, which softens
+   * shadows on a stylised scene without dimming the light elsewhere. Only the light's own
+   * contribution changes: ambient and environment light are never shadowed.
+   * @default 1
+   * @example
+   * ```ts
+   * sun.shadow.strength = 0.8;
+   * ```
+   */
+  strength: number;
+  /**
+   * The camera the cascades are fitted to, or `undefined` for the view's camera
+   *
+   * Cascades only. Set it when another camera draws the part of the scene that needs shadows, as the
+   * dual-frustum camera rig does. Every camera that draws the light picks a cascade by depth in
+   * front of this camera, so a point gets the same shadow whichever camera draws it. Keep the
+   * camera in the view's scene, so its transform stays current.
+   * @example
+   * ```ts
+   * sun.shadow.camera = rig.perspective;
+   * ```
+   */
+  camera: Camera3D | undefined;
+  /**
+   * A camera whose whole frustum the first cascade covers, or `undefined`
+   *
+   * Cascades only, with 2 or more. The first cascade fits this camera's frustum from its near to
+   * its far plane, and the rest share out {@link LightShadow.camera}'s view from its near plane to
+   * {@link LightShadow.maxDistance}. Use it for an orthographic camera that draws everything in
+   * front of the cascade camera's near plane, as the foreground of the dual-frustum camera rig does.
+   * @example
+   * ```ts
+   * sun.shadow.nearCamera = rig.orthographic;
+   * ```
+   */
+  nearCamera: Camera3D | undefined;
 }
 
 /**
@@ -500,6 +575,9 @@ export abstract class Light extends Container3D {
       lambda: 0.5,
       bias: undefined,
       normalBias: undefined,
+      strength: 1,
+      camera: undefined,
+      nearCamera: undefined,
     };
 
     if (s) {
@@ -510,6 +588,9 @@ export abstract class Light extends Container3D {
       if (s.lambda !== undefined) this.shadow.lambda = s.lambda;
       if (s.bias !== undefined) this.shadow.bias = s.bias;
       if (s.normalBias !== undefined) this.shadow.normalBias = s.normalBias;
+      if (s.strength !== undefined) this.shadow.strength = s.strength;
+      if (s.camera !== undefined) this.shadow.camera = s.camera;
+      if (s.nearCamera !== undefined) this.shadow.nearCamera = s.nearCamera;
     }
   }
 

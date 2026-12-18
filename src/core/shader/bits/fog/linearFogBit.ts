@@ -11,12 +11,16 @@ export const linearFogBit: ShaderBit = {
   gpu: {
     vertex: {
       afterTransform: /*wgsl*/ `
-  output.vFogDepth = -(camera.uViewMatrix * worldPosition).z;
+  output.vFogDepth = select(
+    -(camera.uViewMatrix * worldPosition).z,
+    dot(global.uFogPlane.xyz, worldPosition.xyz) + global.uFogPlane.w,
+    dot(global.uFogPlane.xyz, global.uFogPlane.xyz) > 0.0,
+  );
 `,
     },
     fragment: {
       end: /*wgsl*/ `
-  let fogFactor = smoothstep(global.uFogParams.x, global.uFogParams.y, input.vFogDepth);
+  let fogFactor = smoothstep(global.uFogParams.x, global.uFogParams.y, max(input.vFogDepth, 0.0));
   finalColor = mix(finalColor, global.uFogColor, fogFactor);
 `,
     },
@@ -25,12 +29,14 @@ export const linearFogBit: ShaderBit = {
   gl: {
     vertex: {
       afterTransform: /*glsl*/ `
-  vFogDepth = -(uViewMatrix * worldPosition).z;
+  vFogDepth = dot(uFogPlane.xyz, uFogPlane.xyz) > 0.0
+    ? dot(uFogPlane.xyz, worldPosition.xyz) + uFogPlane.w
+    : -(uViewMatrix * worldPosition).z;
 `,
     },
     fragment: {
       end: /*glsl*/ `
-  float fogFactor = smoothstep(uFogParams.x, uFogParams.y, vFogDepth);
+  float fogFactor = smoothstep(uFogParams.x, uFogParams.y, max(vFogDepth, 0.0));
   finalColor = mix(finalColor, uFogColor, fogFactor);
 `,
     },

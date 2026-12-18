@@ -10,6 +10,7 @@ function createMorphTargetBitGl(hasNormals: boolean): ShaderBit {
 
   return {
     name: hasNormals ? 'morphTargetNormalGl' : 'morphTargetGl',
+    attributes: { aMorphVertex: 'uint32' },
     bindings: {
       global: {
         uMorphTexture: 'texture_2d<f32>',
@@ -36,7 +37,7 @@ function createMorphTargetBitGl(hasNormals: boolean): ShaderBit {
         if (morphData.x != 0.0) {
           uvec4 morphFacts = fetchGeometryMorphFacts(int(morphData.y));
           int morphTargetCount = int(morphFacts.y);
-          int vidLocal = gl_VertexID - int(morphFacts.z);
+          int vidLocal = int(aMorphVertex);
           int morphDeltaTexel = int(morphFacts.x) / 4 + vidLocal * morphTargetCount${step};
           int morphWeightIndex = int(morphData.x);
           vec3 morphedPosition = position.xyz;${hasNormals ? '\n          vec3 morphedNormal = normal;' : ''}

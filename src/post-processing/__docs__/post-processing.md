@@ -53,6 +53,7 @@ An effect's other properties, such as {@link BloomEffect#intensity | intensity} 
 | {@link DepthOfFieldEffect} | Keeps one depth sharp and blurs what's nearer or farther, as a camera lens does. | `'beforeToneMapping'` |
 | {@link MotionBlurEffect}   | Streaks opaque meshes as the camera moves or turns.                              | `'beforeToneMapping'` |
 | {@link FxaaEffect}         | Smooths jagged edges.                                                            | `'afterToneMapping'`  |
+| {@link PaletteEffect}      | Snaps every pixel to a small palette, with optional ordered dithering.           | `'afterToneMapping'`  |
 | {@link TintEffect}         | Multiplies the picture by a colour, as `Container.tint` does in 2D.              | `'afterToneMapping'`  |
 
 ### Bloom

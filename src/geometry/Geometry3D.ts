@@ -681,6 +681,24 @@ export class Geometry3D extends Geometry {
       addAttribute(colors1, 'aColor1', 4, 'norm');
     }
 
+    if (options.morphTargets?.length) {
+      const indices = new Uint32Array(options.morphTargets[0].positions.length / 3);
+      for (let i = 0; i < indices.length; i++) indices[i] = i;
+      attributes = {
+        ...attributes,
+        aMorphVertex: {
+          buffer: new Buffer({
+            data: indices,
+            label: 'attribute-mesh-morph-vertex',
+            usage: BufferUsage.VERTEX | BufferUsage.COPY_DST,
+          }),
+          format: 'uint32',
+          stride: 4,
+          offset: 0,
+        },
+      };
+    }
+
     super({
       attributes,
       indexBuffer:

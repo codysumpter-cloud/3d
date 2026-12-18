@@ -1,4 +1,7 @@
 // Auto-generated code, do not edit manually
+export * from './cameras/dual-frustum/computeDualFrustum';
+export * from './cameras/dual-frustum/DualFrustumCamera';
+export * from './cameras/dual-frustum/DualFrustumPass';
 export * from './cameras/FPSCamera';
 export * from './cameras/OrbitCamera';
 export * from './debug/DepthMapViewer';
@@ -32,6 +35,7 @@ export * from './post-processing/effects/BloomEffect';
 export * from './post-processing/effects/DepthOfFieldEffect';
 export * from './post-processing/effects/FxaaEffect';
 export * from './post-processing/effects/MotionBlurEffect';
+export * from './post-processing/effects/PaletteEffect';
 export * from './post-processing/effects/SsaoEffect';
 export * from './post-processing/effects/TintEffect';
 export * from './post-processing/passes/OutlinePass';

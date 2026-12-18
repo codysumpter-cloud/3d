@@ -104,6 +104,28 @@ function createShadowBitGl(filter: ShadowFilter): ShaderBit {
 ${pcfBody(SHADOW_TAPS[filter])}
     }
 
+    float sampleLightShadow(int baseIndex, vec3 worldPos, vec3 normal, float NdotL) {
+      ShadowData base = getShadowData(baseIndex);
+      int last = int(base.shadowParams.w) - 1;
+
+      if (last < 1) {
+        return sampleShadowLayer(baseIndex, base.lightSpaceMatrix, worldPos, normal, base.shadowParams.xyz, NdotL);
+      }
+
+      vec4 depthPlane = uShadowData[(baseIndex + 1) * 6 + 5];
+      float viewDepth = dot(depthPlane.xyz, worldPos) + depthPlane.w;
+      vec3 splits = base.cascadeSplits.xyz;
+
+      vec3 crossed = step(splits, vec3(viewDepth));
+      int cascadeIndex = int(min(dot(crossed, vec3(1.0)), float(last)));
+
+      int idx = baseIndex + cascadeIndex;
+      ShadowData sd = getShadowData(idx);
+      float shadow = sampleShadowLayer(idx, sd.lightSpaceMatrix, worldPos, normal, sd.shadowParams.xyz, NdotL);
+
+${cascadeBlend(CASCADE_BLEND_FRACTION[filter])}
+    }
+
     float calculateShadow(
       Light light,
       vec3 worldPos,
@@ -116,24 +138,9 @@ ${pcfBody(SHADOW_TAPS[filter])}
         return 1.0;
       }
 
-      ShadowData base = getShadowData(baseIndex);
-      int last = int(base.shadowParams.w) - 1;
+      float strength = uShadowData[baseIndex * 6 + 5].w;
 
-      if (last < 1) {
-        return sampleShadowLayer(baseIndex, base.lightSpaceMatrix, worldPos, normal, base.shadowParams.xyz, NdotL);
-      }
-
-      float viewDepth = -(uViewMatrix * vec4(worldPos, 1.0)).z;
-      vec3 splits = base.cascadeSplits.xyz;
-
-      vec3 crossed = step(splits, vec3(viewDepth));
-      int cascadeIndex = int(min(dot(crossed, vec3(1.0)), float(last)));
-
-      int idx = baseIndex + cascadeIndex;
-      ShadowData sd = getShadowData(idx);
-      float shadow = sampleShadowLayer(idx, sd.lightSpaceMatrix, worldPos, normal, sd.shadowParams.xyz, NdotL);
-
-${cascadeBlend(CASCADE_BLEND_FRACTION[filter])}
+      return mix(1.0, sampleLightShadow(baseIndex, worldPos, normal, NdotL), strength);
     }
   `,
     },

@@ -165,3 +165,19 @@ app.ticker.add((ticker) => {
 `update()` returns `true` when the camera moved, which is the place for collision. `keyboard = false` drops the key listeners, for example while a text field has focus. `enabled = false` stops look and movement but does not release pointer lock. Listen for `fps.on('lock', ...)` and `fps.on('unlock', ...)` to hide and show a pause menu.
 
 Screen and world conversions (`worldToScreen` for labels, `screenToWorld` for the pointer on a plane) are on the view: see `2d-and-3d-together.md` and `picking-and-input.md`.
+
+## Keep the foreground flat and give distant geometry perspective
+
+Use the same scene for both projections. With an existing View3D named `view` and directional light named `sun`:
+
+```ts
+import { DualFrustumCamera, PaletteEffect } from '@pixi/3d/extras';
+
+const rig = new DualFrustumCamera({ view, shadowLight: sun, orthoHeight: 18, splitOffset: 12 });
+sun.shadow.strength = 0.75;
+view.fog = { type: 'exponential', density: 0.02, depthPlane: rig.fogPlane };
+const palette = new PaletteEffect({ palette: [0x222034, 0x76428a, 0xdf7126, 0xfbf236], dither: 0.3 });
+view.passes = [...view.passes, palette];
+```
+
+The palette is optional. Append it to preserve the foreground pass. Set `rig.target` to the subject's world position and call `rig.update()` after movement and before each render. Set `rig.mode` to `'hybrid'`, `'orthographic'` or `'perspective'`. The rig takes `params.fov` in radians. For pixel snapping set `rig.params.pixelGrid` to the render grid's width and height as an object. On teardown remove the palette from the pass list, restore your previous fog and call `rig.destroy()`.

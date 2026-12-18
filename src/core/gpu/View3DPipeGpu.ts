@@ -32,6 +32,7 @@ import { cachesDrawWork } from '../render-passes/RenderForwardDescriptor';
 import type { RenderForwardDescriptor } from '../render-passes/RenderForwardDescriptor';
 import type { ReadonlyRect, RenderSession } from '../render-passes/RenderSession';
 import { calculateTransparentDistances } from '../render-passes/transparent/transparentSortUtils';
+import { writeFogPlane } from '../shader/bits/fog/writeFogPlane';
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
@@ -444,6 +445,7 @@ export class View3DPipeGpu implements View3DPipe, InstructionPipe<View3D> {
       fogParams[0] = fog.near || 0;
       fogParams[1] = fog.far || 99999999;
       fogParams[2] = fog.density || 0;
+      writeFogPlane(fog, globalUniforms.uFogPlane);
     }
 
     globalUniformGroup.update();

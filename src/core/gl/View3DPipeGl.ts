@@ -25,6 +25,7 @@ import {
   calculateDistancesFromStore,
   calculateDistancesFromWorldMatrix,
 } from '../render-passes/transparent/transparentSortUtils';
+import { writeFogPlane } from '../shader/bits/fog/writeFogPlane';
 import { CUBETEXTURE_EMPTY } from '../textures/DefaultTextures';
 import { View3DGCRegistry } from '../View3DGCRegistry';
 import type { View3DPipe } from '../View3DPipe';
@@ -352,6 +353,7 @@ export class View3DPipeGl implements View3DPipe, InstructionPipe<View3D> {
       fogParams[0] = fog.near || 0;
       fogParams[1] = fog.far || 99999999;
       fogParams[2] = fog.density || 0;
+      writeFogPlane(fog, globalUniforms.uFogPlane);
     }
 
     glData.globalUniformGroup.update();

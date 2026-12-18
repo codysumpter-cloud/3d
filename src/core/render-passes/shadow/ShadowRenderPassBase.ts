@@ -22,6 +22,9 @@ import {
   computeCascadeSplits,
   computeFixedBoxMatrix,
   prepareLightSpaceTransform,
+  projectionAspect,
+  refreshCameraMatrices,
+  writeDepthPlane,
 } from './csmUtils';
 import {
   MAX_SHADOW_SLOTS,
@@ -257,6 +260,8 @@ export abstract class ShadowRenderPassBase<
       mapSize: 0,
       cascadeCount: 0,
       splits: null,
+      depthPlane: null,
+      strength: 1,
       needsRender: true,
     });
   }
@@ -328,6 +333,8 @@ export abstract class ShadowRenderPassBase<
       slot.mapSize = mapSize;
       slot.cascadeCount = 0;
       slot.splits = null;
+      slot.depthPlane = null;
+      slot.strength = light.shadow.strength;
       slot.needsRender = targetStale || !renderSkip;
       return;
     }
@@ -337,25 +344,34 @@ export abstract class ShadowRenderPassBase<
 
     const cascadeCount = cascadeCountFor(light);
     const lambda = light.shadow.lambda;
+    const aspect = projectionAspect(camera);
+    const fit = light.shadow.camera ?? camera;
+    if (fit !== camera) refreshCameraMatrices(fit, aspect);
+    const nearCamera = cascadeCount > 1 ? light.shadow.nearCamera : undefined;
+    if (nearCamera) refreshCameraMatrices(nearCamera, aspect);
+    const lead = nearCamera ? 1 : 0;
 
-    const maxDist = Math.min(light.shadow.maxDistance ?? DEFAULT_CASCADE_MAX_DISTANCE, camera.far);
+    const maxDist = Math.min(light.shadow.maxDistance ?? DEFAULT_CASCADE_MAX_DISTANCE, fit.far);
 
     const cascade0 = this._cascadeSlot(light, 0);
     const splits = (cascade0.splits ??= []);
-    computeCascadeSplits(camera.near, maxDist, cascadeCount, lambda, splits);
-
-    prepareLightSpaceTransform(camera, inverseLightMatrix);
+    computeCascadeSplits(fit.near, maxDist, cascadeCount - lead, lambda, splits);
+    if (lead) splits.unshift(fit.near);
 
     for (let c = 0; c < cascadeCount; c++) {
       const slot = c === 0 ? cascade0 : this._cascadeSlot(light, c);
       const renderSkip = cascadeRenderSkip(updateRateFor(update, c), this._frameCount, forceUpdate);
+      const sliceCamera = c < lead ? nearCamera! : fit;
+
+      if (c === 0 || c === lead) prepareLightSpaceTransform(sliceCamera, inverseLightMatrix);
 
       if (!renderSkip) {
-        const splitNear = c === 0 ? camera.near : splits[c - 1];
+        const splitNear = c < lead ? sliceCamera.near : c === lead ? fit.near : splits[c - 1];
+        const splitFar = c < lead ? sliceCamera.far : splits[c];
         slot.biasScale = computeCascadeMatrix(
-          camera,
+          sliceCamera,
           splitNear,
-          splits[c],
+          splitFar,
           lightProjectionMatrix,
           mapSize,
           this._applyZRangeFix,
@@ -368,6 +384,8 @@ export abstract class ShadowRenderPassBase<
       slot.mapSize = mapSize;
       slot.cascadeCount = c === 0 && cascadeCount > 1 ? cascadeCount : 0;
       if (c > 0) slot.splits = null;
+      slot.strength = light.shadow.strength;
+      slot.depthPlane = c === 1 ? writeDepthPlane(fit, (slot.depthPlane ??= [0, 0, 0, 0])) : null;
       slot.needsRender = targetStale || !renderSkip;
     }
   }

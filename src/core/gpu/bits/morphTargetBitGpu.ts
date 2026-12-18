@@ -3,7 +3,7 @@ import type { ShaderBit } from '../../shader/ShaderBit';
 
 /**
  * WebGPU twin of `morphTargetBitGl`, reading `uMorphStorage` as `MorphStoreBuffer` lays it out. The
- * template must declare `@builtin(vertex_index) vid`. The `weight != 0` branch is uniform per instance, so it stays.
+ * `weight != 0` branch is uniform per instance, so it stays
  */
 function createMorphTargetBitGpu(hasNormals: boolean): ShaderBit {
   const stride = hasNormals ? 8 : 4;
@@ -13,6 +13,7 @@ function createMorphTargetBitGpu(hasNormals: boolean): ShaderBit {
     structs: {
       GeometryData: GeometryDataStruct,
     },
+    attributes: { aMorphVertex: 'uint32' },
     bindings: {
       global: {
         uMorphStorage: 'storage<f32>',
@@ -24,7 +25,7 @@ function createMorphTargetBitGpu(hasNormals: boolean): ShaderBit {
         input: `
         if (renderable.morphWeightIndex != 0u) {
           let geometryData = uGeometryStorage[renderable.geometryDataIndex];
-          let vidLocal = vid - geometryData.baseVertex;
+          let vidLocal = input.aMorphVertex;
           let morphDeltaBase = geometryData.morphDeltaBase + vidLocal * geometryData.morphTargetCount * ${stride}u;
           var morphedPosition = position.xyz;${hasNormals ? '\n          var morphedNormal = normal;' : ''}
           for (var morphIndex = 0u; morphIndex < geometryData.morphTargetCount; morphIndex = morphIndex + 1u) {

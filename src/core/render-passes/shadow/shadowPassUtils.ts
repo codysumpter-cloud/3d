@@ -75,6 +75,14 @@ export interface CascadeSlot {
   cascadeCount: number;
   /** Where each cascade ends, on cascade 0 of a cascaded light, refilled in place; `null` elsewhere */
   splits: number[] | null;
+  /**
+   * On cascade 1 of a cascaded light, the plane whose signed distance is the depth the shadow bits compare with
+   * `splits`: the fitted camera's forward axis and offset, so every camera drawing the light picks the same cascade
+   * for a point; `null` elsewhere
+   */
+  depthPlane: number[] | null;
+  /** The light's {@link LightShadow.strength}, which the shadow bits read from cascade 0's slot */
+  strength: number;
   needsRender: boolean;
 }
 

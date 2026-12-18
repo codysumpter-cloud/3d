@@ -55,6 +55,7 @@ directories.forEach((directory) => {
   const files = glob
     .sync('**/!(*.d).ts', {
       cwd: directory,
+      posix: true,
       ignore: [
         '**/init.ts',
         // these shouldn't be exported as the webworker plugin will handle them

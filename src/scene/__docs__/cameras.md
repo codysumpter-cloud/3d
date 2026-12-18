@@ -4,6 +4,7 @@ description: How to place and aim the view's camera, set its field of view and n
 category: scene
 children:
   - ../../extras/__docs__/camera-controls.md
+  - ../../extras/__docs__/dual-frustum.md
   - ./second-cameras.md
 ---
 

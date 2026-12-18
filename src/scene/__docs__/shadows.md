@@ -111,6 +111,14 @@ sun.shadow.maxDistance = 80;
 
 [Large scenes](/3d/examples?example=shadows_large-scenes) lights a long road with one sun and switches it between a fixed box and one to four cascades. It draws each map's texels, the pixels of a shadow map, on the road as a grid, so you can see the cascades keep them small near the camera.
 
+### Shadow strength
+
+{@link LightShadow#strength | strength} sets how much of the light a shadow blocks. At the default of 1, a shadowed surface gets none of this light. At 0.8, it keeps a fifth of it, as when three.js scenes mix the shadow term toward 1 to soften shadows without lifting the ambient light everywhere. Changing it needs no redraw.
+
+```ts
+sun.shadow.strength = 0.8;
+```
+
 ## Spot light shadows
 
 A {@link SpotLight}'s shadow map covers its cone, so it ignores `bounds` and `cascades`. The map starts 1 world unit in front of the light, so a caster closer than that casts no shadow. Keep its {@link SpotLight#coneAngle | coneAngle} under 90 degrees and as narrow as the light allows. The map spreads over the whole cone, so the wider the cone, the coarser the shadow.

@@ -29,6 +29,7 @@ export function createGlobalUniformGroup<TExtra extends Record<string, UniformDa
       uHemisphereSky: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },
       uHemisphereGround: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },
       uHemisphereUp: { value: new Float32Array([0, 1, 0]), type: 'vec3<f32>' },
+      uFogPlane: { value: new Float32Array([0, 0, 0, 0]), type: 'vec4<f32>' },
       ...(extra as TExtra),
       uLightData: { value: lightData, type: 'vec4<f32>', size: MAX_LIGHTS * 4 },
       uShadowData: { value: shadowData, type: 'vec4<f32>', size: MAX_SHADOW_SLOTS * 6 },

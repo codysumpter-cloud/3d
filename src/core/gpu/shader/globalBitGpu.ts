@@ -50,6 +50,8 @@ export const globalBitGpu: ShaderBit = {
       uHemisphereSky: 'vec3<f32>',
       uHemisphereGround: 'vec3<f32>',
       uHemisphereUp: 'vec3<f32>',
+      /** `Fog.depthPlane` as `(normal, constant)`; a zero normal measures fog from the drawing camera */
+      uFogPlane: 'vec4<f32>',
       /** Four `vec4` per light, as `LightDataList` lays them out */
       uLightData: `array<vec4<f32>, ${MAX_LIGHTS * 4}>`,
       uShadowData: `array<vec4<f32>, ${MAX_SHADOW_SLOTS * 6}>`,
