@@ -39,8 +39,8 @@ function solidTexture(color: string): Texture {
 }
 
 function makeView(app: Application<Renderer>, x: number, cull: CullMode, castShadow = false): View3D {
-  // Use the same viewport origin for shadows. Side-by-side rasterization can round a shaded pixel differently.
-  const view3d = new View3D({ width: SIZE, height: SIZE, composite: castShadow, cull });
+  const matchViewportOrigins = castShadow;
+  const view3d = new View3D({ width: SIZE, height: SIZE, composite: matchViewportOrigins, cull });
   view3d.x = x;
   app.stage.addChild(view3d);
   const sun = new DirectionalLight({ intensity: 4, castShadow });
