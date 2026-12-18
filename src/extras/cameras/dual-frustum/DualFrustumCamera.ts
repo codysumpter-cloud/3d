@@ -169,6 +169,9 @@ export class DualFrustumCamera {
    */
   public autoAspect: boolean;
 
+  private _boundLight?: DirectionalLight;
+  private _previousShadowCamera?: Camera3D;
+  private _previousNearCamera?: Camera3D;
   private readonly _previousCamera: Camera3D;
   private readonly _view: View3D;
   private _appliedMode: DualFrustumMode | null = null;
@@ -281,6 +284,13 @@ export class DualFrustumCamera {
 
     const light = this.shadowLight;
 
+    if (this._boundLight !== light) {
+      this._releaseLight();
+      this._boundLight = light;
+      this._previousShadowCamera = light?.shadow.camera;
+      this._previousNearCamera = light?.shadow.nearCamera;
+    }
+
     if (light) {
       light.shadow.camera = mode === 'orthographic' ? ortho : persp;
       light.shadow.nearCamera = mode === 'hybrid' ? ortho : undefined;
@@ -299,12 +309,24 @@ export class DualFrustumCamera {
 
     if (view.camera === this.orthographic || view.camera === this.perspective) view.camera = this._previousCamera;
     view.passes = view.passes.filter((p) => p !== this.pass);
-    if (this.shadowLight) {
-      this.shadowLight.shadow.camera = undefined;
-      this.shadowLight.shadow.nearCamera = undefined;
-    }
+    this._releaseLight();
     this.orthographic.removeFromParent();
     this.perspective.removeFromParent();
+  }
+
+  private _releaseLight(): void {
+    const shadow = this._boundLight?.shadow;
+    if (!shadow) return;
+
+    if (shadow.camera === this.orthographic || shadow.camera === this.perspective) {
+      shadow.camera = this._previousShadowCamera;
+    }
+    if (shadow.nearCamera === this.orthographic || shadow.nearCamera === undefined) {
+      shadow.nearCamera = this._previousNearCamera;
+    }
+    this._boundLight = undefined;
+    this._previousShadowCamera = undefined;
+    this._previousNearCamera = undefined;
   }
 }
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DualFrustumCamera } from '~/extras/cameras/dual-frustum/DualFrustumCamera';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
+import { FlatMaterial } from '~/materials/flat/FlatMaterial';
 import { Material3D } from '~/materials/pbr/Material3D';
 import { Vector3 } from '~/math/vector/Vector3';
 import { Camera3D } from '~/scene/cameras/Camera3D';
@@ -90,6 +91,46 @@ function largestRowStep(pixels: Uint8ClampedArray, firstRow: number): { step: nu
 
 for (const preference of ['webgpu', 'webgl'] as const) {
   describe(`DualFrustumCamera (${preference})`, () => {
+    it('keeps a moving cube continuous as it crosses the split in both directions', async () => {
+      const app = await getApp<Renderer>({
+        id: `dual-frustum-crossing-${preference}`,
+        appOptions: { preference, width: WIDTH, height: HEIGHT, antialias: false },
+      });
+
+      try {
+        expect(app.renderer.name).toBe(preference);
+        const view = new View3D({ width: WIDTH, height: HEIGHT, background: 0x000000 });
+        const rig = new DualFrustumCamera({ view, pitch: 0, splitOffset: 0, orthoHeight: 18, fov: Math.PI / 2 });
+        const cube = new Mesh3D({
+          geometry: new CubeGeometry({ width: 2, height: 2, depth: 2 }),
+          material: new FlatMaterial({ baseColor: 0xffffff }),
+        });
+
+        app.stage.addChild(view);
+        view.root.addChild(cube);
+        for (const z of [2, 1, 0.5, 0, -0.5, -1, -2, -1, 0, 1, 2]) {
+          cube.position.set(3, 0, z);
+          rig.update();
+          const pixels = await renderFrame(app);
+          const project = (x: number, depth: number) => WIDTH / 2 + (10 * x * 9) / (9 + Math.max(0, -depth));
+          const first = project(2, z - 1);
+          const last = project(4, z + 1);
+          const lit: number[] = [];
+
+          for (let x = 0; x < WIDTH; x++) {
+            if (luminance(pixels, x, HEIGHT / 2) > 128) lit.push(x);
+          }
+          expect(lit.length).toBeGreaterThan(0);
+          expect(lit.at(-1)! - lit[0] + 1).toBe(lit.length);
+          expect(Math.abs(lit[0] - first)).toBeLessThanOrEqual(1);
+          expect(Math.abs(lit.at(-1)! + 1 - last)).toBeLessThanOrEqual(1);
+        }
+        rig.destroy();
+      } finally {
+        app.destroy();
+      }
+    });
+
     it('draws the ground continuously across the shared plane, with fog and shadows', async () => {
       const app = await getApp<Renderer>({
         id: `dual-frustum-seam-${preference}`,
@@ -206,6 +247,32 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       } finally {
         app.destroy();
       }
+    });
+
+    it('tracks a portrait resize and restores authored cascade cameras on light changes', () => {
+      const view = new View3D({ width: WIDTH, height: HEIGHT });
+      const sun = new DirectionalLight();
+      const original = view.camera;
+      const near = new Camera3D();
+
+      sun.shadow.camera = original;
+      sun.shadow.nearCamera = near;
+      const rig = new DualFrustumCamera({ view, shadowLight: sun });
+
+      expect(sun.shadow.nearCamera).toBe(rig.orthographic);
+      view.setSize(HEIGHT, WIDTH);
+      rig.shadowLight = undefined;
+      rig.update();
+      expect(rig.state.orthoWidth / rig.state.orthoHeight).toBeCloseTo(HEIGHT / WIDTH);
+      expect(sun.shadow.camera).toBe(original);
+      expect(sun.shadow.nearCamera).toBe(near);
+      rig.shadowLight = sun;
+      rig.mode = 'perspective';
+      rig.update();
+      expect(sun.shadow.nearCamera).toBeUndefined();
+      rig.destroy();
+      expect(sun.shadow.camera).toBe(original);
+      expect(sun.shadow.nearCamera).toBe(near);
     });
 
     it('restores the previous camera only while the rig owns the view', () => {
