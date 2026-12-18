@@ -11,13 +11,15 @@ Follow the pink and purple posts up the avenue. Each pair stands six units apart
 
 ## Files
 
-- `index.ts` sets up the camera, fog, shadows, ThemeStage, LoadingScreen and ThemePane.
-- `scene.ts` builds the repeated posts and paving with shared clay materials and geometry.
+- `index.ts` adds a `View3D` to the PixiJS `Application` and connects the `DualFrustumCamera` to fog, shadows, ThemeStage, LoadingScreen and ThemePane.
+- `scene.ts` places each `Mesh3D` under the same `Container3D` using shared clay materials and geometry.
 
 ## See also
 
 [Projection](../cameras_projection/) compares individual cameras. [Shadows](../shadows_basics/) shows how lights cast shadows.
 
 ## Reference image
+
+![Two rows of posts converging beyond the split](reference.png)
 
 The light theme at 1280 × 720 after 30 frames on WebGPU. Run `npm run test:example-shots -- cameras_dual-frustum` to compare both renderers.
