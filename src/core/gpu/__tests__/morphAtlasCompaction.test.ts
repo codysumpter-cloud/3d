@@ -13,7 +13,7 @@ const VERTS = 400;
 
 const BASE_VERTEX_LANE = 6;
 
-function makeGeometry(morphed: boolean): Geometry3D {
+function makeGeometry(): Geometry3D {
   const positions = new Float32Array(VERTS * 3);
   const normals = new Float32Array(VERTS * 3);
   const indices = new Uint32Array(VERTS);
@@ -28,7 +28,7 @@ function makeGeometry(morphed: boolean): Geometry3D {
     positions,
     normals,
     indices,
-    morphTargets: morphed ? [{ positions: new Float32Array(VERTS * 3).fill(1) }] : undefined,
+    morphTargets: [{ positions: new Float32Array(VERTS * 3).fill(1) }],
   });
 }
 
@@ -48,10 +48,10 @@ describe('morph geometry rows across an atlas compaction, which moves baseVertex
 
       const pipe = getPipe(app);
 
-      const filler = makeGeometry(false);
+      const filler = makeGeometry();
       pipe.atlasPool.allocate(filler);
 
-      const geometry = makeGeometry(true);
+      const geometry = makeGeometry();
       const mesh = new Mesh3D({ geometry, material: new Material3D({ baseColor: 0xffffff }) });
       view3d.root.addChild(mesh);
 
@@ -61,13 +61,16 @@ describe('morph geometry rows across an atlas compaction, which moves baseVertex
       expect(alloc).toBeTruthy();
       expect(alloc.atlas).toBe(filler._geometryAtlasAllocation!.atlas);
       expect(alloc.baseVertex).toBe(VERTS);
+      const ids = geometry.attributes.aMorphVertex.buffer.data;
+      expect(ids[0]).toBe(0);
+      expect(ids[VERTS - 1]).toBe(VERTS - 1);
 
       const geomStore = pipe.geometryDataStoreBuffer;
       const rowBase = geometry._geometryDataIndex * GEOMETRY_DATA_STRIDE;
       expect(geomStore.u32Data[rowBase + BASE_VERTEX_LANE]).toBe(VERTS);
 
       filler.destroy();
-      const pastHighWatermark = makeGeometry(false);
+      const pastHighWatermark = makeGeometry();
       pipe.atlasPool.allocate(pastHighWatermark);
 
       expect(alloc.baseVertex, 'the compaction slid the morphed allocation to the front').toBe(0);
