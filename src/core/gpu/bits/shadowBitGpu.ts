@@ -111,6 +111,18 @@ ${pcfBody(SHADOW_TAPS[filter])}
         return 1.0;
       }
 
+      let strength = global.uShadowData[baseIndex * 6 + 5].w;
+
+      return mix(1.0, sampleLightShadow(baseIndex, cascadeCount, worldPos, normal, NdotL), strength);
+    }
+
+    fn sampleLightShadow(
+      baseIndex: i32,
+      cascadeCount: f32,
+      worldPos: vec3<f32>,
+      normal: vec3<f32>,
+      NdotL: f32
+    ) -> f32 {
       let last = i32(cascadeCount) - 1;
 
       if (last < 1) {

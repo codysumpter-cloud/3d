@@ -261,6 +261,7 @@ export abstract class ShadowRenderPassBase<
       cascadeCount: 0,
       splits: null,
       depthPlane: null,
+      strength: 1,
       needsRender: true,
     });
   }
@@ -333,6 +334,7 @@ export abstract class ShadowRenderPassBase<
       slot.cascadeCount = 0;
       slot.splits = null;
       slot.depthPlane = null;
+      slot.strength = light.shadow.strength;
       slot.needsRender = targetStale || !renderSkip;
       return;
     }
@@ -382,6 +384,7 @@ export abstract class ShadowRenderPassBase<
       slot.mapSize = mapSize;
       slot.cascadeCount = c === 0 && cascadeCount > 1 ? cascadeCount : 0;
       if (c > 0) slot.splits = null;
+      slot.strength = light.shadow.strength;
       slot.depthPlane = c === 1 ? writeDepthPlane(fit, (slot.depthPlane ??= [0, 0, 0, 0])) : null;
       slot.needsRender = targetStale || !renderSkip;
     }

@@ -81,6 +81,8 @@ export interface CascadeSlot {
    * for a point; `null` elsewhere
    */
   depthPlane: number[] | null;
+  /** The light's {@link LightShadow.strength}, which the shadow bits read from cascade 0's slot */
+  strength: number;
   needsRender: boolean;
 }
 

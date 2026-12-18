@@ -104,18 +104,7 @@ function createShadowBitGl(filter: ShadowFilter): ShaderBit {
 ${pcfBody(SHADOW_TAPS[filter])}
     }
 
-    float calculateShadow(
-      Light light,
-      vec3 worldPos,
-      vec3 normal,
-      float NdotL
-    ) {
-      int baseIndex = int(light.shadowDataIndex);
-
-      if (baseIndex == -1) {
-        return 1.0;
-      }
-
+    float sampleLightShadow(int baseIndex, vec3 worldPos, vec3 normal, float NdotL) {
       ShadowData base = getShadowData(baseIndex);
       int last = int(base.shadowParams.w) - 1;
 
@@ -135,6 +124,23 @@ ${pcfBody(SHADOW_TAPS[filter])}
       float shadow = sampleShadowLayer(idx, sd.lightSpaceMatrix, worldPos, normal, sd.shadowParams.xyz, NdotL);
 
 ${cascadeBlend(CASCADE_BLEND_FRACTION[filter])}
+    }
+
+    float calculateShadow(
+      Light light,
+      vec3 worldPos,
+      vec3 normal,
+      float NdotL
+    ) {
+      int baseIndex = int(light.shadowDataIndex);
+
+      if (baseIndex == -1) {
+        return 1.0;
+      }
+
+      float strength = uShadowData[baseIndex * 6 + 5].w;
+
+      return mix(1.0, sampleLightShadow(baseIndex, worldPos, normal, NdotL), strength);
     }
   `,
     },

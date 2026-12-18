@@ -51,6 +51,15 @@ export interface LightShadowCommonOptions {
    * ```
    */
   normalBias?: number;
+  /**
+   * How much of the light a shadow blocks, from 0 to 1; see {@link LightShadow.strength}
+   * @default 1
+   * @example
+   * ```ts
+   * const sun = new DirectionalLight({ castShadow: true, shadow: { strength: 0.8 } });
+   * ```
+   */
+  strength?: number;
 }
 
 /**
@@ -313,6 +322,19 @@ export interface LightShadow {
    */
   normalBias: number | undefined;
   /**
+   * How much of the light a shadow blocks, from 0 to 1
+   *
+   * At 1 a shadowed surface gets none of this light; at 0.8 it keeps a fifth of it, which softens
+   * shadows on a stylised scene without dimming the light elsewhere. Only the light's own
+   * contribution changes: ambient and environment light are never shadowed.
+   * @default 1
+   * @example
+   * ```ts
+   * sun.shadow.strength = 0.8;
+   * ```
+   */
+  strength: number;
+  /**
    * The camera the cascades are fitted to, or `undefined` for the view's camera
    *
    * Cascades only. Set it when another camera draws the part of the scene that needs shadows, as the
@@ -553,6 +575,7 @@ export abstract class Light extends Container3D {
       lambda: 0.5,
       bias: undefined,
       normalBias: undefined,
+      strength: 1,
       camera: undefined,
       nearCamera: undefined,
     };
@@ -565,6 +588,7 @@ export abstract class Light extends Container3D {
       if (s.lambda !== undefined) this.shadow.lambda = s.lambda;
       if (s.bias !== undefined) this.shadow.bias = s.bias;
       if (s.normalBias !== undefined) this.shadow.normalBias = s.normalBias;
+      if (s.strength !== undefined) this.shadow.strength = s.strength;
       if (s.camera !== undefined) this.shadow.camera = s.camera;
       if (s.nearCamera !== undefined) this.shadow.nearCamera = s.nearCamera;
     }
