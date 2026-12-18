@@ -93,6 +93,7 @@ export * from './shader/bits/flatShadingBit';
 export * from './shader/bits/fog/exp2FogBit';
 export * from './shader/bits/fog/exponentialFogBit';
 export * from './shader/bits/fog/linearFogBit';
+export * from './shader/bits/fog/writeFogPlane';
 export * from './shader/bits/iblSamplingFuncsBit';
 export * from './shader/bits/instanceFetchBitGl';
 export * from './shader/bits/materialBindingsBit';

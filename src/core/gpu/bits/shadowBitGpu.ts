@@ -117,7 +117,8 @@ ${pcfBody(SHADOW_TAPS[filter])}
         return sampleShadowAtIndex(baseIndex, worldPos, normal, NdotL);
       }
 
-      let viewDepth = -(camera.uViewMatrix * vec4<f32>(worldPos, 1.0)).z;
+      let depthPlane = global.uShadowData[(baseIndex + 1) * 6 + 5];
+      let viewDepth = dot(depthPlane.xyz, worldPos) + depthPlane.w;
       let splits = global.uShadowData[baseIndex * 6 + 5].xyz;
 
       let crossed = step(splits, vec3<f32>(viewDepth));

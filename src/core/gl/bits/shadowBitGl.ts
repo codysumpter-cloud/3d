@@ -123,7 +123,8 @@ ${pcfBody(SHADOW_TAPS[filter])}
         return sampleShadowLayer(baseIndex, base.lightSpaceMatrix, worldPos, normal, base.shadowParams.xyz, NdotL);
       }
 
-      float viewDepth = -(uViewMatrix * vec4(worldPos, 1.0)).z;
+      vec4 depthPlane = uShadowData[(baseIndex + 1) * 6 + 5];
+      float viewDepth = dot(depthPlane.xyz, worldPos) + depthPlane.w;
       vec3 splits = base.cascadeSplits.xyz;
 
       vec3 crossed = step(splits, vec3(viewDepth));

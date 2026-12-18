@@ -62,6 +62,43 @@ export function prepareLightSpaceTransform(camera: Camera3D, inverseLightMatrix:
   _lightSpaceFromClip.multiplyMatrices(inverseLightMatrix, _invViewProj);
 }
 
+/**
+ * Width over height of the rect a camera's projection was built for, read back from its scale terms; the same for
+ * either mode
+ * @internal
+ */
+export function projectionAspect(camera: Camera3D): number {
+  const e = camera.projection.elements;
+
+  return e[0] === 0 ? 1 : Math.abs(e[5] / e[0]);
+}
+
+/**
+ * Rebuilds the view, projection and view-projection of a camera that isn't the view's own, so a shadow fitted to it
+ * reads this frame's matrices; the camera's own pass rebuilds them again for its rect later in the frame
+ * @internal
+ */
+export function refreshCameraMatrices(camera: Camera3D, aspect: number): void {
+  camera.view.getInverse(camera.worldTransform);
+  camera.computeProjection(aspect, camera.projection);
+  camera.viewProjection.multiplyMatrices(camera.projection, camera.view);
+}
+
+/**
+ * The plane, as `[nx, ny, nz, d]`, whose signed distance `dot(n, p) + d` is a point's depth in front of `camera`:
+ * the negated third row of its view matrix
+ * @internal
+ */
+export function writeDepthPlane(camera: Camera3D, out: number[]): number[] {
+  const e = camera.view.elements;
+  out[0] = -e[2];
+  out[1] = -e[6];
+  out[2] = -e[10];
+  out[3] = -e[14];
+
+  return out;
+}
+
 function getFrustumSliceBoundsInLightSpace(nearZ: number, farZ: number): void {
   const e = _lightSpaceFromClip.elements;
   let minZ = Infinity;

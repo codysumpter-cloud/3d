@@ -1,4 +1,7 @@
 // Auto-generated code, do not edit manually
+export * from './cameras/dual-frustum/computeDualFrustum';
+export * from './cameras/dual-frustum/DualFrustumCamera';
+export * from './cameras/dual-frustum/DualFrustumPass';
 export * from './cameras/FPSCamera';
 export * from './cameras/OrbitCamera';
 export * from './debug/DepthMapViewer';

@@ -221,6 +221,21 @@ export interface Fog {
    * ```
    */
   density?: number;
+  /**
+   * World-space plane the fog's distance is measured from, instead of the camera drawing each
+   * pass; points behind it get no fog
+   *
+   * Without it, each camera fogs by its own depth, so two cameras drawing one picture, such as
+   * the two halves of a dual-frustum view, fog the same point differently and leave a seam. With
+   * a plane, every camera fogs a point alike. Its normal must have length 1 and point away from
+   * the viewer. The plane is read every frame, so move it in place to follow the player.
+   * @default undefined
+   * @example
+   * ```ts
+   * view.fog = { type: 'exponential', density: 0.002, depthPlane: new Plane(forward, -forward.dot(player.position)) };
+   * ```
+   */
+  depthPlane?: Plane;
 }
 
 /**
