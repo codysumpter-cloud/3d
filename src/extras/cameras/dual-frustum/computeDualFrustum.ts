@@ -33,7 +33,7 @@ export interface DualFrustumPixelGrid {
  * The inputs of {@link computeDualFrustum}: where the rig looks and how its two frustums are shaped
  * @example
  * ```ts
- * const params: DualFrustumParams = { ...DualFrustumCamera.defaultParams, aspect: 16 / 9 };
+ * const params: DualFrustumParams = { ...DualFrustumCamera.defaultParams, target: { x: 0, y: 0, z: 0 }, aspect: 16 / 9 };
  * ```
  * @category extras:camera
  * @advanced
