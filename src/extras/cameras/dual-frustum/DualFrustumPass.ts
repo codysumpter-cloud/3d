@@ -1,6 +1,10 @@
 import type { RenderGraph } from '../../../core/render-graph/RenderGraph';
+import { BlendedRefractionPass } from '../../../core/render-passes/blended-refraction/BlendedRefractionPass';
+import { CopyDepthPass } from '../../../core/render-passes/copy-depth/CopyDepthPass';
+import { CopyOpaquePass } from '../../../core/render-passes/copy-opaque/CopyOpaquePass';
 import { DepthClearPass } from '../../../core/render-passes/depth-clear/DepthClearPass';
 import { OpaqueRenderPass } from '../../../core/render-passes/opaque/OpaqueRenderPass';
+import { TransmissionRenderPass } from '../../../core/render-passes/transmission/TransmissionRenderPass';
 import { TransparentRenderPass } from '../../../core/render-passes/transparent/TransparentRenderPass';
 import { Pass3D } from '../../../post-processing/Pass3D';
 import type { Pass3DOptions, PassContext, SceneStage } from '../../../post-processing/Pass3D';
@@ -18,7 +22,7 @@ export interface DualFrustumPassOptions extends Pass3DOptions {
 
 /**
  * Draws the foreground of a dual-frustum view: after the view's own camera has drawn the
- * background, clears depth and draws the scene's opaque and transparent meshes again from a
+ * background, clears depth and draws the scene's opaque, refractive and transparent meshes again from a
  * second camera, over the background's colour
  *
  * The foreground camera's far plane is the background camera's near plane, so each mesh is drawn
@@ -55,6 +59,13 @@ export class DualFrustumPass extends Pass3D {
 
     graph.addPass(new DepthClearPass({ renderer, camera }));
     graph.addPass(new OpaqueRenderPass({ renderer, camera }));
+    const opaqueDepthHandle = graph.createDepth({ label: 'foregroundOpaqueDepth' });
+    const opaqueColorHandle = graph.createColor({ autoGenerateMipmaps: true, label: 'foregroundOpaqueColor' });
+
+    graph.addPass(new CopyDepthPass({ renderer, camera, opaqueDepthHandle }));
+    graph.addPass(new CopyOpaquePass({ renderer, camera, opaqueColorHandle }));
+    graph.addPass(new TransmissionRenderPass({ renderer, camera, opaqueColorHandle }));
+    graph.addPass(new BlendedRefractionPass({ renderer, camera, opaqueColorHandle, opaqueDepthHandle }));
     graph.addPass(new TransparentRenderPass({ renderer, camera }));
   }
 }

@@ -2,6 +2,7 @@ import { getApp, renderFrame } from '@test-utils';
 import type { Renderer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 
+import { RenderPassBit } from '~/core/render-passes/RenderPass';
 import { DualFrustumCamera } from '~/extras/cameras/dual-frustum/DualFrustumCamera';
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { FlatMaterial } from '~/materials/flat/FlatMaterial';
@@ -91,6 +92,40 @@ function largestRowStep(pixels: Uint8ClampedArray, firstRow: number): { step: nu
 
 for (const preference of ['webgpu', 'webgl'] as const) {
   describe(`DualFrustumCamera (${preference})`, () => {
+    it('renders transmission and blended refraction in front of the split', async () => {
+      const app = await getApp<Renderer>({
+        id: `dual-frustum-glass-${preference}`,
+        appOptions: { preference, width: WIDTH, height: HEIGHT, antialias: false, useBackBuffer: true },
+      });
+
+      try {
+        expect(app.renderer.name).toBe(preference);
+        const view = new View3D({ width: WIDTH, height: HEIGHT, background: 0x000000 });
+        const rig = new DualFrustumCamera({ view, pitch: 0, splitOffset: 0, orthoHeight: 18 });
+
+        app.stage.addChild(view);
+        const geometry = new CubeGeometry({ width: 2, height: 2, depth: 2 });
+
+        for (const [x, pass] of [
+          [-3, RenderPassBit.TRANSMISSION],
+          [3, RenderPassBit.BLENDED_REFRACTION],
+        ] as const) {
+          const material = new FlatMaterial({ baseColor: 0xffffff });
+
+          material._passBit = pass;
+          view.root.addChild(new Mesh3D({ geometry, material, position: { x, y: 0, z: 3 } }));
+        }
+        const pixels = await renderFrame(app);
+
+        expect(luminance(pixels, 130, 90)).toBeGreaterThan(200);
+        expect(luminance(pixels, 190, 90)).toBeGreaterThan(200);
+        expect(luminance(pixels, 160, 90)).toBe(0);
+        rig.destroy();
+      } finally {
+        app.destroy();
+      }
+    });
+
     it('keeps a moving cube continuous as it crosses the split in both directions', async () => {
       const app = await getApp<Renderer>({
         id: `dual-frustum-crossing-${preference}`,
