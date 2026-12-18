@@ -72,7 +72,7 @@ export interface DualFrustumCameraOptions extends Partial<Omit<DualFrustumParams
  * view.fog = { type: 'exponential', density: 0.0017, depthPlane: rig.fogPlane };
  *
  * app.ticker.add(() => {
- *   rig.target.set(player.x, player.y + 1.4, player.z);
+ *   rig.target = { x: player.x, y: player.y + 1.4, z: player.z };
  *   rig.update();
  * });
  * ```
