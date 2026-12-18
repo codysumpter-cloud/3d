@@ -6,6 +6,7 @@ import { DualFrustumCamera } from '~/extras/cameras/dual-frustum/DualFrustumCame
 import { CubeGeometry } from '~/geometry/CubeGeometry';
 import { Material3D } from '~/materials/pbr/Material3D';
 import { Vector3 } from '~/math/vector/Vector3';
+import { Camera3D } from '~/scene/cameras/Camera3D';
 import { AmbientLight } from '~/scene/lights/AmbientLight';
 import { DirectionalLight } from '~/scene/lights/DirectionalLight';
 import { Mesh3D } from '~/scene/Mesh3D';
@@ -205,6 +206,21 @@ for (const preference of ['webgpu', 'webgl'] as const) {
       } finally {
         app.destroy();
       }
+    });
+
+    it('restores the previous camera only while the rig owns the view', () => {
+      const view = new View3D({ width: WIDTH, height: HEIGHT });
+      const original = view.camera;
+      const rig = new DualFrustumCamera({ view });
+
+      rig.destroy();
+      expect(view.camera).toBe(original);
+      const next = new DualFrustumCamera({ view });
+      const replacement = new Camera3D();
+
+      view.camera = replacement;
+      next.destroy();
+      expect(view.camera).toBe(replacement);
     });
 
     it('switches the view camera and the foreground pass with the mode', () => {

@@ -169,6 +169,7 @@ export class DualFrustumCamera {
    */
   public autoAspect: boolean;
 
+  private readonly _previousCamera: Camera3D;
   private readonly _view: View3D;
   private _appliedMode: DualFrustumMode | null = null;
 
@@ -177,6 +178,7 @@ export class DualFrustumCamera {
     const defaults = DualFrustumCamera.defaultParams;
 
     this._view = view;
+    this._previousCamera = view.camera;
     this.autoAspect = aspect === undefined;
     this.shadowLight = shadowLight;
     this.params = {
@@ -286,7 +288,7 @@ export class DualFrustumCamera {
   }
 
   /**
-   * Removes the rig's cameras and pass from the view; the view keeps whichever camera it last had
+   * Removes the rig's cameras and pass from the view; restores the previous camera if the rig is active
    * @example
    * ```ts
    * rig.destroy();
@@ -295,6 +297,7 @@ export class DualFrustumCamera {
   public destroy(): void {
     const view = this._view;
 
+    if (view.camera === this.orthographic || view.camera === this.perspective) view.camera = this._previousCamera;
     view.passes = view.passes.filter((p) => p !== this.pass);
     if (this.shadowLight) {
       this.shadowLight.shadow.camera = undefined;
