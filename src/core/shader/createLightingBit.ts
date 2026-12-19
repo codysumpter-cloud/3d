@@ -46,7 +46,8 @@ Light getLight(int index) {
  * 1. In `preLighting`, declare and zero your accumulators, such as `directLight`, and work out
  *    anything that doesn't depend on the light, such as `nDotV`.
  * 2. In `perLight`, add this light's share to them. `continue;` skips the rest of this light.
- *    Lights that don't reach the fragment or that the surface faces away from never get here.
+ *    Lights that don't reach the fragment never get here, and neither do lights the surface faces
+ *    away from unless {@link CreateLightingBitOptions#backFacingLights} is on.
  * 3. In `postLighting`, write `finalColor` from the accumulators and whatever the material bit
  *    declared, such as `emissive`. Exposure, fog and tone mapping run after it.
  *
@@ -60,7 +61,8 @@ Light getLight(int index) {
  * | `light`       | `Light` | this light                                                    |
  * | `lightDir`    | `vec3`  | normalized, from the fragment toward the light                |
  * | `attenuation` | `f32`   | distance falloff times the spot cone, above 0                 |
- * | `nDotL`       | `f32`   | `max(dot(normal, lightDir), 0)`, above 0                      |
+ * | `nDotL`       | `f32`   | `max(dot(normal, lightDir), 0)`, above 0 unless back-facing   |
+ * | `nDotLSigned` | `f32`   | `dot(normal, lightDir)`; only with `backFacingLights`         |
  * | `shadow`      | `f32`   | 1 lit, 0 shadowed                                             |
  * | `normal`      | `vec3`  | the world-space surface normal, as the material bits left it  |
  * | `viewDir`     | `vec3`  | normalized, toward the camera; declared by the material bit   |
@@ -112,6 +114,29 @@ export interface CreateLightingBitOptions {
    * stays in scope for `perLight` and `postLighting`.
    */
   preLighting?: {
+    /** WGSL source (WebGPU) */
+    gpu?: string;
+    /** GLSL source (WebGL) */
+    gl?: string;
+  };
+
+  /**
+   * Runs `perLight` for lights the surface faces away from too, with `nDotL` at 0
+   *
+   * Turn it on for wrap lighting or toon bands that light past the terminator; `perLight` reads
+   * the signed cosine as `nDotLSigned`. It costs a shading pass per light on every back-facing
+   * fragment. Off by default.
+   */
+  backFacingLights?: boolean;
+
+  /**
+   * Code that sets `attenuation` for a point or spot light, in place of the inverse-square falloff
+   *
+   * It reads `distanceSq` and `light`, and runs only inside a light's range: lights with a range
+   * still stop at it. The spot cone multiplies the result afterwards. Use it to match another
+   * engine's falloff curve.
+   */
+  distanceFalloff?: {
     /** WGSL source (WebGPU) */
     gpu?: string;
     /** GLSL source (WebGL) */
@@ -176,6 +201,44 @@ export interface CreateLightingBitOptions {
  * @advanced
  */
 export function createLightingBit(opts: CreateLightingBitOptions): ShaderBit {
+  const wgslFalloff = opts.distanceFalloff?.gpu
+    ? /*wgsl*/ `      if (light.rangeSq > 0.0 && distanceSq >= light.rangeSq) { continue; }
+${opts.distanceFalloff.gpu}`
+    : /*wgsl*/ `      if (light.rangeSq > 0.0) {
+        if (distanceSq >= light.rangeSq) { continue; }
+
+        let distRatio = distanceSq / light.rangeSq;
+        let windowFalloff = saturate(1.0 - distRatio * distRatio);
+        attenuation = windowFalloff * windowFalloff * inverseSqrt(distanceSq * distanceSq + light.radiusPow4);
+      } else {
+        attenuation = inverseSqrt(distanceSq * distanceSq + light.radiusPow4);
+      }`;
+
+  const glslFalloff = opts.distanceFalloff?.gl
+    ? /*glsl*/ `      if (light.rangeSq > 0.0 && distanceSq >= light.rangeSq) continue;
+${opts.distanceFalloff.gl}`
+    : /*glsl*/ `      if (light.rangeSq > 0.0) {
+        if (distanceSq >= light.rangeSq) continue;
+
+        float distRatio = distanceSq / light.rangeSq;
+        float windowFalloff = clamp(1.0 - distRatio * distRatio, 0.0, 1.0);
+        attenuation = windowFalloff * windowFalloff * inversesqrt(distanceSq * distanceSq + light.radiusPow4);
+      } else {
+        attenuation = inversesqrt(distanceSq * distanceSq + light.radiusPow4);
+      }`;
+
+  const wgslFacing = opts.backFacingLights
+    ? /*wgsl*/ `    let nDotLSigned = dot(normal, lightDir);
+    let nDotL = max(nDotLSigned, 0.0);`
+    : /*wgsl*/ `    let nDotL = max(dot(normal, lightDir), 0.0);
+    if (nDotL <= 0.0) { continue; }`;
+
+  const glslFacing = opts.backFacingLights
+    ? /*glsl*/ `    float nDotLSigned = dot(normal, lightDir);
+    float nDotL = max(nDotLSigned, 0.0);`
+    : /*glsl*/ `    float nDotL = max(dot(normal, lightDir), 0.0);
+    if (nDotL <= 0.0) continue;`;
+
   const wgslLoop = /*wgsl*/ `
 {
 ${opts.preLighting?.gpu ?? ''}
@@ -214,15 +277,7 @@ ${opts.preLighting?.gpu ?? ''}
       let toLight = light.position - input.vPosition;
       let distanceSq = dot(toLight, toLight);
 
-      if (light.rangeSq > 0.0) {
-        if (distanceSq >= light.rangeSq) { continue; }
-
-        let distRatio = distanceSq / light.rangeSq;
-        let windowFalloff = saturate(1.0 - distRatio * distRatio);
-        attenuation = windowFalloff * windowFalloff * inverseSqrt(distanceSq * distanceSq + light.radiusPow4);
-      } else {
-        attenuation = inverseSqrt(distanceSq * distanceSq + light.radiusPow4);
-      }
+${wgslFalloff}
 
       lightDir = toLight * inverseSqrt(distanceSq);
 
@@ -235,8 +290,7 @@ ${opts.preLighting?.gpu ?? ''}
 
     if (attenuation <= 0.0) { continue; }
 
-    let nDotL = max(dot(normal, lightDir), 0.0);
-    if (nDotL <= 0.0) { continue; }
+${wgslFacing}
 
     let shadow = calculateShadow(light.shadowDataIndex, light.cascadeCount, input.vPosition, normal, nDotL);
 
@@ -287,15 +341,7 @@ ${opts.preLighting?.gl ?? ''}
       vec3 toLight = light.position - vPosition;
       float distanceSq = dot(toLight, toLight);
 
-      if (light.rangeSq > 0.0) {
-        if (distanceSq >= light.rangeSq) continue;
-
-        float distRatio = distanceSq / light.rangeSq;
-        float windowFalloff = clamp(1.0 - distRatio * distRatio, 0.0, 1.0);
-        attenuation = windowFalloff * windowFalloff * inversesqrt(distanceSq * distanceSq + light.radiusPow4);
-      } else {
-        attenuation = inversesqrt(distanceSq * distanceSq + light.radiusPow4);
-      }
+${glslFalloff}
 
       lightDir = toLight * inversesqrt(distanceSq);
 
@@ -308,8 +354,7 @@ ${opts.preLighting?.gl ?? ''}
 
     if (attenuation <= 0.0) continue;
 
-    float nDotL = max(dot(normal, lightDir), 0.0);
-    if (nDotL <= 0.0) continue;
+${glslFacing}
 
     float shadow = calculateShadow(light, vPosition, normal, nDotL);
 
